@@ -1,0 +1,28 @@
+# mela echo --port 2300 --kqueue --edge --show; mela call --port 2300 --photo --hold 3; netstat -an -p tcp (ESTABLISHED lines) while the desk holds
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## terminal 1: the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, file descriptor 3, kqueue, edge-triggered, one read a wake-up, waiting as long as it takes
+mela echo: 0.122 s: wake-up 1: kqueue waited 121.799 ms, 1 lit
+mela echo: 0.122 s:   lit: the listening socket, file descriptor 3, 1 call waiting
+mela echo: 0.122 s:   accept -> phone 1, 127.0.0.1:53731, file descriptor 5
+mela echo: 0.122 s: wake-up 2: kqueue waited 0.001 ms, 1 lit
+mela echo: 0.122 s:   lit: phone 1, file descriptor 5, 30720 bytes waiting
+mela echo: 0.122 s:   read and write phone 1 -> 4096 bytes
+mela echo: 13.133 s: wake-up 3: kqueue waited 13010.717 ms, 1 lit
+mela echo: 13.133 s:   lit: phone 1, file descriptor 5, 26624 bytes waiting
+mela echo: 13.133 s:   read and write phone 1 -> 4096 bytes
+mela echo: 13.133 s: wake-up 4: kqueue waited 0.147 ms, 1 lit
+mela echo: 13.133 s:   lit: phone 1, file descriptor 5, 22528 bytes waiting
+mela echo: 13.133 s:   phone 1 -> Broken pipe (os error 32): hung up
+## terminal 2: the desk
+phone 127.0.0.1:53731: connected to 127.0.0.1:2300 at 0.3 ms
+phone 127.0.0.1:53731: sent the photo, 30720 bytes at 0.3 ms
+phone 127.0.0.1:53731: waited 10 s: 4096 of 30720 bytes came back at 10001.0 ms
+phone 127.0.0.1:53731: holding the line for 3 s
+phone 127.0.0.1:53731: hung up
+mela: error: 4096 of 30720 bytes came back
+## while the desk holds: the bytes waiting in each socket (Recv-Q)
+Proto Recv-Q Send-Q  Local Address          Foreign Address        (state)    
+tcp4   26624      0  127.0.0.1.2300         127.0.0.1.53731        ESTABLISHED
+tcp4       0      0  127.0.0.1.53731        127.0.0.1.2300         ESTABLISHED

@@ -1,0 +1,112 @@
+//! Chapter 4: one way to wait for lit lines on both kernels, kqueue on the
+//! Mac and epoll on Linux. The kernel keeps the list of lines we watch;
+//! `wait` hands back only the ones that are lit.
+
+use std::io;
+use std::os::fd::RawFd;
+
+#[cfg(target_os = "linux")]
+use crate::sys::epoll::{self as kernel, Epoll as Lists};
+#[cfg(target_os = "macos")]
+use crate::sys::kqueue::{self as kernel, Kqueue as Lists};
+
+/// The kernel's call this machine has: "kqueue" or "epoll".
+#[cfg(target_os = "macos")]
+pub const KERNEL: &str = "kqueue";
+#[cfg(target_os = "linux")]
+pub const KERNEL: &str = "epoll";
+
+/// When the kernel says a line is lit.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Trigger {
+    /// The lamp: on every wait, for as long as bytes are waiting.
+    Level,
+    /// The drop: once, when bytes arrive; again only when more arrive.
+    Edge,
+}
+
+/// One lit line, as `wait` hands it back.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Lit {
+    pub fd: RawFd,
+    /// Bytes waiting to be read (calls waiting, on a listening socket).
+    /// kqueue says; epoll does not.
+    pub waiting: Option<usize>,
+}
+
+/// The kernel's lists, and room for the lit lines one wait hands back.
+pub struct Poller {
+    lists: Lists,
+    lit: Vec<kernel::Event>,
+}
+
+impl Poller {
+    /// `room`: the most lit lines one wait hands back; the rest come on
+    /// the next wait.
+    pub fn new(room: usize) -> io::Result<Poller> {
+        Ok(Poller {
+            lists: Lists::new()?,
+            lit: vec![kernel::empty(); room],
+        })
+    }
+
+    /// Puts a line on the list the kernel watches. A line leaves it by
+    /// itself when its socket is closed.
+    pub fn watch(&self, fd: RawFd, trigger: Trigger) -> io::Result<()> {
+        self.lists.watch(fd, trigger == Trigger::Edge)
+    }
+
+    /// Sleeps until at least one watched line is lit (or `timeout_ms`
+    /// passes), and returns how many are; `lit(i)` says which.
+    pub fn wait(&mut self, timeout_ms: i32) -> io::Result<usize> {
+        self.lists.wait(&mut self.lit, timeout_ms)
+    }
+
+    /// The `i`th lit line of the last wait.
+    #[cfg(target_os = "macos")]
+    pub fn lit(&self, i: usize) -> Lit {
+        let (fd, data) = (self.lit[i].ident, self.lit[i].data); // copies
+        Lit {
+            fd: fd as RawFd,
+            waiting: Some(data as usize),
+        }
+    }
+
+    /// The `i`th lit line of the last wait.
+    #[cfg(target_os = "linux")]
+    pub fn lit(&self, i: usize) -> Lit {
+        let fd = self.lit[i].u64; // a copy: on x86-64 the struct is packed
+        Lit {
+            fd: fd as RawFd,
+            waiting: None,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+    use std::net::{TcpListener, TcpStream};
+    use std::os::fd::AsRawFd;
+
+    #[test]
+    fn a_hundred_quiet_lines_and_one_lit() {
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let mut poller = Poller::new(16).unwrap();
+        let mut keep = Vec::new();
+        for _ in 0..101 {
+            let phone = TcpStream::connect(l.local_addr().unwrap()).unwrap();
+            let (line, _) = l.accept().unwrap();
+            poller.watch(line.as_raw_fd(), Trigger::Level).unwrap();
+            keep.push((phone, line));
+        }
+        assert_eq!(poller.wait(0).unwrap(), 0);
+        keep[57].0.write_all(b"ghat 3\n").unwrap();
+        assert_eq!(poller.wait(1000).unwrap(), 1);
+        assert_eq!(poller.lit(0).fd, keep[57].1.as_raw_fd());
+        if cfg!(target_os = "macos") {
+            assert_eq!(poller.lit(0).waiting, Some(7));
+        }
+    }
+}

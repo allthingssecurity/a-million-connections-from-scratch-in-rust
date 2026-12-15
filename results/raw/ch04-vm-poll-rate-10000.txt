@@ -1,0 +1,55 @@
+# mela echo --port 10000 --poll; mela load --port 10000 --phones 9999 --hold 14; mela call --port 10000 --times 500 --every 10; ps -o rss= -p PID
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# 5 runs; each with a fresh server; 10000 phones on the line: Chetan's 9999 silent ones and the desk, sending a line every 10 ms
+run 1: 10000 phones: 9999 up in 17.492 s; threads 2; resident 4332 KiB; idle: CPU 0.01%; talking: 99.5 wake-ups a second, 999994.5 lines looked at, CPU 43.145% (kernel 43.1%, mela 0.045%), 4314.65 µs a wake-up (4 seconds); the desk: median 2.739 ms, lowest 1.150 ms, highest 7.241 ms; top: -
+run 2: 10000 phones: 9999 up in 22.510 s; threads 2; resident 4332 KiB; idle: CPU 0.01%; talking: 100 wake-ups a second, 997867 lines looked at, CPU 54.14% (kernel 54.14%, mela 0%), 5413.8 µs a wake-up (4 seconds); the desk: median 3.531 ms, lowest 1.245 ms, highest 11.883 ms; top: -
+run 3: 10000 phones: 9999 up in 25.762 s; threads 2; resident 4320 KiB; idle: CPU 0.01%; talking: 100 wake-ups a second, 997993 lines looked at, CPU 41.495% (kernel 41.495%, mela 0%), 4170.75 µs a wake-up (4 seconds); the desk: median 2.394 ms, lowest 1.415 ms, highest 4.397 ms; top: -
+run 4: 10000 phones: 9999 up in 22.590 s; threads 2; resident 4332 KiB; idle: CPU 0.01%; talking: 99.5 wake-ups a second, 996985 lines looked at, CPU 58.955% (kernel 58.955%, mela 0.055%), 5926.95 µs a wake-up (4 seconds); the desk: median 3.611 ms, lowest 0.384 ms, highest 18.349 ms; top: -
+run 5: 10000 phones: 9999 up in 20.097 s; threads 2; resident 4328 KiB; idle: CPU 0.00%; talking: 100 wake-ups a second, 999772.5 lines looked at, CPU 50.745% (kernel 50.695%, mela 0.095%), 5074.5 µs a wake-up (4 seconds); the desk: median 3.272 ms, lowest 1.312 ms, highest 4.831 ms; top: -
+## the last run: Chetan's tool
+Chetan's count: 9999 phones connected, 9999 replied, 0 refused, in 20.097 s
+Gudiya's announcement: 88 bytes out and the same 88 back, on 9999 of 9999 phones
+Chetan's count: holding 9999 lines for 14 s
+## the last run: the desk
+phone 127.0.0.1:1354: connected to 127.0.0.1:10000 at 0.1 ms
+phone 127.0.0.1:1354: sent 88 bytes at 0.1 ms
+phone 127.0.0.1:1354: the same 88 bytes came back at 7.3 ms
+phone 127.0.0.1:1354: 500 more lines, each back in: median 3.272 ms, lowest 1.312 ms, highest 4.831 ms
+phone 127.0.0.1:1354: hung up at 5001.4 ms
+## the last run: the server
+mela echo: 0.000 s: listening on 127.0.0.1:10000, file descriptor 3, poll, waiting as long as it takes
+mela echo: 1.000 s: phones on the line: 2869, threads: 2; a second: 5736 wake-ups, 8235429 lines looked at; CPU 95.23% of one core (kernel 93.92%, mela 1.31%), 166.0 µs a wake-up
+mela echo: 2.001 s: phones on the line: 3938, threads: 2; a second: 2138 wake-ups, 7280896 lines looked at; CPU 100.08% of one core (kernel 99.78%, mela 0.30%), 468.1 µs a wake-up
+mela echo: 3.001 s: phones on the line: 4654, threads: 2; a second: 1431 wake-ups, 6148038 lines looked at; CPU 99.50% of one core (kernel 99.21%, mela 0.30%), 695.4 µs a wake-up
+mela echo: 4.002 s: phones on the line: 5295, threads: 2; a second: 1282 wake-ups, 6377246 lines looked at; CPU 100.00% of one core (kernel 99.20%, mela 0.80%), 780.0 µs a wake-up
+mela echo: 5.007 s: phones on the line: 5812, threads: 2; a second: 1029 wake-ups, 5714748 lines looked at; CPU 99.99% of one core (kernel 99.59%, mela 0.40%), 971.7 µs a wake-up
+mela echo: 6.008 s: phones on the line: 6260, threads: 2; a second: 895 wake-ups, 5404711 lines looked at; CPU 100.01% of one core (kernel 99.41%, mela 0.60%), 1117.4 µs a wake-up
+mela echo: 7.008 s: phones on the line: 6620, threads: 2; a second: 719 wake-ups, 4628319 lines looked at; CPU 99.94% of one core (kernel 99.34%, mela 0.60%), 1390.0 µs a wake-up
+mela echo: 8.012 s: phones on the line: 6956, threads: 2; a second: 671 wake-ups, 4554871 lines looked at; CPU 100.09% of one core (kernel 99.39%, mela 0.70%), 1491.6 µs a wake-up
+mela echo: 9.014 s: phones on the line: 7308, threads: 2; a second: 701 wake-ups, 5003637 lines looked at; CPU 99.98% of one core (kernel 99.58%, mela 0.40%), 1426.3 µs a wake-up
+mela echo: 10.019 s: phones on the line: 7593, threads: 2; a second: 567 wake-ups, 4225761 lines looked at; CPU 99.99% of one core (kernel 99.69%, mela 0.30%), 1763.5 µs a wake-up
+mela echo: 11.019 s: phones on the line: 7876, threads: 2; a second: 566 wake-ups, 4377588 lines looked at; CPU 99.99% of one core (kernel 99.79%, mela 0.20%), 1766.5 µs a wake-up
+mela echo: 12.024 s: phones on the line: 8135, threads: 2; a second: 515 wake-ups, 4126298 lines looked at; CPU 99.99% of one core (kernel 99.69%, mela 0.30%), 1941.5 µs a wake-up
+mela echo: 13.024 s: phones on the line: 8385, threads: 2; a second: 501 wake-ups, 4137974 lines looked at; CPU 99.50% of one core (kernel 99.30%, mela 0.20%), 1986.1 µs a wake-up
+mela echo: 14.025 s: phones on the line: 8653, threads: 2; a second: 536 wake-ups, 4565902 lines looked at; CPU 100.08% of one core (kernel 99.78%, mela 0.30%), 1867.1 µs a wake-up
+mela echo: 15.025 s: phones on the line: 8911, threads: 2; a second: 516 wake-ups, 4531686 lines looked at; CPU 99.98% of one core (kernel 99.78%, mela 0.20%), 1937.7 µs a wake-up
+mela echo: 16.025 s: phones on the line: 9158, threads: 2; a second: 494 wake-ups, 4463537 lines looked at; CPU 99.99% of one core (kernel 99.79%, mela 0.20%), 2024.2 µs a wake-up
+mela echo: 17.025 s: phones on the line: 9388, threads: 2; a second: 459 wake-ups, 4256135 lines looked at; CPU 99.98% of one core (kernel 99.28%, mela 0.70%), 2178.3 µs a wake-up
+mela echo: 18.025 s: phones on the line: 9604, threads: 2; a second: 433 wake-ups, 4111404 lines looked at; CPU 99.98% of one core (kernel 99.58%, mela 0.40%), 2308.9 µs a wake-up
+mela echo: 19.026 s: phones on the line: 9826, threads: 2; a second: 443 wake-ups, 4303197 lines looked at; CPU 99.97% of one core (kernel 99.97%, mela 0.00%), 2256.8 µs a wake-up
+mela echo: 20.026 s: phones on the line: 9985, threads: 2; a second: 319 wake-ups, 3159574 lines looked at; CPU 100.08% of one core (kernel 99.98%, mela 0.10%), 3137.3 µs a wake-up
+mela echo: 21.028 s: phones on the line: 9999, threads: 2; a second: 28 wake-ups, 279227 lines looked at; CPU 7.32% of one core (kernel 7.22%, mela 0.10%), 2613.6 µs a wake-up
+mela echo: 22.033 s: phones on the line: 9999, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.00% of one core (kernel 0.00%, mela 0.00%)
+mela echo: 23.033 s: phones on the line: 10000, threads: 2; a second: 67 wake-ups, 669934 lines looked at; CPU 34.13% of one core (kernel 34.13%, mela 0.00%), 5093.3 µs a wake-up
+mela echo: 24.033 s: phones on the line: 10000, threads: 2; a second: 100 wake-ups, 999850 lines looked at; CPU 48.08% of one core (kernel 48.08%, mela 0.00%), 4807.8 µs a wake-up
+mela echo: 25.034 s: phones on the line: 10000, threads: 2; a second: 100 wake-ups, 999803 lines looked at; CPU 55.37% of one core (kernel 55.28%, mela 0.09%), 5536.9 µs a wake-up
+mela echo: 26.034 s: phones on the line: 10000, threads: 2; a second: 100 wake-ups, 999742 lines looked at; CPU 53.41% of one core (kernel 53.31%, mela 0.10%), 5341.2 µs a wake-up
+mela echo: 27.035 s: phones on the line: 10000, threads: 2; a second: 100 wake-ups, 999520 lines looked at; CPU 44.93% of one core (kernel 44.83%, mela 0.10%), 4492.8 µs a wake-up
+mela echo: 28.040 s: phones on the line: 9999, threads: 2; a second: 36 wake-ups, 358190 lines looked at; CPU 19.52% of one core (kernel 19.52%, mela 0.00%), 5422.1 µs a wake-up
+mela echo: 29.045 s: phones on the line: 9999, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.01% of one core (kernel 0.01%, mela 0.00%)
+mela echo: 30.046 s: phones on the line: 9999, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.00% of one core (kernel 0.00%, mela 0.00%)
+mela echo: 31.051 s: phones on the line: 9999, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.00% of one core (kernel 0.00%, mela 0.00%)
+mela echo: 32.056 s: phones on the line: 9999, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.00% of one core (kernel 0.00%, mela 0.00%)
+mela echo: 33.061 s: phones on the line: 9999, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.01% of one core (kernel 0.01%, mela 0.00%)
+mela echo: 34.066 s: phones on the line: 9999, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.00% of one core (kernel 0.00%, mela 0.00%)

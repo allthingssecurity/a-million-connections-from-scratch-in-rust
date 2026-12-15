@@ -1,0 +1,115 @@
+# python3 code/ch04-only-the-lit-lamps/byhand.py --answers (Python 3.15.2)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+§4 opening: 1,005,022 lines looked at / 100 wake-ups = 10,050 a wake-up (ch04-wall.txt)
+§4.1 five watched (5 to 9), two lit (6 and 8): the wait hands back 2; poll looked at 5, and mela at 5 again: 5 + 5 = 10
+§4.2 room for 1,024 lit lines of 32 bytes: 1,024 × 32 = 32,768 bytes; 32,768 / 1,024 = 32 KiB
+§4.3 a phone slot of 16 bytes, 10,000 phones: 10,000 × 16 = 160,000 bytes
+§4.4 wake-ups: 6, lit lines in each: 1, 1, 1, 1, 1, 1 (ch04-slow.txt)
+§4.4 the waits: 116.382 + 0.001 + 431.766 + 0.048 + 0.083 + 1,573.130 = 2,121.41 ms; the run's last line at 2.122 s = 2,122 ms; awake 2,122 − 2,121.41 = 0.59 ms
+§4.4 the desk: sent at 0.5 ms, back at 0.6 ms: 0.6 − 0.5 = 0.1 ms
+§4.5 a core's second: 1,000,000 µs; 1% of it: 1,000,000 / 100 = 10,000 µs
+§4.5 one wait, the first run at 100 phones: 11.11% = 11.11 × 10,000 = 111,100 µs; 111,100 / 81,899 calls = 1.357 µs a call (ch04-kqueue-look-100.txt)
+§4.5 tiny: 1,000 µs of CPU in a second, 10 wake-ups: 1,000 / 10 = 100 µs a wake-up
+§4.5 the report line at 6.029 s: 0.29% × 10,000 = 2,900 µs, / 100 = 29 µs; before rounding 0.285%: 0.285 × 10,000 = 2,850 µs, / 100 = 28.5 µs (ch04-kqueue-rate-10000.txt)
+§4.5 tiny: 10 µs against 2 µs: 10 / 2 = 5 times
+§4.5 kqueue, 100 phones: Chetan's 99 up in: runs 0.021, 0.021, 0.023, 0.024, 0.026 s; median 0.023, lowest 0.021, highest 0.026 (ch04-kqueue-rate-100.txt)
+§4.5 kqueue, 100 phones: CPU a wake-up: runs 21.1, 21.3, 22.8, 27.2, 31.8 µs; median 22.8, lowest 21.1, highest 31.8 (ch04-kqueue-rate-100.txt)
+§4.5 kqueue, 100 phones: CPU: runs 0.210, 0.210, 0.225, 0.270, 0.315 %; median 0.225, lowest 0.210, highest 0.315 (ch04-kqueue-rate-100.txt)
+§4.5 kqueue, 100 phones: kernel: runs 0.200, 0.200, 0.215, 0.260, 0.300 %; median 0.215, lowest 0.200, highest 0.300 (ch04-kqueue-rate-100.txt)
+§4.5 kqueue, 100 phones: the desk's line, median: runs 0.116, 0.121, 0.123, 0.127, 0.150 ms; median 0.123, lowest 0.116, highest 0.150 (ch04-kqueue-rate-100.txt)
+§4.5 kqueue, 100 phones: top, system calls in 2 s: runs 627, 630, 630, 636, 642 ; median 630, lowest 627, highest 642 (ch04-kqueue-rate-100.txt)
+§4.5 kqueue, 100 phones: resident 2,144 KiB, threads 2, idle CPU at most 0.01%, lines handed back a second 100.0 for 100.0 wake-ups (ch04-kqueue-rate-100.txt)
+§4.5 kqueue, 100 phones: one wait with nothing lit: runs 1.357, 1.406, 1.436, 1.458, 1.555 µs; median 1.436, lowest 1.357, highest 1.555 (ch04-kqueue-look-100.txt)
+§4.5 kqueue, 1,000 phones: Chetan's 999 up in: runs 0.128, 0.131, 0.131, 0.132, 0.133 s; median 0.131, lowest 0.128, highest 0.133 (ch04-kqueue-rate-1000.txt)
+§4.5 kqueue, 1,000 phones: CPU a wake-up: runs 22.3, 23.4, 24.0, 27.0, 38.9 µs; median 24.0, lowest 22.3, highest 38.9 (ch04-kqueue-rate-1000.txt)
+§4.5 kqueue, 1,000 phones: CPU: runs 0.220, 0.230, 0.240, 0.270, 0.390 %; median 0.240, lowest 0.220, highest 0.390 (ch04-kqueue-rate-1000.txt)
+§4.5 kqueue, 1,000 phones: kernel: runs 0.210, 0.220, 0.230, 0.255, 0.365 %; median 0.230, lowest 0.210, highest 0.365 (ch04-kqueue-rate-1000.txt)
+§4.5 kqueue, 1,000 phones: the desk's line, median: runs 0.121, 0.121, 0.125, 0.126, 0.158 ms; median 0.125, lowest 0.121, highest 0.158 (ch04-kqueue-rate-1000.txt)
+§4.5 kqueue, 1,000 phones: top, system calls in 2 s: runs 621, 639, 639, 639, 642 ; median 639, lowest 621, highest 642 (ch04-kqueue-rate-1000.txt)
+§4.5 kqueue, 1,000 phones: resident 2,192 KiB, threads 2, idle CPU at most 0.01%, lines handed back a second 100.0 for 100.0 wake-ups (ch04-kqueue-rate-1000.txt)
+§4.5 kqueue, 1,000 phones: one wait with nothing lit: runs 1.356, 1.386, 1.404, 1.428, 1.604 µs; median 1.404, lowest 1.356, highest 1.604 (ch04-kqueue-look-1000.txt)
+§4.5 kqueue, 10,000 phones: Chetan's 9,999 up in: runs 1.233, 1.270, 1.282, 1.285, 1.305 s; median 1.282, lowest 1.233, highest 1.305 (ch04-kqueue-rate-10000.txt)
+§4.5 kqueue, 10,000 phones: CPU a wake-up: runs 20.3, 22.2, 26.4, 26.8, 29.3 µs; median 26.4, lowest 20.3, highest 29.3 (ch04-kqueue-rate-10000.txt)
+§4.5 kqueue, 10,000 phones: CPU: runs 0.200, 0.220, 0.265, 0.265, 0.295 %; median 0.265, lowest 0.200, highest 0.295 (ch04-kqueue-rate-10000.txt)
+§4.5 kqueue, 10,000 phones: kernel: runs 0.190, 0.210, 0.250, 0.255, 0.280 %; median 0.250, lowest 0.190, highest 0.280 (ch04-kqueue-rate-10000.txt)
+§4.5 kqueue, 10,000 phones: the desk's line, median: runs 0.116, 0.121, 0.129, 0.131, 0.141 ms; median 0.129, lowest 0.116, highest 0.141 (ch04-kqueue-rate-10000.txt)
+§4.5 kqueue, 10,000 phones: top, system calls in 2 s: runs 636, 636, 639, 639, 642 ; median 639, lowest 636, highest 642 (ch04-kqueue-rate-10000.txt)
+§4.5 kqueue, 10,000 phones: resident 2,384 KiB, threads 2, idle CPU at most 0.01%, lines handed back a second 100.0 for 100.0 wake-ups (ch04-kqueue-rate-10000.txt)
+§4.5 kqueue, 10,000 phones: one wait with nothing lit: runs 1.311, 1.404, 1.470, 1.583, 1.621 µs; median 1.470, lowest 1.311, highest 1.621 (ch04-kqueue-look-10000.txt)
+§4.5 poll, 100 phones: CPU a wake-up 49.5 µs, one poll call 15.3 µs, the desk 0.127 ms, phones up in 0.022 s (ch03-rate-100.txt, medians)
+§4.5 poll, 1,000 phones: CPU a wake-up 278.1 µs, one poll call 156.5 µs, the desk 0.212 ms, phones up in 0.239 s (ch03-rate-1000.txt, medians)
+§4.5 poll, 10,000 phones: CPU a wake-up 3,436.9 µs, one poll call 2,208.3 µs, the desk 1.821 ms, phones up in 24.573 s (ch03-rate-10000.txt, medians)
+§4.5 poll's empty wait, 100 to 10,000 phones: 2,208.3 / 15.3 = 144 times
+§4.5 kqueue at 100 phones, slowest run / fastest: 31.8 / 21.1 = 1.5 times
+§4.5 the kernel's share at 10,000: 0.250% × 10,000 = 2,500 µs, / 100 = 25 µs a wake-up
+§4.5 two seconds at 100 wake-ups a second: 100 × 2 = 200 wake-ups
+§4.5 100 phones: a wake-up, poll 49.5 µs / kqueue 22.8 µs = 2.2 times
+§4.5 1,000 phones: a wake-up, poll 278.1 µs / kqueue 24.0 µs = 11.6 times
+§4.5 10,000 phones: a wake-up, poll 3,436.9 µs / kqueue 26.4 µs = 130.2 times
+§4.5 kqueue from 100 to 10,000 phones: 26.4 / 22.8 = 1.16 times the CPU a wake-up for 100 times the phones
+§4.5 one core at 26.4 µs a wake-up: 1,000,000 / 26.4 = 37,879 lines a second (poll: 1,000,000 / 3,436.9 = 291)
+§4.5 top at 10,000: 639 system calls in 2 s, 200 wake-ups: 639 / 200 = 3.2 a wake-up
+§4.6 setup.sh vm: 156.64 s = 2 min 37 s (ch04-vm-setup.txt)
+§4.6 a GiB: 1,024 × 1,024 KiB = 1,024 × 1,024 × 1,024 = 1,073,741,824 bytes
+§4.6 data=0x5 and 0x6: hexadecimal 5 and 6 are 5 and 6; 0x2714 = 10004
+§4.7 tiny: 3 to 5 is 3, 4 and 5: 5 − 3 + 1 = 3 numbers
+§4.7 a phone's end numbered 1,024 to 65,535: 65,535 − 1,024 + 1 = 64,512 for one server port; 100,000 phones need 2 ports: 2 × 64,512 = 129,024
+§4.7 the report line at 70.081 s: 0.20% × 10,000 = 2,000 µs, / 100 = 20 µs a wake-up (ch04-vm-epoll-rate-100000.txt)
+§4.7 epoll, 100 phones: Chetan's 99 up in: runs 0.007, 0.009, 0.009, 0.010, 0.010 s; median 0.009, lowest 0.007, highest 0.010 (ch04-vm-epoll-rate-100.txt)
+§4.7 epoll, 100 phones: CPU a wake-up: runs 14.7, 17.6, 21.9, 23.2, 24.1 µs; median 21.9, lowest 14.7, highest 24.1 (ch04-vm-epoll-rate-100.txt)
+§4.7 epoll, 100 phones: CPU: runs 0.150, 0.175, 0.220, 0.230, 0.240 %; median 0.220, lowest 0.150, highest 0.240 (ch04-vm-epoll-rate-100.txt)
+§4.7 epoll, 100 phones: kernel: runs 0.105, 0.165, 0.175, 0.220, 0.240 %; median 0.175, lowest 0.105, highest 0.240 (ch04-vm-epoll-rate-100.txt)
+§4.7 epoll, 100 phones: the desk's line, median: runs 0.039, 0.043, 0.052, 0.054, 0.057 ms; median 0.052, lowest 0.039, highest 0.057 (ch04-vm-epoll-rate-100.txt)
+§4.7 epoll, 100 phones: resident 3,968 KiB, threads 2, idle CPU at most 0.01%, lines handed back a second 100.0 for 100.0 wake-ups (ch04-vm-epoll-rate-100.txt)
+§4.7 epoll, 100 phones: one wait with nothing lit: runs 0.201, 0.202, 0.202, 0.203, 0.214 µs; median 0.202, lowest 0.201, highest 0.214 (ch04-vm-epoll-look-100.txt)
+§4.7 epoll, 1,000 phones: Chetan's 999 up in: runs 0.067, 0.069, 0.073, 0.074, 0.075 s; median 0.073, lowest 0.067, highest 0.075 (ch04-vm-epoll-rate-1000.txt)
+§4.7 epoll, 1,000 phones: CPU a wake-up: runs 14.0, 14.2, 15.8, 17.2, 17.8 µs; median 15.8, lowest 14.0, highest 17.8 (ch04-vm-epoll-rate-1000.txt)
+§4.7 epoll, 1,000 phones: CPU: runs 0.140, 0.140, 0.160, 0.170, 0.175 %; median 0.160, lowest 0.140, highest 0.175 (ch04-vm-epoll-rate-1000.txt)
+§4.7 epoll, 1,000 phones: kernel: runs 0.120, 0.130, 0.150, 0.170, 0.175 %; median 0.150, lowest 0.120, highest 0.175 (ch04-vm-epoll-rate-1000.txt)
+§4.7 epoll, 1,000 phones: the desk's line, median: runs 0.037, 0.038, 0.039, 0.039, 0.041 ms; median 0.039, lowest 0.037, highest 0.041 (ch04-vm-epoll-rate-1000.txt)
+§4.7 epoll, 1,000 phones: resident 3,984 KiB, threads 2, idle CPU at most 0.01%, lines handed back a second 100.0 for 100.0 wake-ups (ch04-vm-epoll-rate-1000.txt)
+§4.7 epoll, 1,000 phones: one wait with nothing lit: runs 0.200, 0.200, 0.201, 0.203, 0.204 µs; median 0.201, lowest 0.200, highest 0.204 (ch04-vm-epoll-look-1000.txt)
+§4.7 epoll, 10,000 phones: Chetan's 9,999 up in: runs 0.484, 0.488, 0.499, 0.510, 0.530 s; median 0.499, lowest 0.484, highest 0.530 (ch04-vm-epoll-rate-10000.txt)
+§4.7 epoll, 10,000 phones: CPU a wake-up: runs 14.3, 16.1, 16.1, 27.2, 39.1 µs; median 16.1, lowest 14.3, highest 39.1 (ch04-vm-epoll-rate-10000.txt)
+§4.7 epoll, 10,000 phones: CPU: runs 0.145, 0.160, 0.165, 0.270, 0.385 %; median 0.165, lowest 0.145, highest 0.385 (ch04-vm-epoll-rate-10000.txt)
+§4.7 epoll, 10,000 phones: kernel: runs 0.140, 0.150, 0.155, 0.190, 0.330 %; median 0.155, lowest 0.140, highest 0.330 (ch04-vm-epoll-rate-10000.txt)
+§4.7 epoll, 10,000 phones: the desk's line, median: runs 0.039, 0.040, 0.040, 0.050, 0.085 ms; median 0.040, lowest 0.039, highest 0.085 (ch04-vm-epoll-rate-10000.txt)
+§4.7 epoll, 10,000 phones: resident 4,132 KiB, threads 2, idle CPU at most 0.01%, lines handed back a second 100.0 for 100.0 wake-ups (ch04-vm-epoll-rate-10000.txt)
+§4.7 epoll, 10,000 phones: one wait with nothing lit: runs 0.201, 0.201, 0.204, 0.205, 0.206 µs; median 0.204, lowest 0.201, highest 0.206 (ch04-vm-epoll-look-10000.txt)
+§4.7 epoll, 100,000 phones: Chetan's 99,999 up in: runs 54.232, 56.155, 58.388, 58.851, 64.113 s; median 58.388, lowest 54.232, highest 64.113 (ch04-vm-epoll-rate-100000.txt)
+§4.7 epoll, 100,000 phones: CPU a wake-up: runs 15.0, 15.6, 15.9, 18.2, 23.4 µs; median 15.9, lowest 15.0, highest 23.4 (ch04-vm-epoll-rate-100000.txt)
+§4.7 epoll, 100,000 phones: CPU: runs 0.150, 0.155, 0.160, 0.180, 0.230 %; median 0.160, lowest 0.150, highest 0.230 (ch04-vm-epoll-rate-100000.txt)
+§4.7 epoll, 100,000 phones: kernel: runs 0.130, 0.135, 0.140, 0.170, 0.230 %; median 0.140, lowest 0.130, highest 0.230 (ch04-vm-epoll-rate-100000.txt)
+§4.7 epoll, 100,000 phones: the desk's line, median: runs 0.039, 0.039, 0.039, 0.042, 0.053 ms; median 0.039, lowest 0.039, highest 0.053 (ch04-vm-epoll-rate-100000.txt)
+§4.7 epoll, 100,000 phones: resident 5,748 KiB, threads 2, idle CPU at most 0.01%, lines handed back a second 100.0 for 100.0 wake-ups (ch04-vm-epoll-rate-100000.txt)
+§4.7 epoll, 100,000 phones: one wait with nothing lit: runs 0.204, 0.204, 0.204, 0.205, 0.209 µs; median 0.204, lowest 0.204, highest 0.209 (ch04-vm-epoll-look-100000.txt)
+§4.7 poll, 100 phones: CPU a wake-up 38.5 µs, one poll call 4.4 µs, the desk 0.054 ms, phones up in 0.011 s (ch04-vm-poll-rate-100.txt, medians)
+§4.7 poll, 1,000 phones: CPU a wake-up 221.7 µs, one poll call 54.4 µs, the desk 0.137 ms, phones up in 0.142 s (ch04-vm-poll-rate-1000.txt, medians)
+§4.7 poll, 10,000 phones: CPU a wake-up 5,074.5 µs, one poll call 1,230.4 µs, the desk 3.272 ms, phones up in 22.510 s (ch04-vm-poll-rate-10000.txt, medians)
+§4.7 100 phones in the VM: a wake-up, poll 38.5 µs / epoll 21.9 µs = 1.8 times
+§4.7 1,000 phones in the VM: a wake-up, poll 221.7 µs / epoll 15.8 µs = 14.0 times
+§4.7 10,000 phones in the VM: a wake-up, poll 5,074.5 µs / epoll 16.1 µs = 315.2 times
+§4.7 resident at 100,000: 5,748 KiB / 1,024 = 5.6 MiB
+§4.7 an empty wait of 0.2 µs: 1,000,000 / 0.2 = 5,000,000 a second; the medians from 0.201 to 0.204 µs: 0.204 − 0.201 = 0.003 µs
+§4.7 epoll from 100 to 100,000 phones: 15.9 / 21.9 = 0.72 times the CPU a wake-up for 1,000 times the phones
+§4.7 a poll call at 100,000 if each line cost what it did at 10,000: 10 × 1,230.4 = 12,304 µs
+§4.7 phones all connected: ten times 9,999's 0.499 s is 10 × 0.499 = 4.99 s; 99,999 took 58.388 s: 58.388 / 0.499 = 117 times
+§4.7 strace at 10,000 phones: 503 epoll_pwait calls, 503 of them returned 1 (ch04-vm-trace-10000.txt); the desk's call, first line, 500 lines, hang-up: 1 + 1 + 500 + 1 = 503
+§4.8 tiny: 10 bytes read at most 4 at a time: 4, 4 and 10 − 8 = 2; 10 / 4 = 2.5: 3 reads
+§4.8 30,720 / 4,096 = 7.5; 7 × 4,096 = 28,672; 30,720 − 28,672 = 2,048: 8 reads
+§4.8 bytes waiting before each read: 30,720, 26,624, 22,528, 18,432, 14,336, 10,240, 6,144, 2,048 (ch04-photo-lamp.txt)
+§4.8 30,720 − 4,096 = 26,624; 26,624 − 4,096 = 22,528
+§4.9 Karan's drop: 4,096 of 30,720 came back; waiting in the kernel 26,624 = 30,720 − 4,096 = 26,624 (ch04-photo-karan.txt)
+§4.9 Karan's drop: 4,096 of 30,720 came back; waiting in the kernel 26,624 = 30,720 − 4,096 = 26,624 (ch04-vm-photo-karan.txt)
+§4.9 the bytes left in pieces of 4,096: 26,624 / 4,096 = 6.5
+§4.9 the VM: the longest epoll_pwait slept 13.5 s, until the desk hung up (ch04-vm-photo-karan.txt)
+§4.9 the Mac: wake-up 3 came 13.0 s after the first piece, when the desk hung up; 4 wake-ups in the run (ch04-photo-karan.txt)
+§4.9 10 runs of Karan's drop: 4,096 bytes back in 4, 8,192 bytes back in 6; 8,192 is 2 × 4,096 (ch04-photo-karan-ten.txt)
+§4.9 10 runs of Karan's drop: 4,096 bytes back in 10; 8,192 is 2 × 4,096 (ch04-vm-photo-karan-ten.txt)
+§4.9 Aditi's drop: reads 4,096 + 4,096 + 4,096 + 4,096 + 4,096 + 4,096 + 4,096 + 2,048 = 30,720, then "not now"; 7 × 4,096 + 2,048 = 30,720; 3 wake-ups in the run (ch04-photo-drain.txt)
+§4.9 the lamp needed 8 wake-ups for the photo, the drained drop 1: 8 − 1 = 7 fewer
+§4.10 FreeBSD 4.1, July 2000; Linux 2.5.45, October 2002: about 2 and a half years apart; 2026 − 2003 = 23 years of stable Linux with epoll
+-- answers --
+1. 300 lines from 300 phones: epoll hands back 300 entries in the second, one a wake-up; poll would look at 20,001 entries a wake-up: 300 × 20,001 = 6,000,300
+2. Karan's drop: one read of 4,096 comes back, 10,000 − 4,096 = 5,904 wait in the kernel; the drained drop: 4,096 + 4,096 + 1,808 = 10,000, 3 reads and a fourth that says "not now": 4 reads
+3. at 26.4 µs a wake-up, one core: 1,000,000 / 26.4 = 37,879 lines a second; with poll at 3,436.9 µs: 291

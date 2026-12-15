@@ -1,0 +1,45 @@
+# mela echo --port 2300 --kqueue --show; mela call --port 2300 --photo --hold 3; netstat -an -p tcp (ESTABLISHED lines) while the desk holds
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## terminal 1: the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, file descriptor 3, kqueue, level-triggered, one read a wake-up, waiting as long as it takes
+mela echo: 0.083 s: wake-up 1: kqueue waited 83.073 ms, 1 lit
+mela echo: 0.083 s:   lit: the listening socket, file descriptor 3, 1 call waiting
+mela echo: 0.083 s:   accept -> phone 1, 127.0.0.1:53729, file descriptor 5
+mela echo: 0.083 s: wake-up 2: kqueue waited 0.053 ms, 1 lit
+mela echo: 0.083 s:   lit: phone 1, file descriptor 5, 30720 bytes waiting
+mela echo: 0.083 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.083 s: wake-up 3: kqueue waited 0.001 ms, 1 lit
+mela echo: 0.083 s:   lit: phone 1, file descriptor 5, 26624 bytes waiting
+mela echo: 0.083 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.083 s: wake-up 4: kqueue waited 0.000 ms, 1 lit
+mela echo: 0.083 s:   lit: phone 1, file descriptor 5, 22528 bytes waiting
+mela echo: 0.083 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.083 s: wake-up 5: kqueue waited 0.038 ms, 1 lit
+mela echo: 0.083 s:   lit: phone 1, file descriptor 5, 18432 bytes waiting
+mela echo: 0.083 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.083 s: wake-up 6: kqueue waited 0.000 ms, 1 lit
+mela echo: 0.083 s:   lit: phone 1, file descriptor 5, 14336 bytes waiting
+mela echo: 0.083 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.083 s: wake-up 7: kqueue waited 0.000 ms, 1 lit
+mela echo: 0.083 s:   lit: phone 1, file descriptor 5, 10240 bytes waiting
+mela echo: 0.084 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.084 s: wake-up 8: kqueue waited 0.001 ms, 1 lit
+mela echo: 0.084 s:   lit: phone 1, file descriptor 5, 6144 bytes waiting
+mela echo: 0.084 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.084 s: wake-up 9: kqueue waited 0.000 ms, 1 lit
+mela echo: 0.084 s:   lit: phone 1, file descriptor 5, 2048 bytes waiting
+mela echo: 0.084 s:   read and write phone 1 -> 2048 bytes
+mela echo: 3.088 s: wake-up 10: kqueue waited 3004.525 ms, 1 lit
+mela echo: 3.088 s:   lit: phone 1, file descriptor 5, 0 bytes waiting
+mela echo: 3.088 s:   read phone 1 -> 0: hung up
+## terminal 2: the desk
+phone 127.0.0.1:53729: connected to 127.0.0.1:2300 at 0.4 ms
+phone 127.0.0.1:53729: sent the photo, 30720 bytes at 0.5 ms
+phone 127.0.0.1:53729: the same 30720 bytes came back at 1.0 ms
+phone 127.0.0.1:53729: holding the line for 3 s
+phone 127.0.0.1:53729: hung up
+## while the desk holds: the bytes waiting in each socket (Recv-Q)
+Proto Recv-Q Send-Q  Local Address          Foreign Address        (state)    
+tcp4       0      0  127.0.0.1.2300         127.0.0.1.53729        ESTABLISHED
+tcp4       0      0  127.0.0.1.53729        127.0.0.1.2300         ESTABLISHED

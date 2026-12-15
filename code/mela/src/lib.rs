@@ -7,11 +7,15 @@
 //! thread that asks every phone in turn. Chapter 3 adds `readiness`: one
 //! thread that lets the kernel say which phones have something to read,
 //! with select and poll, through `sys`, mela's first calls to the kernel
-//! of its own. It is learning code: not audited, and not meant to carry
-//! real traffic.
+//! of its own. Chapter 4 adds `poller`, the kernel's own list of the lines
+//! we watch (kqueue on the Mac, epoll on Linux), and `event_loop`, one
+//! thread that serves only the lines the kernel hands back as lit. It is
+//! learning code: not audited, and not meant to carry real traffic.
 #![deny(unsafe_code)]
 
 pub mod echo;
+pub mod event_loop;
 pub mod nonblocking;
+pub mod poller;
 pub mod readiness;
 pub mod sys;

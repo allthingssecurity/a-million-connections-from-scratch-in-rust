@@ -1,0 +1,32 @@
+# mela echo --port 2300 --kqueue --edge --drain --show; mela call --port 2300 --photo --hold 3; netstat -an -p tcp (ESTABLISHED lines) while the desk holds
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## terminal 1: the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, file descriptor 3, kqueue, edge-triggered, reading until not now, waiting as long as it takes
+mela echo: 0.122 s: wake-up 1: kqueue waited 122.033 ms, 1 lit
+mela echo: 0.122 s:   lit: the listening socket, file descriptor 3, 1 call waiting
+mela echo: 0.122 s:   accept -> phone 1, 127.0.0.1:53746, file descriptor 5
+mela echo: 0.122 s: wake-up 2: kqueue waited 0.072 ms, 1 lit
+mela echo: 0.122 s:   lit: phone 1, file descriptor 5, 30720 bytes waiting
+mela echo: 0.122 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.122 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.122 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.122 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.122 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.122 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.122 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.122 s:   read and write phone 1 -> 2048 bytes
+mela echo: 0.122 s:   read phone 1 -> not now
+mela echo: 3.123 s: wake-up 3: kqueue waited 3000.528 ms, 1 lit
+mela echo: 3.123 s:   lit: phone 1, file descriptor 5, 0 bytes waiting
+mela echo: 3.123 s:   read phone 1 -> 0: hung up
+## terminal 2: the desk
+phone 127.0.0.1:53746: connected to 127.0.0.1:2300 at 0.4 ms
+phone 127.0.0.1:53746: sent the photo, 30720 bytes at 0.5 ms
+phone 127.0.0.1:53746: the same 30720 bytes came back at 0.7 ms
+phone 127.0.0.1:53746: holding the line for 3 s
+phone 127.0.0.1:53746: hung up
+## while the desk holds: the bytes waiting in each socket (Recv-Q)
+Proto Recv-Q Send-Q  Local Address          Foreign Address        (state)    
+tcp4       0      0  127.0.0.1.2300         127.0.0.1.53746        ESTABLISHED
+tcp4       0      0  127.0.0.1.53746        127.0.0.1.2300         ESTABLISHED

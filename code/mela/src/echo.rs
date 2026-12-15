@@ -16,6 +16,16 @@ use std::time::{Duration, Instant};
 pub const GUDIYA: &str = "Gudiya, 5 years, red frock, lost near ghat 3. \
                           Her mother waits at the khoya-paaya tent.\n";
 
+/// The size of Gudiya's photo, the small JPEG the desk took: 30 KiB.
+pub const PHOTO: usize = 30_720;
+
+/// mela's stand-in for the photo: 30,720 bytes, the same size as the
+/// desk's JPEG, counting 0, 1, 2 ... 255 and round again, so that a byte
+/// out of place shows.
+pub fn photo() -> Vec<u8> {
+    (0..PHOTO).map(|i| (i % 256) as u8).collect()
+}
+
 /// Sends back every byte a phone sends, until the phone hangs up.
 /// Returns how many bytes it sent back.
 pub fn echo(mut phone: TcpStream) -> io::Result<u64> {
@@ -135,6 +145,55 @@ pub fn call(
     Ok(phone)
 }
 
+/// The desk sends Gudiya's photo, 30,720 bytes in one write, and waits up
+/// to `patience` for them to come back, printing each step. Returns the
+/// line, still open, and how many bytes came back.
+pub fn call_photo(
+    to: SocketAddr,
+    patience: Duration,
+) -> io::Result<(TcpStream, usize)> {
+    let start = Instant::now();
+    let mut phone = TcpStream::connect(to)?;
+    let me = phone.local_addr()?;
+    let step = |what: String| {
+        let ms = start.elapsed().as_secs_f64() * 1000.0;
+        println!("phone {me}: {what} at {ms:.1} ms");
+    };
+    step(format!("connected to {to}"));
+    let out = photo();
+    phone.write_all(&out)?;
+    step(format!("sent the photo, {} bytes", out.len()));
+    let mut back = vec![0u8; out.len()];
+    let mut got = 0;
+    let deadline = start + patience;
+    while got < back.len() {
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            break;
+        }
+        phone.set_read_timeout(Some(left))?;
+        match phone.read(&mut back[got..]) {
+            Ok(0) => break,
+            Ok(n) => got += n,
+            Err(e) if is_timeout(&e) => break,
+            Err(e) => return Err(e),
+        }
+    }
+    if back[..got] != out[..got] {
+        return Err(io::Error::other("the reply differs from the photo"));
+    }
+    if got == out.len() {
+        step(format!("the same {got} bytes came back"));
+    } else {
+        let s = patience.as_secs_f64();
+        step(format!(
+            "waited {s} s: {got} of {} bytes came back",
+            out.len()
+        ));
+    }
+    Ok((phone, got))
+}
+
 /// The desk again: `times` more lines on the same phone, each after a
 /// pause of 0 to 20 ms (the same pseudo-random pauses on every run), and
 /// how long each one took to come back.
@@ -206,10 +265,20 @@ pub fn load(
     phones: usize,
     line: &[u8],
 ) -> (Count, Vec<TcpStream>) {
+    load_across(&[to], phones, line)
+}
+
+/// Chetan's tool across several ports of one server: phone k calls
+/// `to[k % to.len()]`, so the phones are shared out evenly.
+pub fn load_across(
+    to: &[SocketAddr],
+    phones: usize,
+    line: &[u8],
+) -> (Count, Vec<TcpStream>) {
     let mut count = Count::default();
     let mut held = Vec::with_capacity(phones);
-    for _ in 0..phones {
-        let mut phone = match TcpStream::connect(to) {
+    for k in 0..phones {
+        let mut phone = match TcpStream::connect(to[k % to.len()]) {
             Ok(p) => p,
             Err(e) => {
                 count.refused += 1;

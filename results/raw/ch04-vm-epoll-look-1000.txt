@@ -1,0 +1,19 @@
+# mela echo --port 10000 --epoll --wait 0; mela load --port 10000 --phones 1000 --hold 6
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# 5 runs; each with a fresh server; the wait never waits; all 1000 phones silent; the median of two report lines per run
+run 1: 1000 phones: 4988777.5 wait calls a second, CPU 99.99% (kernel 60.095%), 0.200 µs a call
+run 2: 1000 phones: 4929072 wait calls a second, CPU 99.985% (kernel 59.245%), 0.203 µs a call
+run 3: 1000 phones: 4988260.5 wait calls a second, CPU 99.98% (kernel 59.34%), 0.200 µs a call
+run 4: 1000 phones: 4897387 wait calls a second, CPU 99.99% (kernel 60.09%), 0.204 µs a call
+run 5: 1000 phones: 4969561 wait calls a second, CPU 100.025% (kernel 61.89%), 0.201 µs a call
+## the last run: Chetan's tool
+Chetan's count: 1000 phones connected, 1000 replied, 0 refused, in 0.047 s
+Gudiya's announcement: 88 bytes out and the same 88 back, on 1000 of 1000 phones
+Chetan's count: holding 1000 lines for 6 s
+## the last run: the server
+mela echo: 2.010 s: phones on the line: 1000, threads: 2; a second: 4983686 wake-ups, 0 lines looked at; CPU 99.99% of one core (kernel 59.59%, mela 40.40%), 0.2 µs a wake-up
+mela echo: 3.015 s: phones on the line: 1000, threads: 2; a second: 5000686 wake-ups, 0 lines looked at; CPU 99.99% of one core (kernel 57.50%, mela 42.48%), 0.2 µs a wake-up
+mela echo: 4.017 s: phones on the line: 1000, threads: 2; a second: 4981497 wake-ups, 0 lines looked at; CPU 100.06% of one core (kernel 62.95%, mela 37.11%), 0.2 µs a wake-up
+mela echo: 5.018 s: phones on the line: 1000, threads: 2; a second: 4957625 wake-ups, 0 lines looked at; CPU 99.99% of one core (kernel 60.83%, mela 39.16%), 0.2 µs a wake-up
+mela echo: 6.023 s: phones on the line: 1000, threads: 2; a second: 4353822 wake-ups, 0 lines looked at; CPU 99.92% of one core (kernel 59.08%, mela 40.84%), 0.2 µs a wake-up

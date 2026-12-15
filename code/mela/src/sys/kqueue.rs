@@ -1,0 +1,152 @@
+//! kqueue(2) on the Mac: the kernel keeps a list of the lines we asked it
+//! to watch, and hands back only the lines that are lit. One call, kevent,
+//! changes the list and waits.
+#![allow(unsafe_code)]
+
+use std::io;
+use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
+use std::ptr;
+
+/// One entry the kernel hands back: which line, and what it found.
+pub type Event = libc::kevent;
+
+/// A kqueue: a file descriptor that names the kernel's lists for us.
+pub struct Kqueue {
+    kq: OwnedFd,
+}
+
+impl Kqueue {
+    pub fn new() -> io::Result<Kqueue> {
+        // SAFETY: kqueue takes no arguments; it returns a new file
+        // descriptor, or -1.
+        let fd = unsafe { libc::kqueue() };
+        if fd < 0 {
+            return Err(io::Error::last_os_error());
+        }
+        // SAFETY: `fd` is a new descriptor that nothing else owns.
+        Ok(Kqueue {
+            kq: unsafe { OwnedFd::from_raw_fd(fd) },
+        })
+    }
+
+    /// Puts `fd` on the list: tell me when it has something to read.
+    /// `edge`: EV_CLEAR, tell me once, and again only when more arrives.
+    pub fn watch(&self, fd: RawFd, edge: bool) -> io::Result<()> {
+        let mut change = empty();
+        change.ident = fd as usize;
+        change.filter = libc::EVFILT_READ;
+        change.flags = libc::EV_ADD | if edge { libc::EV_CLEAR } else { 0 };
+        // SAFETY: one change, read from a live local, and an empty event
+        // list (null, 0), so the kernel writes nothing back to us.
+        let r = unsafe {
+            libc::kevent(
+                self.kq.as_raw_fd(),
+                &change,
+                1,
+                ptr::null_mut(),
+                0,
+                ptr::null(),
+            )
+        };
+        if r < 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(())
+    }
+
+    /// Waits until a watched line is lit, or `timeout_ms` passes (-1: as
+    /// long as it takes; 0: do not wait). Fills `events` with the lit
+    /// lines, at most `events.len()` of them, and returns how many.
+    pub fn wait(
+        &self,
+        events: &mut [Event],
+        timeout_ms: i32,
+    ) -> io::Result<usize> {
+        let ts = libc::timespec {
+            tv_sec: (timeout_ms.max(0) / 1000) as libc::time_t,
+            tv_nsec: (timeout_ms.max(0) % 1000) as libc::c_long * 1_000_000,
+        };
+        let timeout = if timeout_ms < 0 { ptr::null() } else { &ts };
+        // SAFETY: no changes (null, 0); `events` is a live, writable slice
+        // and the kernel writes at most `events.len()` entries into it;
+        // `timeout` is null or points at `ts`, which outlives the call.
+        let n = unsafe {
+            libc::kevent(
+                self.kq.as_raw_fd(),
+                ptr::null(),
+                0,
+                events.as_mut_ptr(),
+                events.len() as libc::c_int,
+                timeout,
+            )
+        };
+        if n < 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(n as usize)
+    }
+}
+
+/// A blank entry, for the list the kernel fills.
+pub fn empty() -> Event {
+    libc::kevent {
+        ident: 0,
+        filter: 0,
+        flags: 0,
+        fflags: 0,
+        data: 0,
+        udata: ptr::null_mut(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{Read, Write};
+    use std::net::{TcpListener, TcpStream};
+
+    fn pair() -> (TcpStream, TcpStream) {
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let phone = TcpStream::connect(l.local_addr().unwrap()).unwrap();
+        let (line, _) = l.accept().unwrap();
+        (phone, line)
+    }
+
+    #[test]
+    fn a_kevent_is_32_bytes() {
+        // ident 8, filter 2, flags 2, fflags 4, data 8, udata 8: kqueue(2).
+        assert_eq!(std::mem::size_of::<Event>(), 32);
+    }
+
+    #[test]
+    fn only_the_lit_line_comes_back_with_its_bytes() {
+        let kq = Kqueue::new().unwrap();
+        let (_quiet, a) = pair();
+        let (mut talker, b) = pair();
+        kq.watch(a.as_raw_fd(), false).unwrap();
+        kq.watch(b.as_raw_fd(), false).unwrap();
+        let mut ev = [empty(); 8];
+        assert_eq!(kq.wait(&mut ev, 0).unwrap(), 0);
+        talker.write_all(b"hello\n").unwrap();
+        assert_eq!(kq.wait(&mut ev, 1000).unwrap(), 1);
+        // Copies: the Mac's kevent is a packed struct.
+        let (fd, data) = (ev[0].ident, ev[0].data);
+        assert_eq!(fd, b.as_raw_fd() as usize);
+        assert_eq!(data, 6); // kqueue says how many bytes wait
+    }
+
+    #[test]
+    fn level_tells_again_edge_tells_once() {
+        for (edge, again) in [(false, 1), (true, 0)] {
+            let kq = Kqueue::new().unwrap();
+            let (mut talker, mut line) = pair();
+            kq.watch(line.as_raw_fd(), edge).unwrap();
+            talker.write_all(b"two lines\nin one go\n").unwrap();
+            let mut ev = [empty(); 8];
+            assert_eq!(kq.wait(&mut ev, 1000).unwrap(), 1);
+            let mut half = [0u8; 10];
+            line.read_exact(&mut half).unwrap(); // 10 of the 20 bytes
+            assert_eq!(kq.wait(&mut ev, 100).unwrap(), again);
+        }
+    }
+}

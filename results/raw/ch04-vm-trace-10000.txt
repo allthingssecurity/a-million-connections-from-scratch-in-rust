@@ -1,0 +1,31 @@
+# strace -f -tt -e trace=epoll_pwait,recvfrom,sendto mela echo --port 10000 --epoll; mela load --port 10000 --phones 9999 --hold 10; mela call --port 10000 --times 500 --every 10
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## Chetan's tool
+Chetan's count: 9999 phones connected, 9999 replied, 0 refused, in 4.296 s
+Gudiya's announcement: 88 bytes out and the same 88 back, on 9999 of 9999 phones
+Chetan's count: holding 9999 lines for 10 s
+## the desk
+phone 127.0.0.1:1816: connected to 127.0.0.1:10000 at 0.1 ms
+phone 127.0.0.1:1816: sent 88 bytes at 0.1 ms
+phone 127.0.0.1:1816: the same 88 bytes came back at 0.7 ms
+phone 127.0.0.1:1816: 500 more lines, each back in: median 0.226 ms, lowest 0.144 ms, highest 0.670 ms
+phone 127.0.0.1:1816: hung up at 4992.6 ms
+## while the desk talked: system calls by name, and what epoll_pwait returned
+epoll_pwait: 503 calls
+recvfrom: 502 calls
+sendto: 501 calls
+epoll_pwait returned 1: 503 times
+## the first lines of that window
+<pid>  17:40:31.392487 epoll_pwait(4, [{events=EPOLLIN, data=0x3}], 1024, -1, NULL, 8) = 1
+<pid>  17:40:32.463970 epoll_pwait(4, [{events=EPOLLIN, data=0x2714}], 1024, -1, NULL, 8) = 1
+<pid>  17:40:32.464053 recvfrom(10004, "Gudiya, 5 years, red frock, lost"..., 4096, 0, NULL, NULL) = 88
+<pid>  17:40:32.464144 sendto(10004, "Gudiya, 5 years, red frock, lost"..., 88, MSG_NOSIGNAL, NULL, 0) = 88
+<pid>  17:40:32.464234 epoll_pwait(4, [{events=EPOLLIN, data=0x2714}], 1024, -1, NULL, 8) = 1
+<pid>  17:40:32.464314 recvfrom(10004, "Gudiya, 5 years, red frock, lost"..., 4096, 0, NULL, NULL) = 88
+<pid>  17:40:32.464385 sendto(10004, "Gudiya, 5 years, red frock, lost"..., 88, MSG_NOSIGNAL, NULL, 0) = 88
+<pid>  17:40:32.464464 epoll_pwait(4, [{events=EPOLLIN, data=0x2714}], 1024, -1, NULL, 8) = 1
+<pid>  17:40:32.474982 recvfrom(10004, "Gudiya, 5 years, red frock, lost"..., 4096, 0, NULL, NULL) = 88
+<pid>  17:40:32.475065 sendto(10004, "Gudiya, 5 years, red frock, lost"..., 88, MSG_NOSIGNAL, NULL, 0) = 88
+<pid>  17:40:32.475144 epoll_pwait(4, [{events=EPOLLIN, data=0x2714}], 1024, -1, NULL, 8) = 1
+<pid>  17:40:32.485002 recvfrom(10004, "Gudiya, 5 years, red frock, lost"..., 4096, 0, NULL, NULL) = 88

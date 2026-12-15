@@ -1,0 +1,35 @@
+# mela echo --port 2300 --kqueue --show; mela call --port 2300 --hold 2 "ghat 3, is anyone there?"; mela call --port 2300
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## terminal 1: the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, file descriptor 3, kqueue, level-triggered, one read a wake-up, waiting as long as it takes
+mela echo: 0.116 s: wake-up 1: kqueue waited 116.382 ms, 1 lit
+mela echo: 0.116 s:   lit: the listening socket, file descriptor 3, 1 call waiting
+mela echo: 0.117 s:   accept -> phone 1, 127.0.0.1:55103, file descriptor 5
+mela echo: 0.117 s: wake-up 2: kqueue waited 0.001 ms, 1 lit
+mela echo: 0.117 s:   lit: phone 1, file descriptor 5, 25 bytes waiting
+mela echo: 0.117 s:   read and write phone 1 -> 25 bytes
+mela echo: 0.548 s: wake-up 3: kqueue waited 431.766 ms, 1 lit
+mela echo: 0.548 s:   lit: the listening socket, file descriptor 3, 1 call waiting
+mela echo: 0.548 s:   accept -> phone 2, 127.0.0.1:55104, file descriptor 6
+mela echo: 0.548 s: wake-up 4: kqueue waited 0.048 ms, 1 lit
+mela echo: 0.548 s:   lit: phone 2, file descriptor 6, 88 bytes waiting
+mela echo: 0.549 s:   read and write phone 2 -> 88 bytes
+mela echo: 0.549 s: wake-up 5: kqueue waited 0.083 ms, 1 lit
+mela echo: 0.549 s:   lit: phone 2, file descriptor 6, 0 bytes waiting
+mela echo: 0.549 s:   read phone 2 -> 0: hung up
+mela echo: 2.122 s: wake-up 6: kqueue waited 1573.130 ms, 1 lit
+mela echo: 2.122 s:   lit: phone 1, file descriptor 5, 0 bytes waiting
+mela echo: 2.122 s:   read phone 1 -> 0: hung up
+## terminal 2: ghat 3
+phone 127.0.0.1:55103: connected to 127.0.0.1:2300 at 0.3 ms
+phone 127.0.0.1:55103: sent 25 bytes at 0.4 ms
+phone 127.0.0.1:55103: the same 25 bytes came back at 0.6 ms
+phone 127.0.0.1:55103: holding the line for 2 s
+phone 127.0.0.1:55103: hung up at 2005.6 ms
+## terminal 3: the desk
+phone 127.0.0.1:55104: connected to 127.0.0.1:2300 at 0.4 ms
+phone 127.0.0.1:55104: sent 88 bytes at 0.5 ms
+phone 127.0.0.1:55104: the same 88 bytes came back at 0.6 ms
+phone 127.0.0.1:55104: hung up at 0.6 ms
+## threads 1

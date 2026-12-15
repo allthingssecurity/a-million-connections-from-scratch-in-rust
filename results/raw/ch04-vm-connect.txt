@@ -1,0 +1,13 @@
+# mela echo --epoll --port 10000 --ports 2; mela load --port 10000 --ports 2 --phones 99999 --hold 3; 25 s after the start: ps and top
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, 2026-12-14
+## ps -o pid,pcpu,rss,time,args (server and Chetan's tool)
+  26172  6.0  5316 00:00:01 mela echo --epoll --port 10000 --ports 2
+  26175 91.0  2128 00:00:22 mela load --port 10000 --ports 2 --phones 99999 --hold 3
+## top -b -n 1 (the CPU line)
+%Cpu(s):  4.9 us, 24.4 sy,  0.0 ni, 67.1 id,  0.0 wa,  0.0 hi,  3.7 si,  0.0 st 
+## ss -s
+TCP:   159196 (estab 158178, closed 1012, orphaned 0, timewait 1011)
+## Chetan's tool
+Chetan's count: 99999 phones connected, 99999 replied, 0 refused, in 70.206 s
+Gudiya's announcement: 88 bytes out and the same 88 back, on 99999 of 99999 phones
+Chetan's count: holding 99999 lines for 3 s

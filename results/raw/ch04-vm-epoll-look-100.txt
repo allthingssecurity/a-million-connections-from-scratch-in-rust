@@ -1,0 +1,19 @@
+# mela echo --port 10000 --epoll --wait 0; mela load --port 10000 --phones 100 --hold 6
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# 5 runs; each with a fresh server; the wait never waits; all 100 phones silent; the median of two report lines per run
+run 1: 100 phones: 4685208 wait calls a second, CPU 100.04% (kernel 60.29%), 0.214 µs a call
+run 2: 100 phones: 4958418.5 wait calls a second, CPU 99.99% (kernel 60.64%), 0.202 µs a call
+run 3: 100 phones: 4948138 wait calls a second, CPU 100.045% (kernel 59.62%), 0.202 µs a call
+run 4: 100 phones: 4913751.5 wait calls a second, CPU 99.99% (kernel 59.79%), 0.203 µs a call
+run 5: 100 phones: 4975966 wait calls a second, CPU 100.035% (kernel 59.26%), 0.201 µs a call
+## the last run: Chetan's tool
+Chetan's count: 100 phones connected, 100 replied, 0 refused, in 0.009 s
+Gudiya's announcement: 88 bytes out and the same 88 back, on 100 of 100 phones
+Chetan's count: holding 100 lines for 6 s
+## the last run: the server
+mela echo: 1.005 s: phones on the line: 100, threads: 2; a second: 4946726 wake-ups, 199 lines looked at; CPU 99.34% of one core (kernel 61.12%, mela 38.22%), 0.2 µs a wake-up
+mela echo: 2.010 s: phones on the line: 100, threads: 2; a second: 4992658 wake-ups, 0 lines looked at; CPU 99.98% of one core (kernel 58.99%, mela 40.99%), 0.2 µs a wake-up
+mela echo: 3.015 s: phones on the line: 100, threads: 2; a second: 4997378 wake-ups, 0 lines looked at; CPU 99.99% of one core (kernel 57.40%, mela 42.58%), 0.2 µs a wake-up
+mela echo: 4.021 s: phones on the line: 100, threads: 2; a second: 4954554 wake-ups, 0 lines looked at; CPU 100.08% of one core (kernel 61.12%, mela 38.96%), 0.2 µs a wake-up
+mela echo: 5.026 s: phones on the line: 100, threads: 2; a second: 4869902 wake-ups, 0 lines looked at; CPU 99.98% of one core (kernel 59.39%, mela 40.59%), 0.2 µs a wake-up

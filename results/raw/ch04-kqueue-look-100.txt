@@ -1,0 +1,19 @@
+# mela echo --port 2300 --kqueue --wait 0; mela load --port 2300 --phones 100 --hold 6
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# 5 runs; each with a fresh server; the wait never waits; all 100 phones silent; the median of two report lines per run
+run 1: 100 phones: 81899 wait calls a second, CPU 11.11% (kernel 10.46%), 1.357 µs a call
+run 2: 100 phones: 79366.5 wait calls a second, CPU 12.34% (kernel 11.615%), 1.555 µs a call
+run 3: 100 phones: 79239.5 wait calls a second, CPU 11.38% (kernel 10.685%), 1.436 µs a call
+run 4: 100 phones: 80906.5 wait calls a second, CPU 11.795% (kernel 11.13%), 1.458 µs a call
+run 5: 100 phones: 81478 wait calls a second, CPU 11.455% (kernel 10.785%), 1.406 µs a call
+## the last run: Chetan's tool
+Chetan's count: 100 phones connected, 100 replied, 0 refused, in 0.023 s
+Gudiya's announcement: 88 bytes out and the same 88 back, on 100 of 100 phones
+Chetan's count: holding 100 lines for 6 s
+## the last run: the server
+mela echo: 2.005 s: phones on the line: 100, threads: 2; a second: 79461 wake-ups, 0 lines looked at; CPU 12.10% of one core (kernel 11.37%, mela 0.73%), 1.5 µs a wake-up
+mela echo: 3.010 s: phones on the line: 100, threads: 2; a second: 81225 wake-ups, 0 lines looked at; CPU 11.80% of one core (kernel 11.11%, mela 0.69%), 1.5 µs a wake-up
+mela echo: 4.015 s: phones on the line: 100, threads: 2; a second: 82153 wake-ups, 0 lines looked at; CPU 11.15% of one core (kernel 10.49%, mela 0.66%), 1.4 µs a wake-up
+mela echo: 5.020 s: phones on the line: 100, threads: 2; a second: 80803 wake-ups, 0 lines looked at; CPU 11.76% of one core (kernel 11.08%, mela 0.68%), 1.5 µs a wake-up
+mela echo: 6.023 s: phones on the line: 100, threads: 2; a second: 77628 wake-ups, 0 lines looked at; CPU 13.68% of one core (kernel 12.90%, mela 0.78%), 1.8 µs a wake-up

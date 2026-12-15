@@ -38,44 +38,59 @@ impl Default for Options {
 }
 
 /// One phone on the line: its socket and its number in the log.
-struct Phone {
-    line: TcpStream,
-    n: u64,
+pub(crate) struct Phone {
+    pub(crate) line: TcpStream,
+    pub(crate) n: u64,
 }
 
 /// The loop's running totals, read once a second by the report thread.
 #[derive(Default)]
-struct Totals {
-    wakeups: AtomicU64,
-    looked: AtomicU64,
-    phones: AtomicU64,
-    misfits: AtomicU64,
-    dropped: AtomicU64,
+pub(crate) struct Totals {
+    pub(crate) wakeups: AtomicU64,
+    pub(crate) looked: AtomicU64,
+    pub(crate) phones: AtomicU64,
+    pub(crate) misfits: AtomicU64,
+    pub(crate) dropped: AtomicU64,
 }
 
 /// What one read on a lit line found.
-enum Heard {
+pub(crate) enum Heard {
     Nothing,
     Echoed(usize),
     HungUp,
+    /// The read or the write failed (a reset, a reply that did not fit):
+    /// the loop hangs up on that phone.
+    Broken(io::Error),
 }
 
 /// Reads what a lit phone sent and sends it back.
-fn serve(p: &mut Phone, buf: &mut [u8], t: &Totals) -> Heard {
+pub(crate) fn serve(p: &mut Phone, buf: &mut [u8], t: &Totals) -> Heard {
     match p.line.read(buf) {
         Ok(0) => Heard::HungUp,
         Ok(n) => {
             // A short line fits in the kernel's room for bytes going out;
             // if a reply ever does not, hang up on that phone and count it.
-            if p.line.write_all(&buf[..n]).is_err() {
+            if let Err(e) = p.line.write_all(&buf[..n]) {
                 t.dropped.fetch_add(1, Relaxed);
-                return Heard::HungUp;
+                return Heard::Broken(e);
             }
             Heard::Echoed(n)
         }
         // A lamp can light for a moment and go out: nothing to read.
         Err(e) if e.kind() == ErrorKind::WouldBlock => Heard::Nothing,
-        Err(_) => Heard::HungUp,
+        Err(e) => Heard::Broken(e),
+    }
+}
+
+/// What `--show` prints for one read: "read phone 2 -> 88 bytes" and so on.
+pub(crate) fn said(p: &Phone, heard: &Heard) -> String {
+    match heard {
+        Heard::Echoed(n) => {
+            format!("read and write phone {} -> {n} bytes", p.n)
+        }
+        Heard::HungUp => format!("read phone {} -> 0: hung up", p.n),
+        Heard::Nothing => format!("read phone {} -> not now", p.n),
+        Heard::Broken(e) => format!("phone {} -> {e}: hung up", p.n),
     }
 }
 
@@ -130,7 +145,7 @@ pub fn serve_by_select(listener: TcpListener, opts: Options) -> io::Result<()> {
             if set.contains(fd)
                 && matches!(
                     serve(&mut phones[i], &mut buf, &totals),
-                    Heard::HungUp
+                    Heard::HungUp | Heard::Broken(_)
                 )
             {
                 phones.swap_remove(i);
@@ -144,7 +159,7 @@ pub fn serve_by_select(listener: TcpListener, opts: Options) -> io::Result<()> {
 
 /// accept on the non-blocking listening socket: a phone, or None for
 /// "nobody new".
-fn accept(
+pub(crate) fn accept(
     l: &TcpListener,
 ) -> io::Result<Option<(TcpStream, std::net::SocketAddr)>> {
     match l.accept() {
@@ -209,19 +224,9 @@ pub fn serve_by_poll(listener: TcpListener, opts: Options) -> io::Result<()> {
             let p = &mut phones[i - 1];
             let heard = serve(p, &mut buf, &totals);
             if opts.show {
-                say(&match heard {
-                    Heard::Echoed(n) => {
-                        format!("  read and write phone {} -> {n} bytes", p.n)
-                    }
-                    Heard::HungUp => {
-                        format!("  read phone {} -> 0: hung up", p.n)
-                    }
-                    Heard::Nothing => {
-                        format!("  read phone {} -> not now", p.n)
-                    }
-                });
+                say(&format!("  {}", said(p, &heard)));
             }
-            if let Heard::HungUp = heard {
+            if let Heard::HungUp | Heard::Broken(_) = heard {
                 lines.swap_remove(i);
                 phones.swap_remove(i - 1);
                 continue; // the line moved into place i is looked at next
@@ -237,7 +242,7 @@ pub fn serve_by_poll(listener: TcpListener, opts: Options) -> io::Result<()> {
 /// Once a second: phones on the line, wake-ups, lines looked at, and the
 /// server's CPU time as a share of one core, split into the kernel's part
 /// and mela's own (getrusage: no `ps`, so no file descriptor is opened).
-fn report_every_second(totals: Arc<Totals>) {
+pub(crate) fn report_every_second(totals: Arc<Totals>) {
     thread::spawn(move || {
         let zero = (Duration::ZERO, Duration::ZERO);
         let mut last = (0, 0, own_cpu().unwrap_or(zero));

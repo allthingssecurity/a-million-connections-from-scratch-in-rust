@@ -4,5 +4,9 @@
 //! sound in a `// SAFETY:` comment.
 
 pub mod cpu;
+#[cfg(target_os = "linux")]
+pub mod epoll;
+#[cfg(target_os = "macos")]
+pub mod kqueue;
 pub mod poll;
 pub mod select;

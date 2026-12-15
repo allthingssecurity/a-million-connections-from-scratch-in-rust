@@ -2,19 +2,27 @@
 //! adds `echo --ask` (one thread asking every phone in turn, with Karan's
 //! `--sleep` and the slow-motion `--show`) and `call --times`, and chapter
 //! 3 adds `echo --select` (Karan's, with his `--set-bits`), `echo --poll`
-//! (with `--wait` and `--show`) and `call --every`:
+//! (with `--wait` and `--show`) and `call --every`. Chapter 4 adds the
+//! event loop, `echo --kqueue` on the Mac and `echo --epoll` on Linux (with
+//! `--edge`, Karan's, and `--drain`), `--ports` for the server and Chetan's
+//! tool, and `call --photo`:
 //!
 //!   mela echo [--port 2300] [--threads | --ask [--sleep MS] [--show]
-//!             | --select [--set-bits N] | --poll [--wait MS] [--show]]
+//!             | --select [--set-bits N] | --poll [--wait MS] [--show]
+//!             | --kqueue | --epoll [--edge [--drain]] [--wait MS] [--show]
+//!               [--ports N]]
 //!   mela call [--port 2300] [--hold SECONDS] [--times N [--every MS]]
-//!             [TEXT]
-//!   mela load [--port 2300] [--phones N] [--hold SECONDS]   Chetan's tool
+//!             [--photo] [TEXT]
+//!   mela load [--port 2300] [--ports N] [--phones N] [--hold SECONDS]
+//!             (Chetan's tool)
 //!
 //! Every server listens on 127.0.0.1 only, so nothing outside this
 //! machine can reach it.
 
 use mela::echo;
+use mela::event_loop;
 use mela::nonblocking::{self, Options};
+use mela::poller::{KERNEL, Trigger};
 use mela::readiness;
 use std::net::{SocketAddr, TcpListener};
 use std::os::fd::AsRawFd;
@@ -24,9 +32,12 @@ use std::time::{Duration, Instant};
 
 const USAGE: &str =
     "usage: mela echo [--port P] [--threads | --ask [--sleep MS] [--show]
-                 | --select [--set-bits N] | --poll [--wait MS] [--show]]
-       mela call [--port P] [--hold SECONDS] [--times N [--every MS]] [TEXT]
-       mela load [--port P] [--phones N] [--hold SECONDS]
+                 | --select [--set-bits N] | --poll [--wait MS] [--show]
+                 | --kqueue | --epoll [--edge [--drain]] [--wait MS] [--show]
+                   [--ports N]]
+       mela call [--port P] [--hold SECONDS] [--times N [--every MS]]
+                 [--photo] [TEXT]
+       mela load [--port P] [--ports N] [--phones N] [--hold SECONDS]
        mela --version";
 
 fn main() -> ExitCode {
@@ -47,6 +58,12 @@ struct Opts {
     ask: bool,
     select: bool,
     poll: bool,
+    kqueue: bool,
+    epoll: bool,
+    edge: bool,
+    drain: bool,
+    photo: bool,
+    ports: u16,
     set_bits: Option<usize>,
     wait_ms: Option<i32>,
     every_ms: Option<u64>,
@@ -65,6 +82,12 @@ fn parse(args: &[String]) -> Result<Opts, String> {
         ask: false,
         select: false,
         poll: false,
+        kqueue: false,
+        epoll: false,
+        edge: false,
+        drain: false,
+        photo: false,
+        ports: 1,
         set_bits: None,
         wait_ms: None,
         every_ms: None,
@@ -84,6 +107,7 @@ fn parse(args: &[String]) -> Result<Opts, String> {
             "--port" => o.port = num(&value("--port")?)?,
             "--hold" => o.hold = num(&value("--hold")?)?,
             "--phones" => o.phones = num(&value("--phones")?)?,
+            "--ports" => o.ports = num(&value("--ports")?)?,
             "--sleep" => o.sleep_ms = num(&value("--sleep")?)?,
             "--times" => o.times = num(&value("--times")?)?,
             "--set-bits" => o.set_bits = Some(num(&value("--set-bits")?)?),
@@ -91,6 +115,11 @@ fn parse(args: &[String]) -> Result<Opts, String> {
             "--every" => o.every_ms = Some(num(&value("--every")?)?),
             "--select" => o.select = true,
             "--poll" => o.poll = true,
+            "--kqueue" => o.kqueue = true,
+            "--epoll" => o.epoll = true,
+            "--edge" => o.edge = true,
+            "--drain" => o.drain = true,
+            "--photo" => o.photo = true,
             "--threads" => o.threads = true,
             "--ask" => o.ask = true,
             "--show" => o.show = true,
@@ -123,21 +152,42 @@ fn run(args: &[String]) -> Result<(), String> {
 
 /// `mela echo`: about the smallest server there is.
 fn serve(at: SocketAddr, o: &Opts) -> Result<(), String> {
-    let modes = [o.threads, o.ask, o.select, o.poll];
+    let modes = [o.threads, o.ask, o.select, o.poll, o.kqueue, o.epoll];
     if modes.iter().filter(|m| **m).count() > 1 {
-        return Err("one of --threads, --ask, --select, --poll".into());
+        return Err(
+            "one of --threads, --ask, --select, --poll, --kqueue, --epoll"
+                .into(),
+        );
+    }
+    let lit = o.kqueue || o.epoll;
+    if lit && !(o.kqueue && KERNEL == "kqueue" || o.epoll && KERNEL == "epoll")
+    {
+        return Err(format!("this machine has {KERNEL}: --{KERNEL}"));
     }
     if o.sleep_ms > 0 && !o.ask {
         return Err("--sleep goes with --ask".into());
     }
-    if o.show && !(o.ask || o.poll) {
-        return Err("--show goes with --ask or --poll".into());
+    if o.show && !(o.ask || o.poll || lit) {
+        return Err(
+            "--show goes with --ask, --poll, --kqueue or --epoll".into()
+        );
     }
     if o.set_bits.is_some() && !o.select {
         return Err("--set-bits goes with --select".into());
     }
-    if o.wait_ms.is_some() && !o.poll {
-        return Err("--wait goes with --poll".into());
+    if o.wait_ms.is_some() && !(o.poll || lit) {
+        return Err("--wait goes with --poll, --kqueue or --epoll".into());
+    }
+    if o.edge && !lit || o.drain && !o.edge {
+        return Err(
+            "--edge goes with --kqueue or --epoll, --drain with --edge".into(),
+        );
+    }
+    if o.ports != 1 && !lit || o.ports == 0 {
+        return Err("--ports goes with --kqueue or --epoll, from 1".into());
+    }
+    if lit {
+        return serve_lit_lines(at, o);
     }
     let listener = TcpListener::bind(at).map_err(|e| format!("{at}: {e}"))?;
     let defaults = readiness::Options::default();
@@ -190,8 +240,70 @@ fn serve(at: SocketAddr, o: &Opts) -> Result<(), String> {
     done.map_err(|e| e.to_string())
 }
 
+/// `mela echo --kqueue` or `--epoll`: the event loop, on `--ports` ports
+/// from `--port` up.
+fn serve_lit_lines(at: SocketAddr, o: &Opts) -> Result<(), String> {
+    let mut listeners = Vec::new();
+    for k in 0..o.ports {
+        let port = at.port().checked_add(k).ok_or("--ports: past 65535")?;
+        let a = SocketAddr::new(at.ip(), port);
+        listeners.push(TcpListener::bind(a).map_err(|e| format!("{a}: {e}"))?);
+    }
+    let opts = event_loop::Options {
+        trigger: if o.edge {
+            Trigger::Edge
+        } else {
+            Trigger::Level
+        },
+        drain: o.drain,
+        wait_ms: o.wait_ms.unwrap_or(-1),
+        show: o.show,
+    };
+    let fds: Vec<String> = listeners
+        .iter()
+        .map(|l| l.as_raw_fd().to_string())
+        .collect();
+    let wait = match opts.wait_ms {
+        -1 => "as long as it takes".to_string(),
+        ms => format!("at most {ms} ms"),
+    };
+    let how = match (o.edge, o.drain) {
+        (false, _) => "level-triggered, one read a wake-up",
+        (true, false) => "edge-triggered, one read a wake-up",
+        (true, true) => "edge-triggered, reading until not now",
+    };
+    let ports = if o.ports == 1 {
+        String::new()
+    } else {
+        format!(" to {}", at.port() + o.ports - 1)
+    };
+    echo::say(&format!(
+        "listening on {at}{ports}, file descriptor {}, {KERNEL}, {how}, \
+         waiting {wait}",
+        fds.join(" and ")
+    ));
+    event_loop::serve_lit_lines(listeners, opts).map_err(|e| e.to_string())
+}
+
 /// `mela call`: one phone, with the time of every step.
 fn call(at: SocketAddr, o: &Opts) -> Result<(), String> {
+    if o.photo {
+        let patience = Duration::from_secs(10);
+        let (phone, back) =
+            echo::call_photo(at, patience).map_err(|e| format!("{at}: {e}"))?;
+        let me = phone.local_addr().map_err(|e| e.to_string())?;
+        if o.hold > 0 {
+            println!("phone {me}: holding the line for {} s", o.hold);
+            thread::sleep(Duration::from_secs(o.hold));
+        }
+        drop(phone);
+        println!("phone {me}: hung up");
+        return if back == echo::PHOTO {
+            Ok(())
+        } else {
+            Err(format!("{back} of {} bytes came back", echo::PHOTO))
+        };
+    }
     let text = match &o.text {
         Some(t) => format!("{t}\n"),
         None => echo::GUDIYA.to_string(),
@@ -236,8 +348,12 @@ fn call(at: SocketAddr, o: &Opts) -> Result<(), String> {
 /// `mela load`: Chetan's tool. Many phones, one after another, then the
 /// count; the lines stay open for `--hold` seconds.
 fn load(at: SocketAddr, o: &Opts) -> Result<(), String> {
+    let to: Vec<SocketAddr> = (0..o.ports.max(1))
+        .map(|k| SocketAddr::new(at.ip(), at.port() + k))
+        .collect();
     let start = Instant::now();
-    let (count, held) = echo::load(at, o.phones, echo::GUDIYA.as_bytes());
+    let (count, held) =
+        echo::load_across(&to, o.phones, echo::GUDIYA.as_bytes());
     let secs = start.elapsed().as_secs_f64();
     println!(
         "Chetan's count: {} phones connected, {} replied, {} refused, \

@@ -1,0 +1,32 @@
+# mela echo --port 10000 --epoll --edge --drain --show; mela call --port 10000 --photo --hold 3; ss -tn state established while the desk holds
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## terminal 1: the server
+mela echo: 0.000 s: listening on 127.0.0.1:10000, file descriptor 3, epoll, edge-triggered, reading until not now, waiting as long as it takes
+mela echo: 0.001 s: wake-up 1: epoll waited 0.795 ms, 1 lit
+mela echo: 0.001 s:   lit: the listening socket, file descriptor 3
+mela echo: 0.001 s:   accept -> phone 1, 127.0.0.1:19386, file descriptor 5
+mela echo: 0.001 s: wake-up 2: epoll waited 0.001 ms, 1 lit
+mela echo: 0.001 s:   lit: phone 1, file descriptor 5
+mela echo: 0.001 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.001 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.001 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.001 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.001 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.001 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.001 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.001 s:   read and write phone 1 -> 2048 bytes
+mela echo: 0.001 s:   read phone 1 -> not now
+mela echo: 3.011 s: wake-up 3: epoll waited 3010.188 ms, 1 lit
+mela echo: 3.011 s:   lit: phone 1, file descriptor 5
+mela echo: 3.011 s:   read phone 1 -> 0: hung up
+## terminal 2: the desk
+phone 127.0.0.1:19386: connected to 127.0.0.1:10000 at 0.1 ms
+phone 127.0.0.1:19386: sent the photo, 30720 bytes at 0.1 ms
+phone 127.0.0.1:19386: the same 30720 bytes came back at 0.2 ms
+phone 127.0.0.1:19386: holding the line for 3 s
+phone 127.0.0.1:19386: hung up
+## while the desk holds: the bytes waiting in each socket (Recv-Q)
+Recv-Q Send-Q Local Address:Port  Peer Address:Port 
+0      0          127.0.0.1:19386    127.0.0.1:10000
+0      0          127.0.0.1:10000    127.0.0.1:19386

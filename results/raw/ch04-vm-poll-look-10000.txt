@@ -1,0 +1,19 @@
+# mela echo --port 10000 --poll --wait 0; mela load --port 10000 --phones 10000 --hold 6
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# 5 runs; each with a fresh server; the wait never waits; all 10000 phones silent; the median of two report lines per run
+run 1: 10000 phones: 623 wait calls a second, CPU 100% (kernel 99.55%), 1605.136 µs a call
+run 2: 10000 phones: 853.5 wait calls a second, CPU 99.985% (kernel 99.49%), 1171.470 µs a call
+run 3: 10000 phones: 901 wait calls a second, CPU 99.99% (kernel 99.34%), 1109.767 µs a call
+run 4: 10000 phones: 803.5 wait calls a second, CPU 100.04% (kernel 99.89%), 1245.053 µs a call
+run 5: 10000 phones: 813 wait calls a second, CPU 100.03% (kernel 99.78%), 1230.381 µs a call
+## the last run: Chetan's tool
+Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 15.826 s
+Gudiya's announcement: 88 bytes out and the same 88 back, on 10000 of 10000 phones
+Chetan's count: holding 10000 lines for 6 s
+## the last run: the server
+mela echo: 17.021 s: phones on the line: 10000, threads: 2; a second: 706 wake-ups, 7064600 lines looked at; CPU 99.99% of one core (kernel 99.69%, mela 0.30%), 1416.2 µs a wake-up
+mela echo: 18.026 s: phones on the line: 10000, threads: 2; a second: 769 wake-ups, 7691508 lines looked at; CPU 99.99% of one core (kernel 99.59%, mela 0.40%), 1300.2 µs a wake-up
+mela echo: 19.032 s: phones on the line: 10000, threads: 2; a second: 882 wake-ups, 8825736 lines looked at; CPU 99.99% of one core (kernel 99.59%, mela 0.40%), 1133.6 µs a wake-up
+mela echo: 20.033 s: phones on the line: 10000, threads: 2; a second: 744 wake-ups, 7441353 lines looked at; CPU 100.07% of one core (kernel 99.97%, mela 0.10%), 1345.1 µs a wake-up
+mela echo: 21.038 s: phones on the line: 10000, threads: 2; a second: 753 wake-ups, 7532218 lines looked at; CPU 99.99% of one core (kernel 99.79%, mela 0.20%), 1327.9 µs a wake-up

@@ -1,0 +1,46 @@
+# mela echo --port 10000 --epoll --edge --show; mela call --port 10000 --photo --hold 3; ss -tn state established while the desk holds
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## terminal 1: the server
+mela echo: 0.000 s: listening on 127.0.0.1:10000, file descriptor 3, epoll, edge-triggered, one read a wake-up, waiting as long as it takes
+mela echo: 0.107 s: wake-up 1: epoll waited 106.619 ms, 1 lit
+mela echo: 0.107 s:   lit: the listening socket, file descriptor 3
+mela echo: 0.107 s:   accept -> phone 1, 127.0.0.1:38758, file descriptor 5
+mela echo: 0.107 s: wake-up 2: epoll waited 0.038 ms, 1 lit
+mela echo: 0.107 s:   lit: phone 1, file descriptor 5
+mela echo: 0.108 s:   read and write phone 1 -> 4096 bytes
+mela echo: 13.636 s: wake-up 3: epoll waited 13528.092 ms, 1 lit
+mela echo: 13.636 s:   lit: phone 1, file descriptor 5
+mela echo: 13.636 s:   read and write phone 1 -> 4096 bytes
+mela echo: 13.636 s: wake-up 4: epoll waited 0.071 ms, 1 lit
+mela echo: 13.636 s:   lit: phone 1, file descriptor 5
+mela echo: 13.637 s:   phone 1 -> Broken pipe (os error 32): hung up
+## terminal 2: the desk
+phone 127.0.0.1:38758: connected to 127.0.0.1:10000 at 0.1 ms
+phone 127.0.0.1:38758: sent the photo, 30720 bytes at 0.1 ms
+phone 127.0.0.1:38758: waited 10 s: 4096 of 30720 bytes came back at 10518.9 ms
+phone 127.0.0.1:38758: holding the line for 3 s
+phone 127.0.0.1:38758: hung up
+mela: error: 4096 of 30720 bytes came back
+## while the desk holds: the bytes waiting in each socket (Recv-Q)
+Recv-Q Send-Q Local Address:Port  Peer Address:Port 
+0      0          127.0.0.1:38758    127.0.0.1:10000
+26624  0          127.0.0.1:10000    127.0.0.1:38758
+## strace -f -tt -e trace=epoll_ctl,epoll_pwait,accept4,recvfrom,sendto (the server's system calls; pid scrubbed to <pid>)
+<pid> 19:11:44.649613 epoll_ctl(4, EPOLL_CTL_ADD, 3, {events=EPOLLIN|EPOLLET, data=0x3}) = 0
+<pid> 19:11:44.649710 epoll_pwait(4, [{events=EPOLLIN, data=0x3}], 1024, -1, NULL, 8) = 1
+<pid> 19:11:44.756474 accept4(3, {sa_family=AF_INET, sin_port=htons(38758), sin_addr=inet_addr("127.0.0.1")}, [128 => 16], SOCK_CLOEXEC) = 5
+<pid> 19:11:44.756657 epoll_ctl(4, EPOLL_CTL_ADD, 5, {events=EPOLLIN|EPOLLET, data=0x5}) = 0
+<pid> 19:11:44.756757 accept4(3, 0xfffff1130a28, [128], SOCK_CLOEXEC) = -1 EAGAIN (Resource temporarily unavailable)
+<pid> 19:11:44.756813 epoll_pwait(4, [{events=EPOLLIN, data=0x5}], 1024, -1, NULL, 8) = 1
+<pid> 19:11:44.756939 recvfrom(5, "\0\1\2\3\4\5\6\7\10\t\n\v\f\r\16\17\20\21\22\23\24\25\26\27\30\31\32\33\34\35\36\37"..., 4096, 0, NULL, NULL) = 4096
+<pid> 19:11:44.757033 sendto(5, "\0\1\2\3\4\5\6\7\10\t\n\v\f\r\16\17\20\21\22\23\24\25\26\27\30\31\32\33\34\35\36\37"..., 4096, MSG_NOSIGNAL, NULL, 0) = 4096
+<pid> 19:11:44.757175 epoll_pwait(4, [{events=EPOLLIN, data=0x5}], 1024, -1, NULL, 8) = 1
+<pid> 19:11:58.285442 recvfrom(5, "\0\1\2\3\4\5\6\7\10\t\n\v\f\r\16\17\20\21\22\23\24\25\26\27\30\31\32\33\34\35\36\37"..., 4096, 0, NULL, NULL) = 4096
+<pid> 19:11:58.285556 sendto(5, "\0\1\2\3\4\5\6\7\10\t\n\v\f\r\16\17\20\21\22\23\24\25\26\27\30\31\32\33\34\35\36\37"..., 4096, MSG_NOSIGNAL, NULL, 0) = 4096
+<pid> 19:11:58.285734 epoll_pwait(4, [{events=EPOLLIN|EPOLLERR|EPOLLHUP, data=0x5}], 1024, -1, NULL, 8) = 1
+<pid> 19:11:58.285916 recvfrom(5, "\0\1\2\3\4\5\6\7\10\t\n\v\f\r\16\17\20\21\22\23\24\25\26\27\30\31\32\33\34\35\36\37"..., 4096, 0, NULL, NULL) = 4096
+<pid> 19:11:58.286066 sendto(5, "\0\1\2\3\4\5\6\7\10\t\n\v\f\r\16\17\20\21\22\23\24\25\26\27\30\31\32\33\34\35\36\37"..., 4096, MSG_NOSIGNAL, NULL, 0) = -1 EPIPE (Broken pipe)
+<pid> 19:11:58.286271 epoll_pwait(4, 0xb0eef11e4060, 1024, -1, NULL, 8) = -1 EINTR (Interrupted system call)
+<pid> 19:11:59.300637 --- SIGTERM {si_signo=SIGTERM, si_code=SI_USER, si_pid=10474, si_uid=501} ---
+<pid> 19:11:59.300764 +++ killed by SIGTERM +++

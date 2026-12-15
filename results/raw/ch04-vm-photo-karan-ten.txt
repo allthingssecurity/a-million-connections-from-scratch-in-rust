@@ -1,0 +1,16 @@
+# 10 runs of: mela echo --port 10000 --epoll --edge; mela call --port 10000 --photo --hold 0
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# 10 runs; each with a fresh server; what the desk's line "waited 10 s: ..." said
+run 1: 4096 of 30720 bytes came back
+run 2: 4096 of 30720 bytes came back
+run 3: 4096 of 30720 bytes came back
+run 4: 4096 of 30720 bytes came back
+run 5: 4096 of 30720 bytes came back
+run 6: 4096 of 30720 bytes came back
+run 7: 4096 of 30720 bytes came back
+run 8: 4096 of 30720 bytes came back
+run 9: 4096 of 30720 bytes came back
+run 10: 4096 of 30720 bytes came back
+## how many runs gave each count
+     10 4096 of 30720 bytes came back

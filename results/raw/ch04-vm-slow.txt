@@ -1,0 +1,59 @@
+# mela echo --port 10000 --epoll --show; mela call --port 10000 --hold 2 "ghat 3, is anyone there?"; mela call --port 10000
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## terminal 1: the server
+mela echo: 0.000 s: listening on 127.0.0.1:10000, file descriptor 3, epoll, level-triggered, one read a wake-up, waiting as long as it takes
+mela echo: 0.102 s: wake-up 1: epoll waited 101.916 ms, 1 lit
+mela echo: 0.102 s:   lit: the listening socket, file descriptor 3
+mela echo: 0.103 s:   accept -> phone 1, 127.0.0.1:22264, file descriptor 5
+mela echo: 0.103 s: wake-up 2: epoll waited 0.065 ms, 1 lit
+mela echo: 0.103 s:   lit: phone 1, file descriptor 5
+mela echo: 0.103 s:   read and write phone 1 -> 25 bytes
+mela echo: 0.514 s: wake-up 3: epoll waited 411.054 ms, 1 lit
+mela echo: 0.514 s:   lit: the listening socket, file descriptor 3
+mela echo: 0.515 s:   accept -> phone 2, 127.0.0.1:22278, file descriptor 6
+mela echo: 0.515 s: wake-up 4: epoll waited 0.057 ms, 1 lit
+mela echo: 0.515 s:   lit: phone 2, file descriptor 6
+mela echo: 0.515 s:   read and write phone 2 -> 88 bytes
+mela echo: 0.515 s: wake-up 5: epoll waited 0.117 ms, 1 lit
+mela echo: 0.515 s:   lit: phone 2, file descriptor 6
+mela echo: 0.515 s:   read phone 2 -> 0: hung up
+mela echo: 2.108 s: wake-up 6: epoll waited 1592.845 ms, 1 lit
+mela echo: 2.108 s:   lit: phone 1, file descriptor 5
+mela echo: 2.109 s:   read phone 1 -> 0: hung up
+## terminal 2: ghat 3
+phone 127.0.0.1:22264: connected to 127.0.0.1:10000 at 0.1 ms
+phone 127.0.0.1:22264: sent 25 bytes at 0.1 ms
+phone 127.0.0.1:22264: the same 25 bytes came back at 1.0 ms
+phone 127.0.0.1:22264: holding the line for 2 s
+phone 127.0.0.1:22264: hung up at 2006.1 ms
+## terminal 3: the desk
+phone 127.0.0.1:22278: connected to 127.0.0.1:10000 at 0.1 ms
+phone 127.0.0.1:22278: sent 88 bytes at 0.1 ms
+phone 127.0.0.1:22278: the same 88 bytes came back at 0.9 ms
+phone 127.0.0.1:22278: hung up at 0.9 ms
+## threads 1
+## strace -f -tt -e trace=epoll_create1,epoll_ctl,epoll_pwait,accept4,recvfrom,sendto (the server's system calls; pid scrubbed to <pid>)
+<pid>  17:40:05.139729 epoll_create1(EPOLL_CLOEXEC) = 4
+<pid>  17:40:05.139900 epoll_ctl(4, EPOLL_CTL_ADD, 3, {events=EPOLLIN, data=0x3}) = 0
+<pid>  17:40:05.139975 epoll_pwait(4, [{events=EPOLLIN, data=0x3}], 1024, -1, NULL, 8) = 1
+<pid>  17:40:05.242013 accept4(3, {sa_family=AF_INET, sin_port=htons(22264), sin_addr=inet_addr("127.0.0.1")}, [128 => 16], SOCK_CLOEXEC) = 5
+<pid>  17:40:05.242177 epoll_ctl(4, EPOLL_CTL_ADD, 5, {events=EPOLLIN, data=0x5}) = 0
+<pid>  17:40:05.242301 accept4(3, 0xfffffb717d48, [128], SOCK_CLOEXEC) = -1 EAGAIN (Resource temporarily unavailable)
+<pid>  17:40:05.242372 epoll_pwait(4, [{events=EPOLLIN, data=0x5}], 1024, -1, NULL, 8) = 1
+<pid>  17:40:05.242534 recvfrom(5, "ghat 3, is anyone there?\n", 4096, 0, NULL, NULL) = 25
+<pid>  17:40:05.242630 sendto(5, "ghat 3, is anyone there?\n", 25, MSG_NOSIGNAL, NULL, 0) = 25
+<pid>  17:40:05.242779 epoll_pwait(4, [{events=EPOLLIN, data=0x3}], 1024, -1, NULL, 8) = 1
+<pid>  17:40:05.653967 accept4(3, {sa_family=AF_INET, sin_port=htons(22278), sin_addr=inet_addr("127.0.0.1")}, [128 => 16], SOCK_CLOEXEC) = 6
+<pid>  17:40:05.654101 epoll_ctl(4, EPOLL_CTL_ADD, 6, {events=EPOLLIN, data=0x6}) = 0
+<pid>  17:40:05.654216 accept4(3, 0xfffffb717d48, [128], SOCK_CLOEXEC) = -1 EAGAIN (Resource temporarily unavailable)
+<pid>  17:40:05.654288 epoll_pwait(4, [{events=EPOLLIN, data=0x6}], 1024, -1, NULL, 8) = 1
+<pid>  17:40:05.654434 recvfrom(6, "Gudiya, 5 years, red frock, lost"..., 4096, 0, NULL, NULL) = 88
+<pid>  17:40:05.654500 sendto(6, "Gudiya, 5 years, red frock, lost"..., 88, MSG_NOSIGNAL, NULL, 0) = 88
+<pid>  17:40:05.654651 epoll_pwait(4, [{events=EPOLLIN, data=0x6}], 1024, -1, NULL, 8) = 1
+<pid>  17:40:05.654931 recvfrom(6, "", 4096, 0, NULL, NULL) = 0
+<pid>  17:40:05.655105 epoll_pwait(4, [{events=EPOLLIN, data=0x5}], 1024, -1, NULL, 8) = 1
+<pid>  17:40:07.248096 recvfrom(5, "", 4096, 0, NULL, NULL) = 0
+<pid>  17:40:07.248351 epoll_pwait(4, 0xc40ea5746010, 1024, -1, NULL, 8) = -1 EINTR (Interrupted system call)
+<pid>  17:40:07.761621 --- SIGTERM {si_signo=SIGTERM, si_code=SI_USER, si_pid=5923, si_uid=501} ---
+<pid>  17:40:07.761750 +++ killed by SIGTERM +++

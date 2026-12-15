@@ -1,0 +1,45 @@
+# sh code/lab/setup.sh --dry-run vm; sh code/lab/setup.sh vm (from the scale-book folder on the Mac); limactl shell mela-lab
+# the Mac: macOS 27.2.1, Apple M4 Pro, limactl 2.2.0, 2026-12-14
+# the home folder is written ~; the Mac's login name is written <login>; the lab folder's path starts at scale-book
+## sh code/lab/setup.sh --dry-run vm (before the VM existed)
+would run: nice -n 10 limactl create --name=mela-lab --cpus=8 --memory=16 --disk=20 --mount-only ~/scale-book/code/lab --containerd=none --set .portForwards = [{"guestIP": "0.0.0.0", "guestPortRange": [1, 65535], "proto": "any", "ignore": true}, {"guestIP": "127.0.0.1", "guestPortRange": [1, 65535], "proto": "any", "ignore": true}] --tty=false template:ubuntu-26.04
+would run: nice -n 10 limactl start mela-lab
+would run: nice -n 10 limactl shell --workdir / mela-lab env RUST=1.100.1 BOX_NOFILE=2100000 BOX_PORT_RANGE=1024 65535 BOX_SOMAXCONN=65535 sh ~/scale-book/code/lab/inside-lab-vm-setup.sh base rust limits versions
+setup: done: vm
+## sh code/lab/setup.sh vm: Lima's own lines (time=, level=info), the last lines, and the time it took
+"Attempting to download the image" location="https://cloud-images.ubuntu.com/releases/resolute/release-20260720/ubuntu-26.04-server-cloudimg-arm64.img"
+"Downloaded the image from `https://cloud-images.ubuntu.com/releases/resolute/release-20260720/ubuntu-26.04-server-cloudimg-arm64.img`"
+"Resize instance mela-lab's disk from 3.5GiB to 20GiB"
+"READY. Run `limactl shell mela-lab` to open the shell."
+warning: "local username `<login>` is not a valid Linux username (must match `^[a-z_][a-z0-9_-]*$`); using `lima` instead"
+lab-vm: limits: ports 1024 65535, somaxconn 65535, open files 2100000 in this shell (new logins: 2100000)
+lab-vm: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 8 CPUs, 15.6 GiB
+lab-vm: rustc 1.100.1 (20ddd0171 2026-11-25)
+lab-vm: Python 3.14.4
+lab-vm: strace -- version 6.19
+lab-vm: perf version 7.0.14
+lab-vm: bpftrace v0.25.0
+lab-vm: redis-cli 8.0.5
+lab-vm: psql (PostgreSQL) 18.7 (Ubuntu 18.7-0ubuntu0.26.04.1)
+lab-vm: open files: ulimit -n 2100000, -Hn 2100000; fs.nr_open 2147483584
+lab-vm: ports 1024 65535, somaxconn 65535, tcp_max_syn_backlog 65535
+setup: done: vm
+real (seconds, /usr/bin/time -p) 156.64
+## the Mac's disk, df -h (free), before and after; du -sh of the VM's folder and Lima's download cache after
+free before: 27Gi; free after: 23Gi
+~/.lima/mela-lab: 3.0G; ~/Library/Caches/lima: 3.2G
+## inside the VM, right after setup: a new limactl shell mela-lab
+mela-lab$ ulimit -n; ulimit -Hn
+1024
+524288
+mela-lab$ ulimit -n 200000 && ulimit -n
+200000
+## after sh code/lab/linux-box.sh stop and start (7 s together): a new limactl shell mela-lab
+mela-lab$ ulimit -n; ulimit -Hn
+2100000
+2100000
+mela-lab$ df -h /
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda1        19G  3.5G   15G  19% /
+mela-lab$ cat /proc/sys/kernel/yama/ptrace_scope
+1
