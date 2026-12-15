@@ -1,0 +1,6 @@
+# sysctl net.inet.tcp.sendspace net.inet.tcp.recvspace kern.ipc.maxsockbuf net.inet.tcp.autorcvbufmax
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+net.inet.tcp.sendspace: 131072
+net.inet.tcp.recvspace: 131072
+kern.ipc.maxsockbuf: 8388608
+net.inet.tcp.autorcvbufmax: 4194304

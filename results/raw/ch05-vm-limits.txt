@@ -1,0 +1,6 @@
+# sysctl net.ipv4.tcp_wmem net.ipv4.tcp_rmem net.core.wmem_max net.core.rmem_max
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+net.ipv4.tcp_wmem = 4096	16384	4194304
+net.ipv4.tcp_rmem = 4096	131072	33554432
+net.core.wmem_max = 4194304
+net.core.rmem_max = 4194304

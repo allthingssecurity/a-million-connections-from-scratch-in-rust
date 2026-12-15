@@ -1,0 +1,62 @@
+# mela echo --port 10000 --epoll --messages [--always-writable]; mela load --port 10000 --framed --phones 999 --hold 12; mela call --port 10000 --framed --times 500 --every 10
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# 5 runs of each, each with a fresh server; 1,000 phones on the line: Chetan's 999 silent ones and the desk, which sends a line every 10 ms after 2 s of silence
+only, run 1: 999 silent: 0 wake-ups a second, 0 lines looked at, CPU 0.01%; the desk talking: 100 wake-ups a second, 100 lines looked at (0 with nothing to write), CPU 0.27% (3 seconds); the desk: median 0.048 ms, lowest 0.031 ms, highest 0.326 ms
+only, run 2: 999 silent: 0 wake-ups a second, 0 lines looked at, CPU 0.01%; the desk talking: 100 wake-ups a second, 100 lines looked at (0 with nothing to write), CPU 0.23% (3 seconds); the desk: median 0.065 ms, lowest 0.035 ms, highest 0.300 ms
+only, run 3: 999 silent: 0 wake-ups a second, 0 lines looked at, CPU 0.01%; the desk talking: 100 wake-ups a second, 100 lines looked at (0 with nothing to write), CPU 0.25% (3 seconds); the desk: median 0.055 ms, lowest 0.038 ms, highest 0.158 ms
+only, run 4: 999 silent: 0 wake-ups a second, 0 lines looked at, CPU 0.01%; the desk talking: 100 wake-ups a second, 100 lines looked at (0 with nothing to write), CPU 0.29% (3 seconds); the desk: median 0.067 ms, lowest 0.032 ms, highest 0.198 ms
+only, run 5: 999 silent: 0 wake-ups a second, 0 lines looked at, CPU 0.01%; the desk talking: 100 wake-ups a second, 100 lines looked at (0 with nothing to write), CPU 0.3% (3 seconds); the desk: median 0.076 ms, lowest 0.036 ms, highest 0.205 ms
+## only, the last run: Chetan's tool
+Chetan's count: 999 phones connected, 999 replied, 0 refused, in 0.075 s
+Gudiya's announcement: 92 bytes out and the same 92 back, on 999 of 999 phones
+Chetan's count: holding 999 lines for 12 s
+## only, the last run: the desk
+phone 127.0.0.1:26656: connected to 127.0.0.1:10000 at 0.1 ms
+phone 127.0.0.1:26656: sent 92 bytes at 0.1 ms
+phone 127.0.0.1:26656: the same 92 bytes came back at 0.2 ms
+phone 127.0.0.1:26656: 500 more lines, each back in: median 0.076 ms, lowest 0.036 ms, highest 0.205 ms
+phone 127.0.0.1:26656: hung up at 4990.6 ms
+## only, the last run: the server
+mela echo: 0.000 s: listening on 127.0.0.1:10000, file descriptor 3, epoll, whole messages with a 4-byte length; a write queue that grows without limit; asking for room to write only while the queue is not empty
+mela echo: 1.005 s: phones on the line: 999, threads: 2; a second: 1988 wake-ups, 1988 lines looked at (0 for writing, 0 with nothing to write), 994 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 4452 KiB; CPU 1.92% of one core (kernel 1.67%, mela 0.25%)
+mela echo: 2.010 s: phones on the line: 999, threads: 2; a second: 0 wake-ups, 0 lines looked at (0 for writing, 0 with nothing to write), 0 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 4456 KiB; CPU 0.01% of one core (kernel 0.01%, mela 0.00%)
+mela echo: 3.016 s: phones on the line: 1000, threads: 2; a second: 72 wake-ups, 72 lines looked at (0 for writing, 0 with nothing to write), 71 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 4456 KiB; CPU 0.21% of one core (kernel 0.20%, mela 0.02%)
+mela echo: 4.017 s: phones on the line: 1000, threads: 2; a second: 100 wake-ups, 100 lines looked at (0 for writing, 0 with nothing to write), 100 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 4456 KiB; CPU 0.28% of one core (kernel 0.25%, mela 0.02%)
+mela echo: 5.023 s: phones on the line: 1000, threads: 2; a second: 100 wake-ups, 100 lines looked at (0 for writing, 0 with nothing to write), 100 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 4456 KiB; CPU 0.43% of one core (kernel 0.37%, mela 0.06%)
+mela echo: 6.028 s: phones on the line: 1000, threads: 2; a second: 100 wake-ups, 100 lines looked at (0 for writing, 0 with nothing to write), 100 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 4456 KiB; CPU 0.30% of one core (kernel 0.26%, mela 0.04%)
+mela echo: 7.029 s: phones on the line: 1000, threads: 2; a second: 100 wake-ups, 100 lines looked at (0 for writing, 0 with nothing to write), 100 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 4456 KiB; CPU 0.25% of one core (kernel 0.22%, mela 0.04%)
+mela echo: 8.034 s: phones on the line: 999, threads: 2; a second: 29 wake-ups, 29 lines looked at (0 for writing, 0 with nothing to write), 28 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 4456 KiB; CPU 0.14% of one core (kernel 0.12%, mela 0.02%)
+mela echo: 9.039 s: phones on the line: 999, threads: 2; a second: 0 wake-ups, 0 lines looked at (0 for writing, 0 with nothing to write), 0 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 4456 KiB; CPU 0.01% of one core (kernel 0.01%, mela 0.00%)
+mela echo: 10.042 s: phones on the line: 999, threads: 2; a second: 0 wake-ups, 0 lines looked at (0 for writing, 0 with nothing to write), 0 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 4456 KiB; CPU 0.01% of one core (kernel 0.01%, mela 0.00%)
+mela echo: 11.047 s: phones on the line: 999, threads: 2; a second: 0 wake-ups, 0 lines looked at (0 for writing, 0 with nothing to write), 0 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 4456 KiB; CPU 0.01% of one core (kernel 0.01%, mela 0.00%)
+mela echo: 12.052 s: phones on the line: 999, threads: 2; a second: 0 wake-ups, 0 lines looked at (0 for writing, 0 with nothing to write), 0 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 4456 KiB; CPU 0.01% of one core (kernel 0.01%, mela 0.00%)
+always, run 1: 999 silent: 28135 wake-ups a second, 28106966 lines looked at, CPU 99.99%; the desk talking: 27321 wake-ups a second, 27320945 lines looked at (27320945 with nothing to write), CPU 100.05% (3 seconds); the desk: median 0.095 ms, lowest 0.038 ms, highest 0.414 ms
+always, run 2: 999 silent: 28221 wake-ups a second, 28192678 lines looked at, CPU 100.08%; the desk talking: 27720 wake-ups a second, 27719557 lines looked at (27719557 with nothing to write), CPU 99.99% (3 seconds); the desk: median 0.080 ms, lowest 0.042 ms, highest 0.407 ms
+always, run 3: 999 silent: 27544 wake-ups a second, 27516148 lines looked at, CPU 99.99%; the desk talking: 28013 wake-ups a second, 28013313 lines looked at (28013313 with nothing to write), CPU 99.99% (3 seconds); the desk: median 0.072 ms, lowest 0.036 ms, highest 0.160 ms
+always, run 4: 999 silent: 26415 wake-ups a second, 26388168 lines looked at, CPU 100.02%; the desk talking: 28134 wake-ups a second, 28134422 lines looked at (28134422 with nothing to write), CPU 99.99% (3 seconds); the desk: median 0.070 ms, lowest 0.034 ms, highest 0.211 ms
+always, run 5: 999 silent: 27731 wake-ups a second, 27703188 lines looked at, CPU 99.98%; the desk talking: 28147 wake-ups a second, 28147072 lines looked at (28147072 with nothing to write), CPU 99.99% (3 seconds); the desk: median 0.069 ms, lowest 0.040 ms, highest 0.166 ms
+## always, the last run: Chetan's tool
+Chetan's count: 999 phones connected, 999 replied, 0 refused, in 0.111 s
+Gudiya's announcement: 92 bytes out and the same 92 back, on 999 of 999 phones
+Chetan's count: holding 999 lines for 12 s
+## always, the last run: the desk
+phone 127.0.0.1:52608: connected to 127.0.0.1:10000 at 0.1 ms
+phone 127.0.0.1:52608: sent 92 bytes at 0.1 ms
+phone 127.0.0.1:52608: the same 92 bytes came back at 0.2 ms
+phone 127.0.0.1:52608: 500 more lines, each back in: median 0.069 ms, lowest 0.040 ms, highest 0.166 ms
+phone 127.0.0.1:52608: hung up at 4992.5 ms
+## always, the last run: the server
+mela echo: 0.000 s: listening on 127.0.0.1:10000, file descriptor 3, epoll, whole messages with a 4-byte length; a write queue that grows without limit; asking for room to write always
+mela echo: 1.001 s: phones on the line: 999, threads: 2; a second: 31452 wake-ups, 26863434 lines looked at (26862436 for writing, 26862436 with nothing to write), 998 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6136 KiB; CPU 96.73% of one core (kernel 76.95%, mela 19.78%)
+mela echo: 2.006 s: phones on the line: 999, threads: 2; a second: 28317 wake-ups, 28288333 lines looked at (28288333 for writing, 28288333 with nothing to write), 0 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6140 KiB; CPU 99.98% of one core (kernel 78.40%, mela 21.59%)
+mela echo: 3.011 s: phones on the line: 1000, threads: 2; a second: 28043 wake-ups, 28031552 lines looked at (28031551 for writing, 28031551 with nothing to write), 61 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6140 KiB; CPU 99.99% of one core (kernel 78.70%, mela 21.29%)
+mela echo: 4.016 s: phones on the line: 1000, threads: 2; a second: 28147 wake-ups, 28147072 lines looked at (28147072 for writing, 28147072 with nothing to write), 99 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6140 KiB; CPU 99.99% of one core (kernel 78.20%, mela 21.79%)
+mela echo: 5.021 s: phones on the line: 1000, threads: 2; a second: 28196 wake-ups, 28196301 lines looked at (28196301 for writing, 28196301 with nothing to write), 100 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6140 KiB; CPU 100.03% of one core (kernel 76.44%, mela 23.59%)
+mela echo: 6.026 s: phones on the line: 1000, threads: 2; a second: 28086 wake-ups, 28085605 lines looked at (28085605 for writing, 28085605 with nothing to write), 100 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6140 KiB; CPU 99.99% of one core (kernel 76.71%, mela 23.28%)
+mela echo: 7.030 s: phones on the line: 1000, threads: 2; a second: 28116 wake-ups, 28115955 lines looked at (28115955 for writing, 28115955 with nothing to write), 101 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6140 KiB; CPU 100.01% of one core (kernel 79.39%, mela 20.62%)
+mela echo: 8.033 s: phones on the line: 999, threads: 2; a second: 27794 wake-ups, 27776587 lines looked at (27776587 for writing, 27776587 with nothing to write), 38 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6140 KiB; CPU 99.99% of one core (kernel 78.25%, mela 21.73%)
+mela echo: 9.033 s: phones on the line: 999, threads: 2; a second: 28036 wake-ups, 28008196 lines looked at (28008196 for writing, 28008196 with nothing to write), 0 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6140 KiB; CPU 99.98% of one core (kernel 79.18%, mela 20.80%)
+mela echo: 10.039 s: phones on the line: 999, threads: 2; a second: 28366 wake-ups, 28337139 lines looked at (28337139 for writing, 28337139 with nothing to write), 0 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6140 KiB; CPU 99.98% of one core (kernel 79.89%, mela 20.10%)
+mela echo: 11.040 s: phones on the line: 999, threads: 2; a second: 28095 wake-ups, 28066927 lines looked at (28066927 for writing, 28066927 with nothing to write), 0 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6140 KiB; CPU 100.04% of one core (kernel 78.28%, mela 21.77%)
+mela echo: 12.045 s: phones on the line: 999, threads: 2; a second: 27731 wake-ups, 27703188 lines looked at (27703188 for writing, 27703188 with nothing to write), 0 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6140 KiB; CPU 99.98% of one core (kernel 78.99%, mela 20.99%)

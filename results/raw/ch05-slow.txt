@@ -1,0 +1,58 @@
+# mela echo --port 2300 --kqueue --messages --sndbuf 8192 --show; mela weak --port 2300
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## terminal 1: the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, file descriptor 3, kqueue, whole messages with a 4-byte length; a write queue that grows without limit; asking for room to write only while the queue is not empty
+mela echo: 0.122 s: wake-up 1: kqueue waited 121.994 ms, 1 lit
+mela echo: 0.122 s:   accept -> phone 1, 127.0.0.1:54347, file descriptor 5; room for its replies: asked 8192, got 8192
+mela echo: 0.122 s: wake-up 2: kqueue waited 0.033 ms, 1 lit
+mela echo: 0.122 s:   lit: phone 1, file descriptor 5, 10000 bytes waiting
+mela echo: 0.122 s:   read phone 1 -> 10000 bytes; in its input buffer: 10000 bytes
+mela echo: 0.122 s:   message 1 from phone 1: 88 bytes, whole; reply queued
+mela echo: 0.122 s:   write phone 1 -> 92 bytes
+mela echo: 0.122 s:   message 2 from phone 1: 9908 of 30724 bytes here, waiting for the rest
+mela echo: 0.177 s: wake-up 3: kqueue waited 55.001 ms, 1 lit
+mela echo: 0.177 s:   lit: phone 1, file descriptor 5, 10000 bytes waiting
+mela echo: 0.177 s:   read phone 1 -> 10000 bytes; in its input buffer: 19908 bytes
+mela echo: 0.177 s:   message 2 from phone 1: 19908 of 30724 bytes here, waiting for the rest
+mela echo: 0.232 s: wake-up 4: kqueue waited 55.019 ms, 1 lit
+mela echo: 0.232 s:   lit: phone 1, file descriptor 5, 10000 bytes waiting
+mela echo: 0.232 s:   read phone 1 -> 10000 bytes; in its input buffer: 29908 bytes
+mela echo: 0.232 s:   message 2 from phone 1: 29908 of 30724 bytes here, waiting for the rest
+mela echo: 0.283 s: wake-up 5: kqueue waited 51.065 ms, 1 lit
+mela echo: 0.283 s:   lit: phone 1, file descriptor 5, 816 bytes waiting
+mela echo: 0.283 s:   read phone 1 -> 816 bytes; in its input buffer: 30724 bytes
+mela echo: 0.283 s:   message 2 from phone 1: 30720 bytes, whole; reply queued
+mela echo: 0.283 s:   write phone 1 -> 8192 bytes
+mela echo: 0.283 s:   write phone 1 -> not now; 22532 bytes queued
+mela echo: 0.283 s:   phone 1: asking for room to write
+mela echo: 0.284 s: wake-up 6: kqueue waited 0.137 ms, 1 lit
+mela echo: 0.284 s:   lit for writing: phone 1, file descriptor 5, 8192 bytes of room
+mela echo: 0.284 s:   write phone 1 -> 8192 bytes
+mela echo: 0.284 s:   write phone 1 -> not now; 14340 bytes queued
+mela echo: 0.284 s: wake-up 7: kqueue waited 0.132 ms, 1 lit
+mela echo: 0.284 s:   lit for writing: phone 1, file descriptor 5, 8192 bytes of room
+mela echo: 0.284 s:   write phone 1 -> 8192 bytes
+mela echo: 0.284 s:   write phone 1 -> not now; 6148 bytes queued
+mela echo: 0.284 s: wake-up 8: kqueue waited 0.105 ms, 1 lit
+mela echo: 0.284 s:   lit for writing: phone 1, file descriptor 5, 8192 bytes of room
+mela echo: 0.284 s:   write phone 1 -> 6148 bytes
+mela echo: 0.284 s:   phone 1: queue empty: no longer asking for room to write
+mela echo: 0.338 s: wake-up 9: kqueue waited 54.530 ms, 1 lit
+mela echo: 0.338 s:   lit: phone 1, file descriptor 5, 0 bytes waiting
+mela echo: 0.338 s:   phone 1: read -> 0: hung up
+## terminal 2: the phone at ghat 9
+phone 127.0.0.1:54347: connected; sending 2 messages, 92 + 30724 = 30816 bytes, in pieces of 10000 at 0.3 ms
+phone 127.0.0.1:54347: sent 10000 bytes at 0.4 ms
+phone 127.0.0.1:54347: sent 10000 bytes at 55.4 ms
+phone 127.0.0.1:54347: sent 10000 bytes at 110.5 ms
+phone 127.0.0.1:54347: sent 816 bytes at 161.6 ms
+phone 127.0.0.1:54347: read 4096 bytes, 4096 of 30816 back at 216.6 ms
+phone 127.0.0.1:54347: read 4096 bytes, 8192 of 30816 back at 216.6 ms
+phone 127.0.0.1:54347: read 4096 bytes, 12288 of 30816 back at 216.6 ms
+phone 127.0.0.1:54347: read 4096 bytes, 16384 of 30816 back at 216.6 ms
+phone 127.0.0.1:54347: read 4096 bytes, 20480 of 30816 back at 216.6 ms
+phone 127.0.0.1:54347: read 4096 bytes, 24576 of 30816 back at 216.6 ms
+phone 127.0.0.1:54347: read 4096 bytes, 28672 of 30816 back at 216.6 ms
+phone 127.0.0.1:54347: read 2144 bytes, 30816 of 30816 back at 216.6 ms
+phone 127.0.0.1:54347: both messages came back whole at 216.6 ms

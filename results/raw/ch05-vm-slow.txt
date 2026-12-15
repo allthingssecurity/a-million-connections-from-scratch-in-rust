@@ -1,0 +1,68 @@
+# mela echo --port 10000 --epoll --messages --sndbuf 8192 --show; mela weak --port 10000
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## terminal 1: the server
+mela echo: 0.000 s: listening on 127.0.0.1:10000, file descriptor 3, epoll, whole messages with a 4-byte length; a write queue that grows without limit; asking for room to write only while the queue is not empty
+mela echo: 0.101 s: wake-up 1: epoll waited 100.524 ms, 1 lit
+mela echo: 0.101 s:   accept -> phone 1, 127.0.0.1:25538, file descriptor 5; room for its replies: asked 8192, got 16384
+mela echo: 0.102 s: wake-up 2: epoll waited 0.070 ms, 1 lit
+mela echo: 0.102 s:   lit: phone 1, file descriptor 5
+mela echo: 0.102 s:   read phone 1 -> 10000 bytes; in its input buffer: 10000 bytes
+mela echo: 0.102 s:   message 1 from phone 1: 88 bytes, whole; reply queued
+mela echo: 0.102 s:   write phone 1 -> 92 bytes
+mela echo: 0.102 s:   message 2 from phone 1: 9908 of 30724 bytes here, waiting for the rest
+mela echo: 0.156 s: wake-up 3: epoll waited 53.883 ms, 1 lit
+mela echo: 0.156 s:   lit: phone 1, file descriptor 5
+mela echo: 0.156 s:   read phone 1 -> 10000 bytes; in its input buffer: 19908 bytes
+mela echo: 0.156 s:   message 2 from phone 1: 19908 of 30724 bytes here, waiting for the rest
+mela echo: 0.211 s: wake-up 4: epoll waited 54.758 ms, 1 lit
+mela echo: 0.211 s:   lit: phone 1, file descriptor 5
+mela echo: 0.211 s:   read phone 1 -> 10000 bytes; in its input buffer: 29908 bytes
+mela echo: 0.211 s:   message 2 from phone 1: 29908 of 30724 bytes here, waiting for the rest
+mela echo: 0.266 s: wake-up 5: epoll waited 54.758 ms, 1 lit
+mela echo: 0.266 s:   lit: phone 1, file descriptor 5
+mela echo: 0.266 s:   read phone 1 -> 816 bytes; in its input buffer: 30724 bytes
+mela echo: 0.266 s:   message 2 from phone 1: 30720 bytes, whole; reply queued
+mela echo: 0.267 s:   write phone 1 -> 30724 bytes
+mela echo: 0.321 s: wake-up 6: epoll waited 54.683 ms, 1 lit
+mela echo: 0.321 s:   lit: phone 1, file descriptor 5
+mela echo: 0.322 s:   phone 1: read -> 0: hung up
+## terminal 2: the phone at ghat 9
+phone 127.0.0.1:25538: connected; sending 2 messages, 92 + 30724 = 30816 bytes, in pieces of 10000 at 0.1 ms
+phone 127.0.0.1:25538: sent 10000 bytes at 0.1 ms
+phone 127.0.0.1:25538: sent 10000 bytes at 55.3 ms
+phone 127.0.0.1:25538: sent 10000 bytes at 110.4 ms
+phone 127.0.0.1:25538: sent 816 bytes at 165.5 ms
+phone 127.0.0.1:25538: read 4096 bytes, 4096 of 30816 back at 220.6 ms
+phone 127.0.0.1:25538: read 4096 bytes, 8192 of 30816 back at 220.6 ms
+phone 127.0.0.1:25538: read 4096 bytes, 12288 of 30816 back at 220.6 ms
+phone 127.0.0.1:25538: read 4096 bytes, 16384 of 30816 back at 220.6 ms
+phone 127.0.0.1:25538: read 4096 bytes, 20480 of 30816 back at 220.6 ms
+phone 127.0.0.1:25538: read 4096 bytes, 24576 of 30816 back at 220.6 ms
+phone 127.0.0.1:25538: read 4096 bytes, 28672 of 30816 back at 220.6 ms
+phone 127.0.0.1:25538: read 2144 bytes, 30816 of 30816 back at 220.6 ms
+phone 127.0.0.1:25538: both messages came back whole at 220.6 ms
+## strace -f -tt -e trace=epoll_ctl,epoll_pwait,accept4,recvfrom,sendto,setsockopt,getsockopt (the server's system calls; pid scrubbed to <pid>)
+<pid> 19:20:47.339662 setsockopt(3, SOL_SOCKET, SO_REUSEADDR, [1], 4) = 0
+<pid> 19:20:47.340095 epoll_ctl(4, EPOLL_CTL_ADD, 3, {events=EPOLLIN, data=0x3}) = 0
+<pid> 19:20:47.340180 epoll_pwait(4, [{events=EPOLLIN, data=0x3}], 1024, -1, NULL, 8) = 1
+<pid> 19:20:47.440784 accept4(3, {sa_family=AF_INET, sin_port=htons(25538), sin_addr=inet_addr("127.0.0.1")}, [128 => 16], SOCK_CLOEXEC) = 5
+<pid> 19:20:47.440979 epoll_ctl(4, EPOLL_CTL_ADD, 5, {events=EPOLLIN, data=0x5}) = 0
+<pid> 19:20:47.441151 setsockopt(5, SOL_SOCKET, SO_SNDBUF, [8192], 4) = 0
+<pid> 19:20:47.441225 getsockopt(5, SOL_SOCKET, SO_SNDBUF, [16384], [4]) = 0
+<pid> 19:20:47.441362 accept4(3, 0xfffff6d68208, [128], SOCK_CLOEXEC) = -1 EAGAIN (Resource temporarily unavailable)
+<pid> 19:20:47.441456 epoll_pwait(4, [{events=EPOLLIN, data=0x5}], 1024, -1, NULL, 8) = 1
+<pid> 19:20:47.441619 recvfrom(5, "\0\0\0XGudiya, 5 years, red frock, "..., 65536, 0, NULL, NULL) = 10000
+<pid> 19:20:47.441830 sendto(5, "\0\0\0XGudiya, 5 years, red frock, "..., 92, MSG_NOSIGNAL, NULL, 0) = 92
+<pid> 19:20:47.442008 epoll_pwait(4, [{events=EPOLLIN, data=0x5}], 1024, -1, NULL, 8) = 1
+<pid> 19:20:47.496001 recvfrom(5, "\260\261\262\263\264\265\266\267\270\271\272\273\274\275\276\277\300\301\302\303\304\305\306\307\310\311\312\313\314\315\316\317"..., 65536, 0, NULL, NULL) = 10000
+<pid> 19:20:47.496217 epoll_pwait(4, [{events=EPOLLIN, data=0x5}], 1024, -1, NULL, 8) = 1
+<pid> 19:20:47.551097 recvfrom(5, "\300\301\302\303\304\305\306\307\310\311\312\313\314\315\316\317\320\321\322\323\324\325\326\327\330\331\332\333\334\335\336\337"..., 65536, 0, NULL, NULL) = 10000
+<pid> 19:20:47.551309 epoll_pwait(4, [{events=EPOLLIN, data=0x5}], 1024, -1, NULL, 8) = 1
+<pid> 19:20:47.606192 recvfrom(5, "\320\321\322\323\324\325\326\327\330\331\332\333\334\335\336\337\340\341\342\343\344\345\346\347\350\351\352\353\354\355\356\357"..., 65536, 0, NULL, NULL) = 816
+<pid> 19:20:47.606394 sendto(5, "\0\0x\0\0\1\2\3\4\5\6\7\10\t\n\v\f\r\16\17\20\21\22\23\24\25\26\27\30\31\32\33"..., 30724, MSG_NOSIGNAL, NULL, 0) = 30724
+<pid> 19:20:47.606522 epoll_pwait(4, [{events=EPOLLIN, data=0x5}], 1024, -1, NULL, 8) = 1
+<pid> 19:20:47.661382 recvfrom(5, "", 65536, 0, NULL, NULL) = 0
+<pid> 19:20:47.661664 epoll_pwait(4, 0xc90aba610190, 1024, -1, NULL, 8) = -1 EINTR (Interrupted system call)
+<pid> 19:20:48.171815 --- SIGTERM {si_signo=SIGTERM, si_code=SI_USER, si_pid=11019, si_uid=501} ---
+<pid> 19:20:48.171953 +++ killed by SIGTERM +++

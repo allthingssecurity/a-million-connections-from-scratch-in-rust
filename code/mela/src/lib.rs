@@ -9,12 +9,17 @@
 //! with select and poll, through `sys`, mela's first calls to the kernel
 //! of its own. Chapter 4 adds `poller`, the kernel's own list of the lines
 //! we watch (kqueue on the Mac, epoll on Linux), and `event_loop`, one
-//! thread that serves only the lines the kernel hands back as lit. It is
-//! learning code: not audited, and not meant to carry real traffic.
+//! thread that serves only the lines the kernel hands back as lit. Chapter
+//! 5 adds `buffer`, an input buffer that keeps the pieces of a message and
+//! a write queue that keeps the part of a reply the kernel has not taken,
+//! and `messages`, the event loop that serves whole messages with them. It
+//! is learning code: not audited, and not meant to carry real traffic.
 #![deny(unsafe_code)]
 
+pub mod buffer;
 pub mod echo;
 pub mod event_loop;
+pub mod messages;
 pub mod nonblocking;
 pub mod poller;
 pub mod readiness;

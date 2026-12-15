@@ -55,6 +55,32 @@ impl Epoll {
         Ok(())
     }
 
+    /// Chapter 5: what to watch `fd` for from now on: something to read
+    /// (EPOLLIN), room to write (EPOLLOUT), both or neither. The line stays
+    /// on the interest list either way (EPOLL_CTL_MOD).
+    pub fn change(&self, fd: RawFd, read: bool, write: bool) -> io::Result<()> {
+        let events = if read { libc::EPOLLIN } else { 0 }
+            | if write { libc::EPOLLOUT } else { 0 };
+        let mut ev = libc::epoll_event {
+            events: events as u32,
+            u64: fd as u64,
+        };
+        // SAFETY: `ev` is a live local; the kernel copies it and keeps no
+        // pointer to it.
+        let r = unsafe {
+            libc::epoll_ctl(
+                self.ep.as_raw_fd(),
+                libc::EPOLL_CTL_MOD,
+                fd,
+                &mut ev,
+            )
+        };
+        if r < 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(())
+    }
+
     /// Waits until a line on the interest list is lit, or `timeout_ms`
     /// passes (-1: as long as it takes; 0: do not wait). Fills `events`
     /// from the ready list, at most `events.len()`, and returns how many.
@@ -113,6 +139,21 @@ mod tests {
         let (what, fd) = (ev[0].events, ev[0].u64);
         assert_eq!(fd, b.as_raw_fd() as u64);
         assert_ne!(what & libc::EPOLLIN as u32, 0);
+    }
+
+    #[test]
+    fn room_to_write_is_handed_back_only_when_asked_for() {
+        let ep = Epoll::new().unwrap();
+        let (_phone, line) = pair();
+        ep.watch(line.as_raw_fd(), false).unwrap();
+        let mut ev = [empty(); 8];
+        assert_eq!(ep.wait(&mut ev, 0).unwrap(), 0); // silent: nothing lit
+        ep.change(line.as_raw_fd(), true, true).unwrap();
+        assert_eq!(ep.wait(&mut ev, 0).unwrap(), 1); // room to write, at once
+        let what = ev[0].events;
+        assert_ne!(what & libc::EPOLLOUT as u32, 0);
+        ep.change(line.as_raw_fd(), true, false).unwrap();
+        assert_eq!(ep.wait(&mut ev, 0).unwrap(), 0);
     }
 
     #[test]

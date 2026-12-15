@@ -54,6 +54,43 @@ impl Kqueue {
         Ok(())
     }
 
+    /// Chapter 5: what to watch `fd` for from now on: something to read,
+    /// room to write, both or neither. Both filters stay on the list; one
+    /// that is switched off (EV_DISABLE) is not handed back until it is
+    /// switched on again (EV_ENABLE).
+    pub fn change(&self, fd: RawFd, read: bool, write: bool) -> io::Result<()> {
+        let on = |yes: bool| {
+            if yes {
+                libc::EV_ENABLE
+            } else {
+                libc::EV_DISABLE
+            }
+        };
+        let mut changes = [empty(), empty()];
+        changes[0].ident = fd as usize;
+        changes[0].filter = libc::EVFILT_READ;
+        changes[0].flags = libc::EV_ADD | on(read);
+        changes[1].ident = fd as usize;
+        changes[1].filter = libc::EVFILT_WRITE;
+        changes[1].flags = libc::EV_ADD | on(write);
+        // SAFETY: two changes, read from a live local array of two, and an
+        // empty event list (null, 0), so the kernel writes nothing back.
+        let r = unsafe {
+            libc::kevent(
+                self.kq.as_raw_fd(),
+                changes.as_ptr(),
+                2,
+                ptr::null_mut(),
+                0,
+                ptr::null(),
+            )
+        };
+        if r < 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(())
+    }
+
     /// Waits until a watched line is lit, or `timeout_ms` passes (-1: as
     /// long as it takes; 0: do not wait). Fills `events` with the lit
     /// lines, at most `events.len()` of them, and returns how many.
@@ -133,6 +170,22 @@ mod tests {
         let (fd, data) = (ev[0].ident, ev[0].data);
         assert_eq!(fd, b.as_raw_fd() as usize);
         assert_eq!(data, 6); // kqueue says how many bytes wait
+    }
+
+    #[test]
+    fn room_to_write_is_handed_back_only_when_asked_for() {
+        let kq = Kqueue::new().unwrap();
+        let (_phone, line) = pair();
+        kq.watch(line.as_raw_fd(), false).unwrap();
+        let mut ev = [empty(); 8];
+        assert_eq!(kq.wait(&mut ev, 0).unwrap(), 0); // silent: nothing lit
+        kq.change(line.as_raw_fd(), true, true).unwrap();
+        assert_eq!(kq.wait(&mut ev, 0).unwrap(), 1); // room to write, at once
+        let (filter, room) = (ev[0].filter, ev[0].data);
+        assert_eq!(filter, libc::EVFILT_WRITE);
+        assert!(room > 0);
+        kq.change(line.as_raw_fd(), true, false).unwrap();
+        assert_eq!(kq.wait(&mut ev, 0).unwrap(), 0);
     }
 
     #[test]

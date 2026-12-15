@@ -1,0 +1,38 @@
+# mela echo --port 2300 --kqueue --messages --cap 65536; mela weak --port 2300 --gap 10 --read 4096 --read-gap 20 --for 10; netstat -an -p tcp at 5 s
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# 5 runs, each with a fresh server; one slow phone: a photo every 10 ms, the replies read 4,096 bytes every 20 ms
+run 1: pause: sent 181 photos in 10 s, 1687552 bytes back; the longest send waited 3763 ms; hung up on: 0; server first second: queued 73640 bytes, resident 2368 KiB; last second: queued 74972 bytes, resident 2544 KiB; most: queued 93136 bytes, in input buffers 51164 bytes, resident 2544 KiB (10 seconds); kernel at 5 s: server Send-Q 629772 Recv-Q 1966336, phone Recv-Q 921960 Send-Q 597548
+run 2: pause: sent 114 photos in 10 s, 1703936 bytes back; the longest send waited 1599 ms; hung up on: 0; server first second: queued 73576 bytes, resident 2384 KiB; last second: queued 71124 bytes, resident 2592 KiB; most: queued 86392 bytes, in input buffers 46948 bytes, resident 2592 KiB (10 seconds); kernel at 5 s: server Send-Q 228908 Recv-Q 512132, phone Recv-Q 632000 Send-Q 228908
+run 3: pause: sent 168 photos in 10 s, 1683456 bytes back; the longest send waited 1623 ms; hung up on: 0; server first second: queued 73704 bytes, resident 2368 KiB; last second: queued 69244 bytes, resident 2624 KiB; most: queued 86588 bytes, in input buffers 46948 bytes, resident 2624 KiB (10 seconds); kernel at 5 s: server Send-Q 228908 Recv-Q 512132, phone Recv-Q 644296 Send-Q 245292
+run 4: pause: sent 177 photos in 10 s, 1683456 bytes back; the longest send waited 3805 ms; hung up on: 0; server first second: queued 73640 bytes, resident 2384 KiB; last second: queued 68748 bytes, resident 2560 KiB; most: queued 86456 bytes, in input buffers 51548 bytes, resident 2560 KiB (10 seconds); kernel at 5 s: server Send-Q 498924 Recv-Q 1976236, phone Recv-Q 921700 Send-Q 638508
+run 5: pause: sent 112 photos in 10 s, 1679360 bytes back; the longest send waited 1611 ms; hung up on: 0; server first second: queued 73576 bytes, resident 2384 KiB; last second: queued 71124 bytes, resident 2656 KiB; most: queued 86392 bytes, in input buffers 46948 bytes, resident 2656 KiB (10 seconds); kernel at 5 s: server Send-Q 228908 Recv-Q 512132, phone Recv-Q 636096 Send-Q 245292
+## the last run: the slow phone
+phone 127.0.0.1:64720: 1 s: sent 51 photos (1566924 bytes), 167936 bytes back; the longest send waited 0 ms
+phone 127.0.0.1:64720: 2 s: sent 61 photos (1874164 bytes), 339968 bytes back; the longest send waited 1195 ms
+phone 127.0.0.1:64720: 3 s: sent 61 photos (1874164 bytes), 507904 bytes back; the longest send waited 1195 ms
+phone 127.0.0.1:64720: 4 s: sent 73 photos (2242852 bytes), 675840 bytes back; the longest send waited 1602 ms
+phone 127.0.0.1:64720: 5 s: sent 82 photos (2519368 bytes), 843776 bytes back; the longest send waited 1606 ms
+phone 127.0.0.1:64720: 6 s: sent 83 photos (2550092 bytes), 1011712 bytes back; the longest send waited 1606 ms
+phone 127.0.0.1:64720: 7 s: sent 93 photos (2857332 bytes), 1179648 bytes back; the longest send waited 1606 ms
+phone 127.0.0.1:64720: 8 s: sent 93 photos (2857332 bytes), 1343488 bytes back; the longest send waited 1606 ms
+phone 127.0.0.1:64720: 9 s: sent 103 photos (3164572 bytes), 1511424 bytes back; the longest send waited 1606 ms
+phone 127.0.0.1:64720: 10 s: sent 112 photos (3441088 bytes), 1679360 bytes back; the longest send waited 1611 ms
+phone 127.0.0.1:64720: sent 112 photos, 3441088 bytes; 1679360 bytes back, 54.7 photos
+## the last run: the bytes the kernel held at 5 s
+Proto Recv-Q Send-Q  Local Address          Foreign Address        (state)    
+tcp4  512132 228908  127.0.0.1.2300         127.0.0.1.64720        ESTABLISHED
+tcp4  636096 245292  127.0.0.1.64720        127.0.0.1.2300         ESTABLISHED
+## the last run: the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, file descriptor 3, kqueue, whole messages with a 4-byte length; a write queue of at most 65536 bytes, then stop reading; asking for room to write only while the queue is not empty
+mela echo: 1.005 s: phones on the line: 1, threads: 2; a second: 30 wake-ups, 30 lines looked at (0 for writing, 0 with nothing to write), 29 messages; queued 73576 bytes, 0 in input buffers, 1 phones not read; resident 2384 KiB; CPU 0.10% of one core (kernel 0.08%, mela 0.01%)
+mela echo: 2.007 s: phones on the line: 1, threads: 2; a second: 7 wake-ups, 7 lines looked at (2 for writing, 0 with nothing to write), 10 messages; queued 86392 bytes, 20440 in input buffers, 1 phones not read; resident 2512 KiB; CPU 0.03% of one core (kernel 0.03%, mela 0.00%)
+mela echo: 3.012 s: phones on the line: 1, threads: 2; a second: 0 wake-ups, 0 lines looked at (0 for writing, 0 with nothing to write), 0 messages; queued 86392 bytes, 20440 in input buffers, 1 phones not read; resident 2512 KiB; CPU 0.01% of one core (kernel 0.01%, mela 0.00%)
+mela echo: 4.017 s: phones on the line: 1, threads: 2; a second: 6 wake-ups, 6 lines looked at (2 for writing, 0 with nothing to write), 9 messages; queued 68528 bytes, 6068 in input buffers, 1 phones not read; resident 2528 KiB; CPU 0.04% of one core (kernel 0.03%, mela 0.00%)
+mela echo: 5.019 s: phones on the line: 1, threads: 2; a second: 0 wake-ups, 0 lines looked at (0 for writing, 0 with nothing to write), 0 messages; queued 68528 bytes, 6068 in input buffers, 1 phones not read; resident 2528 KiB; CPU 0.00% of one core (kernel 0.00%, mela 0.00%)
+mela echo: 6.022 s: phones on the line: 1, threads: 2; a second: 7 wake-ups, 7 lines looked at (2 for writing, 0 with nothing to write), 10 messages; queued 73212 bytes, 26508 in input buffers, 1 phones not read; resident 2624 KiB; CPU 0.04% of one core (kernel 0.03%, mela 0.00%)
+mela echo: 7.027 s: phones on the line: 1, threads: 2; a second: 7 wake-ups, 7 lines looked at (2 for writing, 0 with nothing to write), 10 messages; queued 77956 bytes, 46948 in input buffers, 1 phones not read; resident 2624 KiB; CPU 0.03% of one core (kernel 0.03%, mela 0.00%)
+mela echo: 8.032 s: phones on the line: 1, threads: 2; a second: 0 wake-ups, 0 lines looked at (0 for writing, 0 with nothing to write), 0 messages; queued 77956 bytes, 46948 in input buffers, 1 phones not read; resident 2624 KiB; CPU 0.01% of one core (kernel 0.00%, mela 0.00%)
+mela echo: 9.037 s: phones on the line: 1, threads: 2; a second: 5 wake-ups, 5 lines looked at (1 for writing, 0 with nothing to write), 10 messages; queued 74540 bytes, 1852 in input buffers, 1 phones not read; resident 2624 KiB; CPU 0.03% of one core (kernel 0.02%, mela 0.00%)
+mela echo: 10.042 s: phones on the line: 1, threads: 2; a second: 7 wake-ups, 7 lines looked at (2 for writing, 0 with nothing to write), 10 messages; queued 71124 bytes, 22292 in input buffers, 1 phones not read; resident 2656 KiB; CPU 0.03% of one core (kernel 0.03%, mela 0.00%)
+mela echo: 11.047 s: phones on the line: 0, threads: 2; a second: 1 wake-ups, 1 lines looked at (1 for writing, 0 with nothing to write), 0 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 2656 KiB; CPU 0.01% of one core (kernel 0.01%, mela 0.00%)

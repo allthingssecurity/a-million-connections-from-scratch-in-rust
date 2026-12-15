@@ -32,6 +32,13 @@ pub struct Lit {
     /// Bytes waiting to be read (calls waiting, on a listening socket).
     /// kqueue says; epoll does not.
     pub waiting: Option<usize>,
+    /// Chapter 5: lit because there is something to read (or a hang-up).
+    pub read: bool,
+    /// Chapter 5: lit because the kernel has room for bytes going out
+    /// (only when asked for, with `change`).
+    pub write: bool,
+    /// How much room, in bytes. kqueue says; epoll does not.
+    pub room: Option<usize>,
 }
 
 /// The kernel's lists, and room for the lit lines one wait hands back.
@@ -56,6 +63,12 @@ impl Poller {
         self.lists.watch(fd, trigger == Trigger::Edge)
     }
 
+    /// Chapter 5: what to watch a line for from now on: something to read,
+    /// room to write, both or neither (level-triggered).
+    pub fn change(&self, fd: RawFd, read: bool, write: bool) -> io::Result<()> {
+        self.lists.change(fd, read, write)
+    }
+
     /// Sleeps until at least one watched line is lit (or `timeout_ms`
     /// passes), and returns how many are; `lit(i)` says which.
     pub fn wait(&mut self, timeout_ms: i32) -> io::Result<usize> {
@@ -65,10 +78,16 @@ impl Poller {
     /// The `i`th lit line of the last wait.
     #[cfg(target_os = "macos")]
     pub fn lit(&self, i: usize) -> Lit {
-        let (fd, data) = (self.lit[i].ident, self.lit[i].data); // copies
+        let e = self.lit[i]; // a copy: the Mac's kevent is a packed struct
+        let (fd, data, filter) = (e.ident, e.data, e.filter);
+        let write = filter == libc::EVFILT_WRITE;
+        let data = Some(data as usize);
         Lit {
             fd: fd as RawFd,
-            waiting: Some(data as usize),
+            waiting: if write { None } else { data },
+            read: !write,
+            write,
+            room: if write { data } else { None },
         }
     }
 
@@ -76,9 +95,14 @@ impl Poller {
     #[cfg(target_os = "linux")]
     pub fn lit(&self, i: usize) -> Lit {
         let fd = self.lit[i].u64; // a copy: on x86-64 the struct is packed
+        let what = self.lit[i].events;
+        let read = (libc::EPOLLIN | libc::EPOLLHUP | libc::EPOLLERR) as u32;
         Lit {
             fd: fd as RawFd,
             waiting: None,
+            read: what & read != 0,
+            write: what & libc::EPOLLOUT as u32 != 0,
+            room: None,
         }
     }
 }

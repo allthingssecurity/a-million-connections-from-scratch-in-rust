@@ -1,0 +1,67 @@
+# python3 code/ch05-half-a-message/byhand.py --answers (Python 3.15.2)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+§5.0 670,228 bytes back / 30,724 = 21.8 photos' worth; 27 − 21.8 = 5.2 went with the line (ch05-wall.txt)
+§5.1 the first piece: 4,096 + 4,096 + 1,808 = 10,000
+§5.2 Gudiya's announcement: 88 bytes; framed: 4 + 88 = 92; its length bytes: [0, 0, 0, 88]
+§5.2 the photo framed: 4 + 30,720 = 30,724; length bytes ['0x0', '0x0', '0x78', '0x0']: 0x78 × 256 = 30,720
+§5.2 byte 10 in the photo: once in every 256 bytes, 30,720 / 256 = 120 (counted: 120); the last at byte 30,474, so 30,720 − 30,475 = 245 bytes wait for a newline that never comes
+§5.2 byte 10 once in every 256: in 512 bytes, 512 / 256 = 2 times
+§5.2 the places of a 4-byte length: ones, 256s, 256 × 256 = 65,536s, 256 × 65,536 = 16,777,216s; tiny: the bytes 0, 0, 1, 4 = 1 × 256 + 4 = 260
+§5.2 the biggest 4-byte length: 2^32 − 1 = 4,294,967,295; 0x78 = 7 × 16 + 8 = 120
+§5.2 "Gudi" read as a length: the bytes [71, 117, 100, 105]; 256 × 256 × 256 = 16,777,216; 71 × 16,777,216 = 1,191,182,336, the other three add 7,693,417: 1,198,875,753 bytes, about 1.12 GiB (a GiB is 1,073,741,824 bytes); the most mela takes: 2^20 = 1,048,576, 1,048,576 / 30,724 = 34.1 photos
+§5.2 both messages on the wire: 92 + 30,724 = 30,816 bytes
+§5.3 the test's three reads: 3 + 40 + 49 = 92; after two, 3 + 40 = 43, and 43 − 4 = 39 of the 88; after three, 43 + 49 = 92
+§5.3 30,816 bytes in pieces of 10,000: 10,000 + 10,000 + 10,000 + 816
+§5.3 after the first piece: message 1 whole (92 bytes), 10,000 − 92 = 9,908 of 30,724 of the photo; then 19,908, 29,908, 30,724
+§5.3 the server saw the photo grow: 9,908, 19,908, 29,908 of 30,724 (ch05-slow.txt)
+§5.4 room for the replies: asked 8,192, got 8,192 (ch05-slow.txt)
+§5.4 writes: 92 + 8,192 + 8,192 + 8,192 + 6,148 = 30,816 (= 92 + 30,724); "not now" 3 times; lit for writing 3 times (ch05-slow.txt)
+§5.4 the Mac's room for bytes going out: 131,072 = 128 KiB, 131,072 / 30,724 = 4.3 photos; --sndbuf: 8 × 1,024 = 8,192
+§5.4 tiny: 10 bytes through a room of 4: 10 = 2 × 4 + 2; after the first write: 30,724 − 8,192 = 22,532 queued
+§5.4 30,724 = 3 × 8,192 + 6,148: 4 writes, 3 of them followed by "not now"
+§5.5 tiny: 3 lamps, 1 ms a round: 1,000 / 1 = 1,000 rounds a second, 3 × 1,000 = 3,000 looks; a loop busy all second that wakes 4 times: 1,000,000 / 4 = 250,000 µs a wake-up
+§5.5 only, 999 silent: wake-ups a second runs 0, 0, 0, 0, 0; median 0, from 0 to 0; CPU runs 0.01, 0.00, 0.00, 0.01, 0.01; median 0.01, from 0.00 to 0.01% (ch05-writable.txt)
+§5.5 only, the desk talking: wake-ups a second runs 100, 100, 99, 100, 100; median 100, from 99 to 100; CPU runs 0.31, 0.22, 0.21, 0.20, 0.27; median 0.22, from 0.20 to 0.31%; the desk's median runs 0.140, 0.127, 0.118, 0.113, 0.126; median 0.126, from 0.113 to 0.140 ms
+§5.5 always, 999 silent: wake-ups a second runs 17,625, 17,915, 17,865, 17,182, 17,413; median 17,625, from 17,182 to 17,915; CPU runs 99.78, 99.99, 100.00, 99.88, 99.93; median 99.93, from 99.78 to 100.00% (ch05-writable.txt)
+§5.5 always, the desk talking: wake-ups a second runs 17,943, 17,029, 17,441, 16,042, 17,330; median 17,330, from 16,042 to 17,943; CPU runs 99.93, 99.73, 99.93, 99.04, 99.97; median 99.93, from 99.04 to 99.97%; the desk's median runs 0.142, 0.157, 0.154, 0.179, 0.130; median 0.154, from 0.130 to 0.179 ms
+§5.5 always: 17,606,996 lines a second / 17,625 wake-ups = 999.0 a wake-up; one wake-up: 1,000,000 µs / 17,625 = 56.7 µs; one line: 56.8 ns
+§5.6 the bathtub, tiny: 3 − 1 = 2 litres a minute; 10 / 2 = 5 minutes, 100 / 2 = 50
+§5.6 in: 100 photos a second × 30,724 = 3,072,400 bytes; out at most: 50 reads × 4,096 = 204,800; the queue grows by 3,072,400 − 204,800 = 2,867,600 bytes a second; in / out = 15.0
+§5.6 no cap: the queue grew runs 2,884,375, 2,706,954, 2,884,375, 2,771,542, 2,802,161; median 2,802,161, from 2,706,954 to 2,884,375 bytes a second; resident runs 3,038, 2,985, 3,029, 2,910, 2,944; median 2,985, from 2,910 to 3,038 KiB a second; came back runs 169,574, 169,984, 169,165, 169,574, 169,984; median 169,574, from 169,165 to 169,984 bytes a second (ch05-grow.txt)
+§5.6 no cap: resident at the last second runs 31,680, 31,184, 31,568, 30,496, 30,800; median 31,184, from 30,496 to 31,680 KiB; photos sent runs 1,000, 1,000, 1,000, 1,000, 1,000; median 1,000, from 1,000 to 1,000 (ch05-grow.txt)
+§5.6 no cap, at 5 s the kernel held: server Send-Q runs 228,908, 228,908, 228,908, 228,908, 228,908; median 228,908, from 228,908 to 228,908, phone Recv-Q runs 631,872, 631,872, 640,064, 644,160, 636,032; median 636,032, from 631,872 to 644,160 bytes (ch05-grow.txt)
+§5.6 no cap, the last run: queued 1,917,016 after the first second, 27,136,464 after the last; resident 4,304 KiB = 4.2 MiB, then 30,800 KiB = 30.1 MiB; the phone read 169,984 bytes a second, so a reply queued at the end waits 27,136,464 / 169,984 = 160 s (ch05-grow.txt)
+§5.6 the kernel's two rooms at 5 s: 228,908 + 636,032 = 864,940 bytes
+§5.6 with the drain as measured: 3,072,400 − 169,574 = 2,902,826 bytes a second, against the queue's 2,802,161; each second adds 2,802,161 / 169,574 = 16.5 s of the phone's reading
+§5.6 tiny: 10 phones × 3 MB = 30 MB a second
+§5.6 1,000 such phones: 1,000 × 2,802,161 = 2.80 GB a second; 48 GiB = 48 × 1,073,741,824 = 51,539,607,552 bytes, 51.5 GB; 51.5 / 2.8 = 18; gone in 18 s
+§5.7 the cap: 64 × 1,024 = 65,536 = 2^16; 65,536 / 30,724 = 2.1 photos; tiny backpressure: rooms of 4 photos, 4 + 4 = 8 more photos before the phone waits; tiny cap: a line at 10, replies of 4: 9 + 4 = 13 = 10 − 1 + 4
+§5.7 the kernel's incoming room on the Mac at most: 4,194,304 = 4 MiB
+§5.7 the most a queue holds: just under the cap, then one more reply: 65,536 − 1 + 30,724 = 96,259; an input buffer: less than one photo, then one read: 30,723 + 65,536 = 96,259; together 96,259 + 96,259 = 192,518 bytes a phone, 0.19 MB
+§5.7 10,000 slow phones: 10,000 × 192,518 = 1.93 GB at most
+§5.7 pause: photos sent runs 181, 114, 168, 177, 112; median 168, from 112 to 181; the longest send waited runs 3,763, 1,599, 1,623, 3,805, 1,611; median 1,623, from 1,599 to 3,805 ms; hung up on in 0 of 5 runs (ch05-pause.txt)
+§5.7 pause: most queued runs 93,136, 86,392, 86,588, 86,456, 86,392; median 86,456, from 86,392 to 93,136 bytes; most in the input buffer runs 51,164, 46,948, 46,948, 51,548, 46,948; median 46,948, from 46,948 to 51,548; resident runs 2,544, 2,592, 2,624, 2,560, 2,656; median 2,592, from 2,544 to 2,656 KiB (ch05-pause.txt)
+§5.7 the key card, run 3: phone Send-Q 245,292, server Recv-Q 512,132, input buffer at most 46,948, queue at most 86,588, server Send-Q 228,908, phone Recv-Q 644,296; the kernel's four: 1,630,628 (ch05-pause.txt)
+§5.7 pause, at 5 s the kernel held (both ends, both ways) runs 4,115,616, 1,601,948, 1,630,628, 4,035,368, 1,622,428; median 1,630,628, from 1,601,948 to 4,115,616 bytes (ch05-pause.txt)
+§5.7 pause: 168 photos in 10 s = 16.8 a second, against 100 the phone wanted to send; resident 2,592 KiB = 2.5 MiB
+§5.7 drop: photos sent runs 30, 30, 30, 30, 30; median 30, from 30 to 30; the longest send waited runs 0, 0, 0, 0, 0; median 0, from 0 to 0 ms; hung up on in 5 of 5 runs (ch05-drop.txt)
+§5.7 drop: came back before the hang-up runs 670,432, 670,368, 670,432, 670,368, 670,304; median 670,368, from 670,304 to 670,432 bytes (ch05-drop.txt)
+§5.7 drop, the last run: 670,304 / 30,724 = 21.8 photos' worth; 30 − 21.8 = 8.2 went with the line
+§5.8 the VM: asked 8,192, got 16,384 = 8,192 × 2 = 16 KiB (ch05-vm-slow.txt)
+§5.8 the VM's writes: 92 + 30,724 = 30,816 (ch05-vm-slow.txt)
+§5.8 the VM under the slow phone, 3 s: sendto calls: 94 (ch05-vm-trace.txt)
+§5.8 the VM under the slow phone, 3 s: sendto that took every byte asked: 91 (ch05-vm-trace.txt)
+§5.8 the VM under the slow phone, 3 s: sendto that took part: 1 (ch05-vm-trace.txt)
+§5.8 the VM under the slow phone, 3 s: sendto that said EAGAIN: 1 (ch05-vm-trace.txt)
+§5.8 the VM under the slow phone, 3 s: epoll_ctl(EPOLL_CTL_MOD) to {events=EPOLLIN|EPOLLOUT}: 1 (ch05-vm-trace.txt)
+§5.8 the VM under the slow phone, 3 s: epoll_ctl(EPOLL_CTL_MOD) to {events=EPOLLOUT}: 1 (ch05-vm-trace.txt)
+§5.8 the VM under the slow phone, 3 s: epoll_ctl(EPOLL_CTL_MOD) to {events=EPOLLIN}: 0 (ch05-vm-trace.txt)
+§5.8 the partial sendto: asked 30,724, took 2,212; 30,724 − 2,212 = 28,512 stay queued
+§5.8 the VM, only, 999 silent: wake-ups a second runs 0, 0, 0, 0, 0; median 0, from 0 to 0; CPU runs 0.01, 0.01, 0.01, 0.01, 0.01; median 0.01, from 0.01 to 0.01% (ch05-vm-writable.txt)
+§5.8 the VM, always, 999 silent: wake-ups a second runs 28,135, 28,221, 27,544, 26,415, 27,731; median 27,731, from 26,415 to 28,221; CPU runs 99.99, 100.08, 99.99, 100.02, 99.98; median 99.99, from 99.98 to 100.08% (ch05-vm-writable.txt)
+§5.8 the VM, grow: last second queued runs 24,070,156, 24,070,156, 27,019,660, 24,008,708, 24,100,880; median 24,070,156, from 24,008,708 to 27,019,660 bytes, resident runs 28,488, 29,552, 31,208, 27,804, 29,716; median 29,552, from 27,804 to 31,208 KiB; photos sent runs 1,000, 1,000, 1,000, 1,000, 1,000; median 1,000, from 1,000 to 1,000 (ch05-vm-grow.txt)
+§5.8 the VM, pause: last second queued runs 74,712, 74,712, 74,712, 74,712, 74,712; median 74,712, from 74,712 to 74,712 bytes, resident runs 4,372, 4,372, 6,408, 4,344, 6,288; median 4,372, from 4,344 to 6,408 KiB; photos sent runs 240, 227, 240, 240, 228; median 240, from 227 to 240 (ch05-vm-pause.txt)
+-- answers --
+1. 4 + 1,000 = 1,004 bytes in reads of 300: the buffer holds 300, 600, 900, 1,004; 4 reads; the length is known after the first; the message is whole after read 4
+2. 100,004 = 12 × 8,192 + 1,700: 13 writes, 12 "not now", 12 wake-ups lit for writing (if the phone reads as fast as it comes)
+3. 2,000 slow phones with the cap: 2,000 × 192,518 = 385 MB at most; without it, for 60 s: 2,000 × 60 × 2,867,600 = 344 GB

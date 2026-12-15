@@ -5,22 +5,33 @@
 //! (with `--wait` and `--show`) and `call --every`. Chapter 4 adds the
 //! event loop, `echo --kqueue` on the Mac and `echo --epoll` on Linux (with
 //! `--edge`, Karan's, and `--drain`), `--ports` for the server and Chetan's
-//! tool, and `call --photo`:
+//! tool, and `call --photo`. Chapter 5 adds `echo --messages` (whole
+//! messages, each with its length in front, and a write queue per phone,
+//! with `--cap`, `--when-full`, `--always-writable` and `--sndbuf`),
+//! `--framed` for the clients, and `mela weak`, Chetan's phone on the weak
+//! network:
 //!
 //!   mela echo [--port 2300] [--threads | --ask [--sleep MS] [--show]
 //!             | --select [--set-bits N] | --poll [--wait MS] [--show]
 //!             | --kqueue | --epoll [--edge [--drain]] [--wait MS] [--show]
-//!               [--ports N]]
+//!               [--ports N]
+//!             | --kqueue | --epoll --messages [--cap BYTES
+//!               [--when-full pause|drop]] [--always-writable]
+//!               [--sndbuf BYTES] [--show] [--ports N]]
 //!   mela call [--port 2300] [--hold SECONDS] [--times N [--every MS]]
-//!             [--photo] [TEXT]
+//!             [--photo | --framed] [TEXT]
 //!   mela load [--port 2300] [--ports N] [--phones N] [--hold SECONDS]
-//!             (Chetan's tool)
+//!             [--framed] (Chetan's tool)
+//!   mela weak [--port 2300] [--piece BYTES] [--gap MS] [--read BYTES]
+//!             [--read-gap MS] [--for SECONDS]
 //!
 //! Every server listens on 127.0.0.1 only, so nothing outside this
 //! machine can reach it.
 
+use mela::buffer::frame;
 use mela::echo;
 use mela::event_loop;
+use mela::messages::{self, WhenFull};
 use mela::nonblocking::{self, Options};
 use mela::poller::{KERNEL, Trigger};
 use mela::readiness;
@@ -34,10 +45,16 @@ const USAGE: &str =
     "usage: mela echo [--port P] [--threads | --ask [--sleep MS] [--show]
                  | --select [--set-bits N] | --poll [--wait MS] [--show]
                  | --kqueue | --epoll [--edge [--drain]] [--wait MS] [--show]
-                   [--ports N]]
+                   [--ports N]
+                 | --kqueue | --epoll --messages [--cap BYTES
+                   [--when-full pause|drop]] [--always-writable]
+                   [--sndbuf BYTES] [--show] [--ports N]]
        mela call [--port P] [--hold SECONDS] [--times N [--every MS]]
-                 [--photo] [TEXT]
+                 [--photo | --framed] [TEXT]
        mela load [--port P] [--ports N] [--phones N] [--hold SECONDS]
+                 [--framed]
+       mela weak [--port P] [--piece BYTES] [--gap MS] [--read BYTES]
+                 [--read-gap MS] [--for SECONDS]
        mela --version";
 
 fn main() -> ExitCode {
@@ -63,6 +80,17 @@ struct Opts {
     edge: bool,
     drain: bool,
     photo: bool,
+    messages: bool,
+    framed: bool,
+    always_writable: bool,
+    cap: Option<usize>,
+    when_full: Option<String>,
+    sndbuf: Option<usize>,
+    piece: usize,
+    gap_ms: u64,
+    read: usize,
+    read_gap_ms: u64,
+    for_secs: Option<u64>,
     ports: u16,
     set_bits: Option<usize>,
     wait_ms: Option<i32>,
@@ -87,6 +115,17 @@ fn parse(args: &[String]) -> Result<Opts, String> {
         edge: false,
         drain: false,
         photo: false,
+        messages: false,
+        framed: false,
+        always_writable: false,
+        cap: None,
+        when_full: None,
+        sndbuf: None,
+        piece: 10_000,
+        gap_ms: 50,
+        read: 4096,
+        read_gap_ms: 0,
+        for_secs: None,
         ports: 1,
         set_bits: None,
         wait_ms: None,
@@ -113,6 +152,17 @@ fn parse(args: &[String]) -> Result<Opts, String> {
             "--set-bits" => o.set_bits = Some(num(&value("--set-bits")?)?),
             "--wait" => o.wait_ms = Some(num(&value("--wait")?)?),
             "--every" => o.every_ms = Some(num(&value("--every")?)?),
+            "--cap" => o.cap = Some(num(&value("--cap")?)?),
+            "--when-full" => o.when_full = Some(value("--when-full")?),
+            "--sndbuf" => o.sndbuf = Some(num(&value("--sndbuf")?)?),
+            "--piece" => o.piece = num(&value("--piece")?)?,
+            "--gap" => o.gap_ms = num(&value("--gap")?)?,
+            "--read" => o.read = num(&value("--read")?)?,
+            "--read-gap" => o.read_gap_ms = num(&value("--read-gap")?)?,
+            "--for" => o.for_secs = Some(num(&value("--for")?)?),
+            "--messages" => o.messages = true,
+            "--framed" => o.framed = true,
+            "--always-writable" => o.always_writable = true,
             "--select" => o.select = true,
             "--poll" => o.poll = true,
             "--kqueue" => o.kqueue = true,
@@ -146,6 +196,7 @@ fn run(args: &[String]) -> Result<(), String> {
         "echo" => serve(at, &o),
         "call" => call(at, &o),
         "load" => load(at, &o),
+        "weak" => weak(at, &o),
         _ => Err(USAGE.into()),
     }
 }
@@ -185,6 +236,24 @@ fn serve(at: SocketAddr, o: &Opts) -> Result<(), String> {
     }
     if o.ports != 1 && !lit || o.ports == 0 {
         return Err("--ports goes with --kqueue or --epoll, from 1".into());
+    }
+    let for_messages = o.cap.is_some()
+        || o.when_full.is_some()
+        || o.always_writable
+        || o.sndbuf.is_some();
+    if o.messages && !lit || for_messages && !o.messages {
+        return Err("--messages goes with --kqueue or --epoll; --cap, \
+                    --when-full, --always-writable and --sndbuf with \
+                    --messages"
+            .into());
+    }
+    if o.messages && (o.edge || o.wait_ms.is_some()) {
+        return Err("--messages is level-triggered and waits as long as \
+                    it takes: no --edge, no --wait"
+            .into());
+    }
+    if o.when_full.is_some() && o.cap.is_none() {
+        return Err("--when-full goes with --cap".into());
     }
     if lit {
         return serve_lit_lines(at, o);
@@ -249,6 +318,9 @@ fn serve_lit_lines(at: SocketAddr, o: &Opts) -> Result<(), String> {
         let a = SocketAddr::new(at.ip(), port);
         listeners.push(TcpListener::bind(a).map_err(|e| format!("{a}: {e}"))?);
     }
+    if o.messages {
+        return serve_messages(at, o, listeners);
+    }
     let opts = event_loop::Options {
         trigger: if o.edge {
             Trigger::Edge
@@ -285,6 +357,87 @@ fn serve_lit_lines(at: SocketAddr, o: &Opts) -> Result<(), String> {
     event_loop::serve_lit_lines(listeners, opts).map_err(|e| e.to_string())
 }
 
+/// `mela echo --kqueue --messages` (or `--epoll`): whole messages, an
+/// input buffer and a write queue per phone.
+fn serve_messages(
+    at: SocketAddr,
+    o: &Opts,
+    listeners: Vec<TcpListener>,
+) -> Result<(), String> {
+    let when_full = match o.when_full.as_deref() {
+        None | Some("pause") => WhenFull::Pause,
+        Some("drop") => WhenFull::Drop,
+        Some(w) => return Err(format!("--when-full {w}: pause or drop")),
+    };
+    let opts = messages::Options {
+        cap: o.cap,
+        when_full,
+        always_writable: o.always_writable,
+        sndbuf: o.sndbuf,
+        show: o.show,
+    };
+    let fds: Vec<String> = listeners
+        .iter()
+        .map(|l| l.as_raw_fd().to_string())
+        .collect();
+    let ports = if o.ports == 1 {
+        String::new()
+    } else {
+        format!(" to {}", at.port() + o.ports - 1)
+    };
+    let queue = match (o.cap, when_full) {
+        (None, _) => "a write queue that grows without limit".to_string(),
+        (Some(c), WhenFull::Pause) => {
+            format!("a write queue of at most {c} bytes, then stop reading")
+        }
+        (Some(c), WhenFull::Drop) => {
+            format!("a write queue of at most {c} bytes, then hang up")
+        }
+    };
+    let ask = if o.always_writable {
+        "always"
+    } else {
+        "only while the queue is not empty"
+    };
+    echo::say(&format!(
+        "listening on {at}{ports}, file descriptor {}, {KERNEL}, whole \
+         messages with a 4-byte length; {queue}; asking for room to write \
+         {ask}",
+        fds.join(" and ")
+    ));
+    messages::serve_messages(listeners, opts).map_err(|e| e.to_string())
+}
+
+/// `mela weak`: Chetan's phone on the weak network: it sends in pieces and
+/// reads slowly. Once in slow motion, or `--for` seconds of photos.
+fn weak(at: SocketAddr, o: &Opts) -> Result<(), String> {
+    if o.piece == 0 || o.read == 0 {
+        return Err("--piece and --read need at least 1 byte".into());
+    }
+    let w = messages::Weak {
+        piece: o.piece,
+        gap_ms: o.gap_ms,
+        read: o.read,
+        read_gap_ms: o.read_gap_ms,
+    };
+    match o.for_secs {
+        None => {
+            let got =
+                messages::weak_once(at, w).map_err(|e| format!("{at}: {e}"))?;
+            if got == 92 + 30_724 {
+                Ok(())
+            } else {
+                Err(format!("{got} of {} bytes came back", 92 + 30_724))
+            }
+        }
+        Some(secs) => {
+            messages::weak_for(at, w, secs)
+                .map_err(|e| format!("{at}: {e}"))?;
+            Ok(())
+        }
+    }
+}
+
 /// `mela call`: one phone, with the time of every step.
 fn call(at: SocketAddr, o: &Opts) -> Result<(), String> {
     if o.photo {
@@ -308,20 +461,26 @@ fn call(at: SocketAddr, o: &Opts) -> Result<(), String> {
         Some(t) => format!("{t}\n"),
         None => echo::GUDIYA.to_string(),
     };
+    // Chapter 5: the same line, with its length in front.
+    let text = if o.framed {
+        frame(text.as_bytes())
+    } else {
+        text.into_bytes()
+    };
     let start = Instant::now();
     let patience = Duration::from_secs(600);
-    let mut phone = echo::call(at, text.as_bytes(), patience)
-        .map_err(|e| format!("{at}: {e}"))?;
+    let mut phone =
+        echo::call(at, &text, patience).map_err(|e| format!("{at}: {e}"))?;
     let me = phone.local_addr().map_err(|e| e.to_string())?;
     if o.times > 0 {
         let mut took = match o.every_ms {
             Some(ms) => echo::call_every(
                 &mut phone,
-                text.as_bytes(),
+                &text,
                 o.times,
                 Duration::from_millis(ms),
             ),
-            None => echo::call_again(&mut phone, text.as_bytes(), o.times),
+            None => echo::call_again(&mut phone, &text, o.times),
         }
         .map_err(|e| format!("{at}: {e}"))?;
         took.sort();
@@ -351,9 +510,13 @@ fn load(at: SocketAddr, o: &Opts) -> Result<(), String> {
     let to: Vec<SocketAddr> = (0..o.ports.max(1))
         .map(|k| SocketAddr::new(at.ip(), at.port() + k))
         .collect();
+    let line = if o.framed {
+        frame(echo::GUDIYA.as_bytes())
+    } else {
+        echo::GUDIYA.as_bytes().to_vec()
+    };
     let start = Instant::now();
-    let (count, held) =
-        echo::load_across(&to, o.phones, echo::GUDIYA.as_bytes());
+    let (count, held) = echo::load_across(&to, o.phones, &line);
     let secs = start.elapsed().as_secs_f64();
     println!(
         "Chetan's count: {} phones connected, {} replied, {} refused, \
@@ -368,7 +531,7 @@ fn load(at: SocketAddr, o: &Opts) -> Result<(), String> {
          on {} of {} phones",
         count.replied,
         o.phones,
-        n = echo::GUDIYA.len()
+        n = line.len()
     );
     println!(
         "Chetan's count: holding {} lines for {} s",

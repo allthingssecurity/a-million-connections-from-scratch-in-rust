@@ -1,0 +1,70 @@
+# mela echo --port 2300 --kqueue --show; mela weak --port 2300; then mela echo --port 2300 --kqueue; mela weak --port 2300 --gap 10 --read 4096 --read-gap 20 --for 6 (chapter 4's server, on mela 0.5.0)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## terminal 1: chapter 4's server, --show
+mela echo: 0.000 s: listening on 127.0.0.1:2300, file descriptor 3, kqueue, level-triggered, one read a wake-up, waiting as long as it takes
+mela echo: 0.120 s: wake-up 1: kqueue waited 120.287 ms, 1 lit
+mela echo: 0.120 s:   lit: the listening socket, file descriptor 3, 1 call waiting
+mela echo: 0.120 s:   accept -> phone 1, 127.0.0.1:54332, file descriptor 5
+mela echo: 0.120 s: wake-up 2: kqueue waited 0.040 ms, 1 lit
+mela echo: 0.120 s:   lit: phone 1, file descriptor 5, 10000 bytes waiting
+mela echo: 0.120 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.120 s: wake-up 3: kqueue waited 0.001 ms, 1 lit
+mela echo: 0.120 s:   lit: phone 1, file descriptor 5, 5904 bytes waiting
+mela echo: 0.121 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.121 s: wake-up 4: kqueue waited 0.001 ms, 1 lit
+mela echo: 0.121 s:   lit: phone 1, file descriptor 5, 1808 bytes waiting
+mela echo: 0.121 s:   read and write phone 1 -> 1808 bytes
+mela echo: 0.174 s: wake-up 5: kqueue waited 53.429 ms, 1 lit
+mela echo: 0.174 s:   lit: phone 1, file descriptor 5, 10000 bytes waiting
+mela echo: 0.174 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.174 s: wake-up 6: kqueue waited 0.001 ms, 1 lit
+mela echo: 0.174 s:   lit: phone 1, file descriptor 5, 5904 bytes waiting
+mela echo: 0.174 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.174 s: wake-up 7: kqueue waited 0.001 ms, 1 lit
+mela echo: 0.174 s:   lit: phone 1, file descriptor 5, 1808 bytes waiting
+mela echo: 0.174 s:   read and write phone 1 -> 1808 bytes
+mela echo: 0.229 s: wake-up 8: kqueue waited 54.953 ms, 1 lit
+mela echo: 0.229 s:   lit: phone 1, file descriptor 5, 10000 bytes waiting
+mela echo: 0.229 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.229 s: wake-up 9: kqueue waited 0.001 ms, 1 lit
+mela echo: 0.229 s:   lit: phone 1, file descriptor 5, 5904 bytes waiting
+mela echo: 0.229 s:   read and write phone 1 -> 4096 bytes
+mela echo: 0.229 s: wake-up 10: kqueue waited 0.001 ms, 1 lit
+mela echo: 0.229 s:   lit: phone 1, file descriptor 5, 1808 bytes waiting
+mela echo: 0.229 s:   read and write phone 1 -> 1808 bytes
+mela echo: 0.284 s: wake-up 11: kqueue waited 54.893 ms, 1 lit
+mela echo: 0.284 s:   lit: phone 1, file descriptor 5, 816 bytes waiting
+mela echo: 0.284 s:   read and write phone 1 -> 816 bytes
+mela echo: 0.339 s: wake-up 12: kqueue waited 54.465 ms, 1 lit
+mela echo: 0.339 s:   lit: phone 1, file descriptor 5, 0 bytes waiting
+mela echo: 0.339 s:   read phone 1 -> 0: hung up
+## terminal 2: the phone at ghat 9, two messages in pieces
+phone 127.0.0.1:54332: connected; sending 2 messages, 92 + 30724 = 30816 bytes, in pieces of 10000 at 0.3 ms
+phone 127.0.0.1:54332: sent 10000 bytes at 0.4 ms
+phone 127.0.0.1:54332: sent 10000 bytes at 53.9 ms
+phone 127.0.0.1:54332: sent 10000 bytes at 109.1 ms
+phone 127.0.0.1:54332: sent 816 bytes at 164.1 ms
+phone 127.0.0.1:54332: read 4096 bytes, 4096 of 30816 back at 218.5 ms
+phone 127.0.0.1:54332: read 4096 bytes, 8192 of 30816 back at 218.5 ms
+phone 127.0.0.1:54332: read 4096 bytes, 12288 of 30816 back at 218.6 ms
+phone 127.0.0.1:54332: read 4096 bytes, 16384 of 30816 back at 218.6 ms
+phone 127.0.0.1:54332: read 4096 bytes, 20480 of 30816 back at 218.6 ms
+phone 127.0.0.1:54332: read 4096 bytes, 24576 of 30816 back at 218.6 ms
+phone 127.0.0.1:54332: read 4096 bytes, 28672 of 30816 back at 218.6 ms
+phone 127.0.0.1:54332: read 2144 bytes, 30816 of 30816 back at 218.6 ms
+phone 127.0.0.1:54332: both messages came back whole at 218.6 ms
+## terminal 1: chapter 4's server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, file descriptor 3, kqueue, level-triggered, one read a wake-up, waiting as long as it takes
+mela echo: 1.002 s: phones on the line: 0, threads: 2; a second: 214 wake-ups, 214 lines looked at; CPU 0.21% of one core (kernel 0.20%, mela 0.01%), 9.8 µs a wake-up
+mela echo: 1.002 s: replies that did not fit: 1
+mela echo: 2.007 s: phones on the line: 0, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.01% of one core (kernel 0.00%, mela 0.00%)
+mela echo: 3.012 s: phones on the line: 0, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.00% of one core (kernel 0.00%, mela 0.00%)
+mela echo: 4.017 s: phones on the line: 0, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.01% of one core (kernel 0.00%, mela 0.00%)
+mela echo: 5.022 s: phones on the line: 0, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.01% of one core (kernel 0.00%, mela 0.00%)
+## terminal 2: the slow phone
+phone 127.0.0.1:54333: 1 s: sent 27 photos (829548 bytes), 176128 bytes back; the longest send waited 0 ms
+phone 127.0.0.1:54333: 2 s: sent 27 photos (829548 bytes), 339968 bytes back; the longest send waited 0 ms
+phone 127.0.0.1:54333: 3 s: sent 27 photos (829548 bytes), 507904 bytes back; the longest send waited 0 ms
+phone 127.0.0.1:54333: Connection reset by peer (os error 54), after 27 photos sent and 670228 bytes back
+phone 127.0.0.1:54333: sent 27 photos, 829548 bytes; 670228 bytes back, 21.8 photos

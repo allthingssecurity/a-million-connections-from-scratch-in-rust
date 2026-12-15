@@ -1,0 +1,12 @@
+# cargo test -q buffer (in code/)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+running 8 tests
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 37 filtered out; finished in 0.00s
+test buffer::tests::a_length_past_one_mib_is_refused ... ok
+test buffer::tests::a_line_split_across_three_reads ... ok
+test buffer::tests::a_message_split_across_three_reads ... ok
+test buffer::tests::a_photo_is_not_a_line ... ok
+test buffer::tests::a_reply_that_does_not_fit_stays_queued ... ok
+test buffer::tests::replies_go_out_in_order ... ok
+test buffer::tests::the_photo_framed_is_30724_bytes ... ok
+test buffer::tests::two_messages_and_a_half_in_one_read ... ok

@@ -8,5 +8,7 @@ pub mod cpu;
 pub mod epoll;
 #[cfg(target_os = "macos")]
 pub mod kqueue;
+pub mod memory;
 pub mod poll;
 pub mod select;
+pub mod sockopt;
