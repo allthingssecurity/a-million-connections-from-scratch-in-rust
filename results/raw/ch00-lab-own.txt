@@ -1,0 +1,92 @@
+# Choice B of Before you start (your own Linux machine), followed in a stand-in: a temporary Lima VM, mela-alt
+# made with plain limactl on the Mac (not the lab scripts): limactl create --name=mela-alt --cpus=4 --memory=8 --disk=15
+#   --mount-none --containerd=none (every guest port forward ignored) template:ubuntu-24.04; created and started in 80 s
+#   (image download included). It shares nothing with the Mac: no folder mounted. Deleted afterwards, with its image.
+# Inside it, as a reader on their own machine: git clone (from a git bundle of the book's repository, which stands in
+#   for the public repository), git checkout ch04, sudo sh code/lab/inside-lab-vm-setup.sh, a restart, the build, chapter 4's and
+#   chapter 5's Linux steps natively (run.sh vm, RUNS=1, and README step 5 by hand)
+# the machine: Ubuntu 24.04.4 LTS, kernel 6.8.0-134-generic, aarch64, 4 CPUs, 7.7 GiB; git 2.43.0; 2026-12-15
+# the home folder is written ~
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## before: ulimit -n, ulimit -Hn, the port range; no Rust
+1024
+1048576
+32768	60999
+no rust
+## git clone ... scale-book; cd scale-book; git checkout ch04
+HEAD is now at 38a4316 lab: inside-lab-vm-setup.sh runs on a reader's own Ubuntu machine with sudo
+## sudo sh code/lab/inside-lab-vm-setup.sh (from ~/scale-book): exit 0, 48.8 s (time from date before and after)
+lab-vm: fs.nr_open is 1048576, below 2100000: raising it
+lab-vm: limits: ports 1024 65535, somaxconn 65535, open files 2100000 in this shell (new logins: 2100000)
+lab-vm: Ubuntu 24.04.4 LTS, kernel 6.8.0-134-generic, aarch64, 4 CPUs, 7.7 GiB
+lab-vm: rustc 1.100.1 (20ddd0171 2026-11-25)
+lab-vm: Python 3.12.3
+lab-vm: strace -- version 6.8
+lab-vm: perf version 6.8.12
+lab-vm: bpftrace v0.20.2
+lab-vm: redis-cli 7.0.15
+lab-vm: psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)
+lab-vm: open files: ulimit -n 2100000, -Hn 2100000; fs.nr_open 2100000
+lab-vm: ports 1024 65535, somaxconn 65535, tcp_max_syn_backlog 65535
+## Rust went to the user who typed sudo: ls ~/.cargo/bin exists, owned by that user; sudo ls /root/.cargo:
+ls: cannot access '/root/.cargo': No such file or directory
+## a new login right after the setup, then after a restart (limactl stop and start: a reboot of this machine)
+before restart: ulimit -n 1024, -Hn 1048576
+after restart: ulimit -n 2100000, -Hn 2100000, ports 1024 65535
+## cd code && cargo build -q --release (at ch04): exit 0, 1.7 s; cargo --version
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+## README step 5 (4.6), by hand, from ~/scale-book/code: strace's lines (pid prefixes cut), then the two phones
+epoll_create1(EPOLL_CLOEXEC)            = 4
+epoll_ctl(4, EPOLL_CTL_ADD, 3, {events=EPOLLIN, data={u32=3, u64=3}}) = 0
+epoll_pwait(4, [{events=EPOLLIN, data={u32=3, u64=3}}], 1024, -1, NULL, 8) = 1
+accept4(3, {sa_family=AF_INET, sin_port=htons(47704), sin_addr=inet_addr("127.0.0.1")}, [128 => 16], SOCK_CLOEXEC) = 5
+epoll_ctl(4, EPOLL_CTL_ADD, 5, {events=EPOLLIN, data={u32=5, u64=5}}) = 0
+accept4(3, 0xffffc070f2b8, [128], SOCK_CLOEXEC) = -1 EAGAIN (Resource temporarily unavailable)
+epoll_pwait(4, [{events=EPOLLIN, data={u32=5, u64=5}}], 1024, -1, NULL, 8) = 1
+recvfrom(5, "ghat 3, is anyone there?\n", 4096, 0, NULL, NULL) = 25
+sendto(5, "ghat 3, is anyone there?\n", 25, MSG_NOSIGNAL, NULL, 0) = 25
+epoll_pwait(4, [{events=EPOLLIN, data={u32=3, u64=3}}], 1024, -1, NULL, 8) = 1
+accept4(3, {sa_family=AF_INET, sin_port=htons(47716), sin_addr=inet_addr("127.0.0.1")}, [128 => 16], SOCK_CLOEXEC) = 6
+epoll_ctl(4, EPOLL_CTL_ADD, 6, {events=EPOLLIN, data={u32=6, u64=6}}) = 0
+accept4(3, 0xffffc070f2b8, [128], SOCK_CLOEXEC) = -1 EAGAIN (Resource temporarily unavailable)
+epoll_pwait(4, [{events=EPOLLIN, data={u32=6, u64=6}}], 1024, -1, NULL, 8) = 1
+recvfrom(6, "Gudiya, 5 years, red frock, lost"..., 4096, 0, NULL, NULL) = 88
+sendto(6, "Gudiya, 5 years, red frock, lost"..., 88, MSG_NOSIGNAL, NULL, 0) = 88
+epoll_pwait(4, [{events=EPOLLIN, data={u32=6, u64=6}}], 1024, -1, NULL, 8) = 1
+recvfrom(6, "", 4096, 0, NULL, NULL)    = 0
+epoll_pwait(4, [{events=EPOLLIN, data={u32=5, u64=5}}], 1024, -1, NULL, 8) = 1
+recvfrom(5, "", 4096, 0, NULL, NULL)    = 0
+-- phone:
+phone 127.0.0.1:47704: connected to 127.0.0.1:10000 at 0.1 ms
+phone 127.0.0.1:47704: sent 25 bytes at 0.1 ms
+phone 127.0.0.1:47704: the same 25 bytes came back at 1.4 ms
+phone 127.0.0.1:47704: holding the line for 2 s
+phone 127.0.0.1:47704: hung up at 2005.6 ms
+-- desk:
+phone 127.0.0.1:47716: connected to 127.0.0.1:10000 at 0.1 ms
+phone 127.0.0.1:47716: sent 88 bytes at 0.1 ms
+phone 127.0.0.1:47716: the same 88 bytes came back at 0.8 ms
+phone 127.0.0.1:47716: hung up at 0.8 ms
+## strace -e trace=epoll_create1,epoll_ctl,epoll_wait,epoll_pwait ... on arm64: epoll_wait in the list is accepted
+mela echo: 0.000 s: listening on 127.0.0.1:10001, file descriptor 3, epoll, level-triggered, one read a wake-up, waiting as long as it takes
+epoll_create1(EPOLL_CLOEXEC)            = 4
+epoll_ctl(4, EPOLL_CTL_ADD, 3, {events=EPOLLIN, data={u32=3, u64=3}}) = 0
+## RUNS=1 SIZES="100 100000" POLL_SIZES=100 sh code/ch04-only-the-lit-lamps/run.sh vm (from ~/scale-book, at ch04)
+ch04 run.sh vm exit 0 in 592 s
+ch04: all runs match the book (results/raw/ch04-vm-*.txt)
+# from its results/raw/ch04-vm-epoll-rate-100000.txt:
+Chetan's count: 99999 phones connected, 99999 replied, 0 refused, in 173.601 s
+mela echo: 176.082 s: phones on the line: 100000, threads: 2; a second: 20 wake-ups, 20 lines looked at; CPU 0.04% of one core (kernel 0.03%, mela 0.00%), 17.5 µs a wake-up
+mela echo: 177.082 s: phones on the line: 100000, threads: 2; a second: 100 wake-ups, 100 lines looked at; CPU 0.10% of one core (kernel 0.10%, mela 0.00%), 10.4 µs a wake-up
+## git checkout ch05; cargo build -q --release in code; RUNS=1 sh code/ch05-half-a-message/run.sh vm
+ch05 run.sh vm exit 0 in 89 s
+ch05: all runs match the book (results/raw/ch05-vm-*.txt)
+## disk: df -h / after all of the above (1.8G used before the setup); du -sh
+/dev/vda1        14G  3.1G   11G  23% /
+27M	~/.cargo
+527M	~/.rustup
+224M	~/scale-book/target
+## sudo sh code/lab/inside-lab-vm-setup.sh defaults (the undo), then ls of the two files
+lab-vm: defaults: ports 32768 60999, somaxconn 4096; new logins get Ubuntu's open-file limits
+ls: cannot access '/etc/sysctl.d/90-mela-lab.conf': No such file or directory
+ls: cannot access '/etc/security/limits.d/90-mela-lab.conf': No such file or directory

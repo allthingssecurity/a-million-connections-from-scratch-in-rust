@@ -56,14 +56,35 @@ cargo run -q --release -- --version
 
 The book's "Before you start" chapter walks through each step, with what it printed on the author's Mac.
 
-Chapters 1 to 3 run on a Mac or on Linux. From chapter 4 on, the book uses a Linux virtual machine made with Lima
-(`code/lab/linux-box.sh`), which installs without administrator rights. On a Mac, nothing needs `sudo`. Every
-server listens on 127.0.0.1 only, on ports 2300 to 2399.
+## The lab
+
+Chapters 1 to 3 run on a Mac or on Linux. From chapter 4 on, the book needs Linux: epoll exists only there, and a
+million connections needs limits that macOS raises only with administrator rights. The book's "Before you start"
+chapter sets the lab up, with two choices:
+
+- **Choice A, the lab VM on your Mac.** Install Lima (with Homebrew or from Lima's release archive, no administrator
+  rights needed), then `sh code/lab/setup.sh vm` makes `mela-lab`, an Ubuntu 26.04 VM with 8 CPUs and 16 GiB, and
+  installs the tools, Rust and the raised limits inside it. `sh code/lab/linux-box.sh stop` and `start` stop and
+  start it.
+- **Choice B, your own Linux machine** (a Linux laptop or desktop, a VM in UTM, VirtualBox or Parallels, or a cloud
+  server; Ubuntu 24.04 or later). Clone this repository there and run `sudo sh code/lab/inside-lab-vm-setup.sh`,
+  which installs the tools, Rust and the raised limits; "Before you start" says what it changes and how to undo it.
+  Where a chapter runs a command in the lab VM, type it in your own machine's terminal instead.
+
+| Chapters | Needs |
+|---|---|
+| 1 to 3 | a Mac or Linux machine, nothing else |
+| 4 and 5 | Linux: Choice A or B, 4 CPUs and 8 GiB are enough |
+| 15 to 17 (still to come), a million connections | 8 CPUs and 16 GiB of memory |
+
+On a Mac, nothing needs `sudo`. Every server listens on 127.0.0.1 only, on ports 2300 to 2399.
 
 ## What it was run on
 
 - **The Mac:** macOS 27.2.1 on an Apple M4 Pro, with Rust 1.100.1.
 - **The Linux virtual machine:** Ubuntu 26.04 LTS (kernel 7.0.0-28) in Lima 2.2.0, with 8 CPUs and 16 GiB.
+- **Choice B's check:** Ubuntu 24.04 LTS in a separate VM with 4 CPUs and 8 GiB, prepared with the setup script as a
+  reader would, for chapters 4 and 5.
 
 Times, rates and memory figures come from that one laptop and that one virtual machine; yours will differ, and each
 chapter says which numbers move.

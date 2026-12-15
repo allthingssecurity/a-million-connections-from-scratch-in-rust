@@ -66,8 +66,9 @@ cargo run -q --release -- echo --kqueue --messages --cap 65536 --when-full drop
 cargo run -q --release -- weak --gap 10 --read 4096 --read-gap 20 --for 10
 
 # Step 7 (5.8): on the Mac, from the scale-book folder, with ch05 checked
-# out: copy this checkout into the VM, as ~/work/scale-book, and build mela
-# there (chapter 4, step 4)
+# out: start the lab VM, then copy this checkout into it, as
+# ~/work/scale-book, and build mela there (chapter 4, step 4)
+sh code/lab/linux-box.sh start
 sh code/lab/linux-box.sh run . 'cd code && cargo build -q --release'
 # then, in the VM, the slow-motion run of step 3 with epoll, under strace.
 # Terminal 1 (limactl shell mela-lab, then cd ~/work/scale-book/code):

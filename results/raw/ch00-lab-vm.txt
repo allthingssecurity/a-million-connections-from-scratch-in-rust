@@ -1,0 +1,103 @@
+# Choice A of Before you start (the lab VM on the Mac), followed as printed, then chapter 4's and 5's VM steps
+# the Mac: macOS 27.2.1, Apple M4 Pro, limactl 2.2.0; 2026-12-15. Before: the lab VM mela-lab deleted
+#   (sh code/lab/linux-box.sh delete) and Lima's copy of Ubuntu 26.04 deleted from ~/Library/Caches/lima, so the
+#   image was downloaded again. A fresh clone (git clone of a local copy of the repository, which was not public
+#   yet) in a new folder inside the home folder, git checkout ch01, every command from that scale-book folder.
+# From setup.sh vm only its own lines (lab-vm:, setup:) and Lima's warning are kept (apt's, rustup's and Lima's
+#   info lines cut); the home folder is written ~, the Mac's login <login>
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+### df -h ~ (before)
+Filesystem      Size    Used   Avail Capacity iused ifree %iused  Mounted on
+/dev/disk3s5   460Gi   417Gi    20Gi    96%    7.5M  211M    3%   /System/Volumes/Data
+### sh code/lab/setup.sh vm
+warning: "local username `<login>` is not a valid Linux username (must match `^[a-z_][a-z0-9_-]*$`); using `lima` instead"
+Downloading the image (ubuntu-26.04-server-cloudimg-arm64.img)
+lab-vm: limits: ports 1024 65535, somaxconn 65535, open files 2100000 in this shell (new logins: 2100000)
+lab-vm: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 8 CPUs, 15.6 GiB
+lab-vm: rustc 1.100.1 (20ddd0171 2026-11-25)
+lab-vm: Python 3.14.4
+lab-vm: strace -- version 6.19
+lab-vm: perf version 7.0.14
+lab-vm: bpftrace v0.25.0
+lab-vm: redis-cli 8.0.5
+lab-vm: psql (PostgreSQL) 18.7 (Ubuntu 18.7-0ubuntu0.26.04.1)
+lab-vm: open files: ulimit -n 2100000, -Hn 2100000; fs.nr_open 2147483584
+lab-vm: ports 1024 65535, somaxconn 65535, tcp_max_syn_backlog 65535
+setup: done: vm
+### seconds: 288 (exit 0)
+### sh code/lab/linux-box.sh stop
+### seconds: 2 (exit 0)
+### sh code/lab/linux-box.sh start
+### seconds: 7 (exit 0)
+### sh code/lab/linux-box.sh setup versions
+lab-vm: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 8 CPUs, 15.6 GiB
+lab-vm: rustc 1.100.1 (20ddd0171 2026-11-25)
+lab-vm: Python 3.14.4
+lab-vm: strace -- version 6.19
+lab-vm: perf version 7.0.14
+lab-vm: bpftrace v0.25.0
+lab-vm: redis-cli 8.0.5
+lab-vm: psql (PostgreSQL) 18.7 (Ubuntu 18.7-0ubuntu0.26.04.1)
+lab-vm: open files: ulimit -n 2100000, -Hn 2100000; fs.nr_open 2147483584
+lab-vm: ports 1024 65535, somaxconn 65535, tcp_max_syn_backlog 65535
+### seconds: 1 (exit 0)
+### sh code/lab/linux-box.sh stop
+### seconds: 4 (exit 0)
+### du
+3.5G	~/.lima/mela-lab
+3.2G	~/Library/Caches/lima
+### df -h ~ (after)
+Filesystem      Size    Used   Avail Capacity iused ifree %iused  Mounted on
+/dev/disk3s5   460Gi   422Gi    15Gi    97%    7.5M  162M    4%   /System/Volumes/Data
+## Lima's copy of Ubuntu in ~/Library/Caches/lima: the download (data) and Lima's converted copy (imgconv)
+912M data; 2.3G imgconv; ubuntu-26.04-server-cloudimg-arm64.img, 941,132,800 bytes, downloaded in 85 s (Lima's
+info lines: 'Attempting to download the image' at 18:21:51, 'Downloaded the image' at 18:23:20, 4 s of which converting)
+## chapter 4, README steps 4 and 5 (git checkout ch04)
+### at ch04: 587f6e3 ch04: README step 4 starts the lab VM that Before you start made
+### sh code/lab/linux-box.sh start
+### seconds: 6 (exit 0)
+### sh code/lab/linux-box.sh run . 'cd code && cargo build -q --release'
+### seconds: 3 (exit 0)
+### README step 5, in three shells (limactl shell mela-lab, cd ~/work/scale-book/code)
+# ulimit -n in a new shell after the start: 2100000; then the desk's call, strace's first lines, the phone's call
+2100000
+phone 127.0.0.1:54688: connected to 127.0.0.1:10000 at 0.1 ms
+phone 127.0.0.1:54688: sent 88 bytes at 0.1 ms
+phone 127.0.0.1:54688: the same 88 bytes came back at 0.7 ms
+phone 127.0.0.1:54688: hung up at 0.7 ms
+epoll_create1(EPOLL_CLOEXEC)            = 4
+epoll_ctl(4, EPOLL_CTL_ADD, 3, {events=EPOLLIN, data=0x3}) = 0
+epoll_pwait(4, [{events=EPOLLIN, data=0x3}], 1024, -1, NULL, 8) = 1
+accept4(3, {sa_family=AF_INET, sin_port=htons(54672), sin_addr=inet_addr("127.0.0.1")}, [128 => 16], SOCK_CLOEXEC) = 5
+epoll_ctl(4, EPOLL_CTL_ADD, 5, {events=EPOLLIN, data=0x5}) = 0
+accept4(3, 0xfffff4597ce8, [128], SOCK_CLOEXEC) = -1 EAGAIN (Resource temporarily unavailable)
+epoll_pwait(4, [{events=EPOLLIN, data=0x5}], 1024, -1, NULL, 8) = 1
+recvfrom(5, "ghat 3, is anyone there?\n", 4096, 0, NULL, NULL) = 25
+phone 127.0.0.1:54672: connected to 127.0.0.1:10000 at 0.1 ms
+phone 127.0.0.1:54672: sent 25 bytes at 0.1 ms
+phone 127.0.0.1:54672: the same 25 bytes came back at 1.3 ms
+phone 127.0.0.1:54672: holding the line for 2 s
+phone 127.0.0.1:54672: hung up at 2013.5 ms
+## the rest of chapter 4's VM steps, through run.sh vm, then chapter 5's (git checkout ch05)
+### at ch04: 587f6e3 ch04: README step 4 starts the lab VM that Before you start made
+### seconds: 1 (exit 0)
+### ch04: steps 5 to 8 and 12 through run.sh vm (RUNS=1 SIZES="100 100000" POLL_SIZES=100), from ~/work/scale-book
+ch04: all runs match the book (results/raw/ch04-vm-*.txt)
+Chetan's count: 99999 phones connected, 99999 replied, 0 refused, in 68.365 s
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-15
+### seconds: 375 (exit 0)
+### at ch05: dc5a221 ch04: README step 4 starts the lab VM that Before you start made
+### ch05 README step 7: sh code/lab/linux-box.sh start (running already), then run . build
+### seconds: 0 (exit 0)
+### seconds: 2 (exit 0)
+### ch05 step 7, and steps 4-6 in the VM, through run.sh vm (RUNS=1)
+ch05: all runs match the book (results/raw/ch05-vm-*.txt)
+### seconds: 91 (exit 0)
+### sh code/lab/linux-box.sh stop
+### seconds: 2 (exit 0)
+NAME        STATUS     SSH                VMTYPE    ARCH       CPUS    MEMORY    DISK     DIR
+mela-lab    Stopped    127.0.0.1:57581    vz        aarch64    8       16GiB     20GiB    ~/.lima/mela-lab
+vmm         Stopped    127.0.0.1:54929    vz        aarch64    2       1GiB      2GiB     ~/.lima/vmm
+## (a first attempt at this part stopped at once with 'a server port is busy': README step 5's server, started
+##  by hand under strace, was still listening; the VM was stopped and started, which ended it, and the runs above
+##  followed)
