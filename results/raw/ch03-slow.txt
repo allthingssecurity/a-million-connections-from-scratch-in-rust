@@ -1,0 +1,33 @@
+# mela echo --poll --show; mela call --hold 2 "ghat 3, is anyone there?"; mela call
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## terminal 1: the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, file descriptor 3, poll, waiting as long as it takes
+mela echo: 0.123 s: wake-up 1: poll over 1 line waited 123.434 ms, 1 lit
+mela echo: 0.124 s:   accept -> phone 1, 127.0.0.1:50026, file descriptor 4
+mela echo: 0.124 s: wake-up 2: poll over 2 lines waited 0.013 ms, 1 lit
+mela echo: 0.124 s:   read and write phone 1 -> 25 bytes
+mela echo: 0.550 s: wake-up 3: poll over 2 lines waited 426.529 ms, 1 lit
+mela echo: 0.550 s:   accept -> phone 2, 127.0.0.1:50028, file descriptor 5
+mela echo: 0.550 s: wake-up 4: poll over 3 lines waited 0.011 ms, 1 lit
+mela echo: 0.550 s:   read and write phone 2 -> 88 bytes
+mela echo: 0.550 s: wake-up 5: poll over 3 lines waited 0.071 ms, 1 lit
+mela echo: 0.550 s:   read phone 2 -> 0: hung up
+mela echo: 2.134 s: wake-up 6: poll over 2 lines waited 1583.420 ms, 1 lit
+mela echo: 2.134 s:   read phone 1 -> 0: hung up
+## terminal 2: ghat 3
+phone 127.0.0.1:50026: connected to 127.0.0.1:2300 at 0.3 ms
+phone 127.0.0.1:50026: sent 25 bytes at 0.3 ms
+phone 127.0.0.1:50026: the same 25 bytes came back at 0.4 ms
+phone 127.0.0.1:50026: holding the line for 2 s
+phone 127.0.0.1:50026: hung up at 2010.5 ms
+## terminal 3: the desk
+phone 127.0.0.1:50028: connected to 127.0.0.1:2300 at 0.3 ms
+phone 127.0.0.1:50028: sent 88 bytes at 0.4 ms
+phone 127.0.0.1:50028: the same 88 bytes came back at 0.4 ms
+phone 127.0.0.1:50028: hung up at 0.5 ms
+## after the desk hung up: lsof (FD, NAME)
+FD NAME
+3u 127.0.0.1:2300 (LISTEN)
+4u 127.0.0.1:2300->127.0.0.1:50026 (ESTABLISHED)
+## threads 1

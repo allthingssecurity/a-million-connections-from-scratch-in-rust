@@ -1,6 +1,6 @@
 [package]
 name = "mela"
-version = "0.2.0"
+version = "0.3.0"
 description = "An event loop, a small libuv-like library and three servers, built from scratch for the book \"A Million Connections: Scalable Servers from Scratch in Rust\""
 edition.workspace = true
 rust-version.workspace = true
@@ -8,3 +8,6 @@ license.workspace = true
 publish = false
 
 [dependencies]
+# The calls to the kernel that Rust's standard library does not make for
+# us (poll, select, getrusage): their C declarations, and nothing else.
+libc = "0.2.191"

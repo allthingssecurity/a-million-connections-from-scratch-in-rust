@@ -1,0 +1,33 @@
+# mela echo --ask, then mela echo --poll, nobody calling, 3.5 s each; top -l 3 -s 2 -pid PID -stats pid,cpu,sysbsd,time,threads
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## mela echo --ask (chapter 2's loop)
+mela echo: 0.000 s: listening on 127.0.0.1:2300, one thread asking every phone in turn, sleep 0 ms
+mela echo: 1.025 s: phones on the line: 0, threads: 2; resident 2176 KiB; a second: 5737086 turns, 5737086 calls, 5737086 "not now"; CPU 99.5% of one core
+mela echo: 2.048 s: phones on the line: 0, threads: 2; resident 2176 KiB; a second: 5595168 turns, 5595168 calls, 5595168 "not now"; CPU 100.7% of one core
+mela echo: 3.071 s: phones on the line: 0, threads: 2; resident 2176 KiB; a second: 5699061 turns, 5699061 calls, 5699061 "not now"; CPU 99.9% of one core
+mela echo: 4.086 s: phones on the line: 0, threads: 2; resident 2192 KiB; a second: 5777298 turns, 5777298 calls, 5777298 "not now"; CPU 100.4% of one core
+mela echo: 5.108 s: phones on the line: 0, threads: 2; resident 2192 KiB; a second: 5705251 turns, 5705251 calls, 5705251 "not now"; CPU 100.6% of one core
+mela echo: 6.132 s: phones on the line: 0, threads: 2; resident 2192 KiB; a second: 5729083 turns, 5729083 calls, 5729083 "not now"; CPU 99.7% of one core
+## top
+PID    %CPU SYSBSD   TIME     #TH
+40645  0.0  13490407 00:02.38 2/1
+PID    %CPU SYSBSD    TIME     #TH
+40645  77.3 25824400+ 00:04.54 2/1
+PID    %CPU  SYSBSD    TIME     #TH
+40645  100.2 37917942+ 00:06.65 2/1
+## mela echo --poll
+mela echo: 0.000 s: listening on 127.0.0.1:2300, file descriptor 3, poll, waiting as long as it takes
+mela echo: 1.009 s: phones on the line: 0, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.00% of one core (kernel 0.00%, mela 0.00%)
+mela echo: 2.018 s: phones on the line: 0, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.01% of one core (kernel 0.01%, mela 0.00%)
+mela echo: 3.020 s: phones on the line: 0, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.01% of one core (kernel 0.00%, mela 0.00%)
+mela echo: 4.022 s: phones on the line: 0, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.00% of one core (kernel 0.00%, mela 0.00%)
+mela echo: 5.024 s: phones on the line: 0, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.01% of one core (kernel 0.00%, mela 0.00%)
+mela echo: 6.033 s: phones on the line: 0, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.01% of one core (kernel 0.00%, mela 0.00%)
+## top
+PID    %CPU SYSBSD TIME     #TH
+40877  0.0  177    00:00.00 2  
+PID    %CPU SYSBSD TIME     #TH
+40877  0.0  183+   00:00.00 2  
+PID    %CPU SYSBSD TIME     #TH
+40877  0.0  189+   00:00.00 2  

@@ -162,6 +162,33 @@ pub fn call_again(
     Ok(took)
 }
 
+/// The desk at a fixed rate: `times` more lines on the same phone, line k
+/// sent at k × `every` from the start (at once, if the last reply came
+/// later than that), and how long each one took to come back.
+pub fn call_every(
+    phone: &mut TcpStream,
+    line: &[u8],
+    times: usize,
+    every: Duration,
+) -> io::Result<Vec<Duration>> {
+    let start = Instant::now();
+    let mut took = Vec::with_capacity(times);
+    let mut back = vec![0u8; line.len()];
+    for k in 0..times as u32 {
+        if let Some(rest) = (every * k).checked_sub(start.elapsed()) {
+            thread::sleep(rest);
+        }
+        let t = Instant::now();
+        phone.write_all(line)?;
+        phone.read_exact(&mut back)?;
+        took.push(t.elapsed());
+        if back != line {
+            return Err(io::Error::other("the reply differs from the line"));
+        }
+    }
+    Ok(took)
+}
+
 /// What Chetan counts after a run.
 #[derive(Debug, Default, PartialEq)]
 pub struct Count {

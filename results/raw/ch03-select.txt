@@ -1,0 +1,16 @@
+# mela echo --select --set-bits 1024; mela load --phones 2000 --hold 3
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+## terminal 1: the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, file descriptor 3, select, a set of 1024 bits
+mela echo: 0.276 s: phone 1021 from 127.0.0.1:63340 is file descriptor 1024; the set has bits for 0 to 1023 (FD_SETSIZE 1024): hanging up
+mela echo: 1.009 s: phones on the line: 1020, threads: 2; a second: 2994 wake-ups, 2034638 lines looked at; CPU 15.18% of one core (kernel 14.51%, mela 0.67%), 50.7 µs a wake-up
+mela echo: 1.009 s: phones that did not fit: 980
+mela echo: 2.019 s: phones on the line: 1020, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.01% of one core (kernel 0.00%, mela 0.00%)
+mela echo: 3.029 s: phones on the line: 1020, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.01% of one core (kernel 0.00%, mela 0.00%)
+mela echo: 4.039 s: phones on the line: 0, threads: 2; a second: 418 wake-ups, 427829 lines looked at; CPU 1.22% of one core (kernel 1.15%, mela 0.07%), 29.1 µs a wake-up
+## terminal 2: Chetan's tool
+Chetan's count: 2000 phones connected, 1020 replied, 0 refused, in 0.272 s
+Chetan's count: first error: Connection reset by peer (os error 54)
+Gudiya's announcement: 88 bytes out and the same 88 back, on 1020 of 2000 phones
+Chetan's count: holding 2000 lines for 3 s
+mela: error: 1020 of 2000 phones replied

@@ -1,0 +1,11 @@
+# mela echo --select --set-bits 2048; mela load --phones 2000 --hold 3
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+## terminal 1: the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, file descriptor 3, select, a set of 2048 bits
+mela: error: select(1025): Invalid argument (os error 22)
+## terminal 2: Chetan's tool
+Chetan's count: 1021 phones connected, 1020 replied, 979 refused, in 0.214 s
+Chetan's count: first error: Connection reset by peer (os error 54)
+Gudiya's announcement: 88 bytes out and the same 88 back, on 1020 of 2000 phones
+Chetan's count: holding 1021 lines for 3 s
+mela: error: 1020 of 2000 phones replied

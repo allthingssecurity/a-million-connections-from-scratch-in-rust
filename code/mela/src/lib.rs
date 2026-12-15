@@ -4,9 +4,14 @@
 //! Scratch in Rust" builds, one chapter at a time. Chapter 1 adds `echo`:
 //! an echo server that takes one phone at a time, then a thread per phone,
 //! and the small client that calls it. Chapter 2 adds `nonblocking`: one
-//! thread that asks every phone in turn. It is learning code: not audited,
-//! and not meant to carry real traffic.
+//! thread that asks every phone in turn. Chapter 3 adds `readiness`: one
+//! thread that lets the kernel say which phones have something to read,
+//! with select and poll, through `sys`, mela's first calls to the kernel
+//! of its own. It is learning code: not audited, and not meant to carry
+//! real traffic.
 #![deny(unsafe_code)]
 
 pub mod echo;
 pub mod nonblocking;
+pub mod readiness;
+pub mod sys;

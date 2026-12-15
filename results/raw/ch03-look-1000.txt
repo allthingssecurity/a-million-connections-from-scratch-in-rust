@@ -1,0 +1,21 @@
+# mela echo --poll --wait 0; mela load --phones 1000 --hold 6
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# 5 runs; each with a fresh server; poll never waits; all 1000 phones silent; the median of two report lines per run
+run 1: 1000 phones: 6053 poll calls a second, CPU 94.715% (kernel 94.33%), 156.5 µs a call
+run 2: 1000 phones: 5688 poll calls a second, CPU 94.21% (kernel 93.84%), 165.75 µs a call
+run 3: 1000 phones: 6067.5 poll calls a second, CPU 94.705% (kernel 94.315%), 156.1 µs a call
+run 4: 1000 phones: 6046 poll calls a second, CPU 94.7% (kernel 94.315%), 156.65 µs a call
+run 5: 1000 phones: 6132.5 poll calls a second, CPU 95.34% (kernel 94.955%), 155.45 µs a call
+## the last run: Chetan's tool
+Chetan's count: 1000 phones connected, 1000 replied, 0 refused, in 0.262 s
+Gudiya's announcement: 88 bytes out and the same 88 back, on 1000 of 1000 phones
+Chetan's count: holding 1000 lines for 6 s
+## the last run: the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, file descriptor 3, poll, waiting at most 0 ms
+mela echo: 1.010 s: phones on the line: 1000, threads: 2; a second: 24985 wake-ups, 5119301 lines looked at; CPU 85.91% of one core (kernel 85.30%, mela 0.61%), 34.4 µs a wake-up
+mela echo: 2.018 s: phones on the line: 1000, threads: 2; a second: 6150 wake-ups, 6156326 lines looked at; CPU 95.42% of one core (kernel 95.01%, mela 0.41%), 155.2 µs a wake-up
+mela echo: 3.028 s: phones on the line: 1000, threads: 2; a second: 6106 wake-ups, 6111678 lines looked at; CPU 95.18% of one core (kernel 94.78%, mela 0.40%), 155.9 µs a wake-up
+mela echo: 4.038 s: phones on the line: 1000, threads: 2; a second: 6132 wake-ups, 6138040 lines looked at; CPU 95.43% of one core (kernel 95.02%, mela 0.41%), 155.6 µs a wake-up
+mela echo: 5.043 s: phones on the line: 1000, threads: 2; a second: 6133 wake-ups, 6139405 lines looked at; CPU 95.25% of one core (kernel 94.89%, mela 0.36%), 155.3 µs a wake-up
+mela echo: 6.043 s: phones on the line: 1000, threads: 2; a second: 6001 wake-ups, 6007231 lines looked at; CPU 95.12% of one core (kernel 94.75%, mela 0.37%), 158.5 µs a wake-up
