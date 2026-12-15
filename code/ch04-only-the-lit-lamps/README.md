@@ -14,16 +14,17 @@ only new files allowed `unsafe` code), `mela/src/echo.rs` (the client, with `cal
   `results/raw/ch04-vm-*.txt`). It is for the author and the verifiers; you do not need it.
 
 Steps 1 to 3 and 9 to 11 run on your Mac, from the `code` folder, on `127.0.0.1` port 2300. Steps 5 to 8 and 12 run
-inside the lab VM, `mela-lab`, from `~/work/scale-book/code`, on `127.0.0.1` port 10000 (and 10001). Step 4 makes the
-VM and copies the code into it, from the `scale-book` folder on the Mac. If a server stops at once with `mela: error:
-127.0.0.1:2300: Address already in use`, an earlier server is still running: stop it with Ctrl-C, or give the server
-and its phones the same free port with `--port`. A `mela: error:` line at the end of a phone's run says how many of
+inside the lab VM, `mela-lab`, from `~/work/scale-book/code`, on `127.0.0.1` port 10000 (and 10001). Step 4 starts the
+VM that "Before you start" made and copies the code into it, from the `scale-book` folder on the Mac. If a server
+stops at once with `mela: error: 127.0.0.1:2300: Address already in use`, an earlier server is still running: stop it
+with Ctrl-C, or give the server and its phones the same free port with `--port`. A `mela: error:` line at the end of a phone's run says how many of
 its phones did not get their bytes back; in step 10 that is the expected result. Ctrl-C stops a server. Start the server first, then the
 phones. A step that holds many phones needs a higher open-file limit in every terminal it uses: `ulimit -n 20000` on
 the Mac, `ulimit -n 250000` in the VM; each changes only that terminal and the programs started from it.
 
-On Linux without the lab VM (your own Linux machine), steps 5 to 8 and 12 run the same from your checkout's `code`
-folder, after `cargo build -q --release` there.
+On Linux without the lab VM (your own Linux machine, "Before you start", Choice B), skip step 4: build with
+`cargo build -q --release` in your checkout's `code` folder, and run steps 5 to 8 and 12 from there. On an x86_64
+machine, add `epoll_wait` to strace's list in steps 5 and 12.
 
 ```
 # Step 1 (4.4): the kqueue server in slow motion: it prints every wake-up,
@@ -54,12 +55,9 @@ cargo run -q --release -- echo --kqueue --wait 0
 # terminal 2:
 cargo run -q --release -- load --phones 1000 --hold 6
 
-# Step 4 (4.6): on the Mac, from the scale-book folder: check that the Mac
-# has up to 20 GiB free, check what the lab script would do, then make the
-# lab VM (once; it is kept for later chapters)
-df -h ~
-sh code/lab/setup.sh --dry-run vm
-sh code/lab/setup.sh vm
+# Step 4 (4.6): on the Mac, from the scale-book folder: start the lab VM
+# that Before you start made (sh code/lab/setup.sh vm, once)
+sh code/lab/linux-box.sh start
 # copy this checkout into the VM, as ~/work/scale-book, and build mela there
 # (again after each git checkout: it copies afresh every time)
 sh code/lab/linux-box.sh run . 'cd code && cargo build -q --release'
