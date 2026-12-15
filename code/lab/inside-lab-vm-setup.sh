@@ -1,7 +1,10 @@
 #!/bin/sh
 # Runs INSIDE the lab VM mela-lab (linux-box.sh create|setup, or setup.sh vm
-# on the Mac). It installs what a reader on Ubuntu 26.04 installs, and
-# nothing else. Safe to repeat. Parts:
+# on the Mac), or on a reader's own Ubuntu machine, from a clone of the
+# book's code (Before you start):
+#   sudo sh code/lab/inside-lab-vm-setup.sh
+# It installs what a reader on Ubuntu installs, and nothing else. Safe to
+# repeat. Parts:
 #
 #   base      build tools, curl, git, python3 (with venv), strace, perf
 #             (linux-tools for the running kernel), bpftrace, iproute2 (ss)
@@ -30,9 +33,11 @@
 #   sh inside-lab-vm-setup.sh [--dry-run] [base] [rust] [limits] [defaults] [versions]
 #   (no part: base rust limits versions)
 #
-# Every `sudo` here is inside the VM, never on the Mac. Values come from the
-# environment (linux-box.sh passes RUST, BOX_NOFILE, BOX_PORT_RANGE and
-# BOX_SOMAXCONN from env.sh).
+# Every `sudo` here is inside the VM or on the reader's Linux machine, never
+# on the Mac. Values come from the environment (linux-box.sh passes RUST,
+# BOX_NOFILE, BOX_PORT_RANGE and BOX_SOMAXCONN from env.sh). Run as root
+# through sudo, the parts rust and versions run as the user who typed sudo
+# (SUDO_USER), so that Rust goes to that user's home folder, not root's.
 set -e
 RUST=${RUST:-1.100.1}
 BOX_NOFILE=${BOX_NOFILE:-2100000}
@@ -131,14 +136,23 @@ part_versions() {
   say "ports $(sysctl -n net.ipv4.ip_local_port_range | tr '\t' ' '), somaxconn $(sysctl -n net.core.somaxconn), tcp_max_syn_backlog $(sysctl -n net.ipv4.tcp_max_syn_backlog)"
 }
 
+# as_user PART: run PART as the user who typed sudo, when there is one.
+as_user() {
+  if [ "$(id -u)" = 0 ] && [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then
+    sudo -u "$SUDO_USER" -H env RUST="$RUST" sh "$0" ${DRY:+--dry-run} "$1"
+  else
+    "part_$1"
+  fi
+}
+
 PARTS=${*:-base rust limits versions}
 for part in $PARTS; do
   case $part in
     base) part_base ;;
-    rust) part_rust ;;
+    rust) as_user rust ;;
     limits) part_limits ;;
     defaults) part_defaults ;;
-    versions) part_versions ;;
+    versions) as_user versions ;;
     *) echo "inside-lab-vm-setup: unknown part '$part' (base rust limits defaults versions)" >&2; exit 1 ;;
   esac
 done
