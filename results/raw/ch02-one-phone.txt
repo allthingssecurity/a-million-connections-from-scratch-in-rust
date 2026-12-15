@@ -1,0 +1,18 @@
+# mela echo --ask; mela call --hold 2 "ghat 3, is anyone there?"; lsof +fg -nP -a -p SERVER_PID -i; ps -M -p SERVER_PID
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+## terminal 1: the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, one thread asking every phone in turn, sleep 0 ms
+mela echo: 1.023 s: phones on the line: 1, threads: 2; resident 2128 KiB; a second: 2889742 turns, 5125475 calls, 5125472 "not now"; CPU 100.0% of one core
+mela echo: 2.040 s: phones on the line: 1, threads: 2; resident 2128 KiB; a second: 2528509 turns, 5057018 calls, 5057018 "not now"; CPU 100.1% of one core
+mela echo: 3.054 s: phones on the line: 0, threads: 2; resident 2128 KiB; a second: 5468129 turns, 5700272 calls, 5700271 "not now"; CPU 99.6% of one core
+## terminal 2: ghat 3
+phone 127.0.0.1:52214: connected to 127.0.0.1:2300 at 0.4 ms
+phone 127.0.0.1:52214: sent 25 bytes at 0.5 ms
+phone 127.0.0.1:52214: the same 25 bytes came back at 0.6 ms
+phone 127.0.0.1:52214: holding the line for 2 s
+phone 127.0.0.1:52214: hung up at 2004.0 ms
+## while ghat 3 held the line: lsof +fg (FD, FILE-FLAG, NAME)
+FD FILE-FLAG NAME
+3u R,W,NB;CX 127.0.0.1:2300 (LISTEN)
+4u R,W,NB;CX 127.0.0.1:2300->127.0.0.1:52214 (ESTABLISHED)
+## while ghat 3 held the line: threads 2

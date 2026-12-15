@@ -1,0 +1,58 @@
+# mela echo --ask --sleep MS; mela load --phones 1000 --hold 12; mela call --times 100; top -l 3 -s 2 -pid PID -stats pid,cpu,sysbsd,time,threads
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# 5 runs of each sleep; each with a fresh server; the report line, top and the desk while all 1000 lines were held
+sleep 0 ms, run 1: 1000 phones up in 0.315 s; threads 2; resident 2176 KiB; a second: 4048 turns, 4051561 calls, 4051561 not now; CPU 99.3%; the desk: median 0.251 ms, lowest 0.083 ms, highest 0.632 ms; top: SYSBSD 22961304+, TIME 00:05.66, then CPU 100.2%, SYSBSD 31766942+, TIME 00:07.78
+sleep 0 ms, run 2: 1000 phones up in 0.314 s; threads 2; resident 2192 KiB; a second: 4146 turns, 4150336 calls, 4150336 not now; CPU 100.4%; the desk: median 0.261 ms, lowest 0.089 ms, highest 1.002 ms; top: SYSBSD 22990378+, TIME 00:05.66, then CPU 100.1%, SYSBSD 31678648+, TIME 00:07.78
+sleep 0 ms, run 3: 1000 phones up in 0.314 s; threads 2; resident 2176 KiB; a second: 4071 turns, 4075563 calls, 4075563 not now; CPU 100.9%; the desk: median 0.267 ms, lowest 0.081 ms, highest 2.775 ms; top: SYSBSD 23039051+, TIME 00:05.66, then CPU 100.0%, SYSBSD 31876201+, TIME 00:07.78
+sleep 0 ms, run 4: 1000 phones up in 0.306 s; threads 2; resident 2176 KiB; a second: 4129 turns, 4133098 calls, 4133098 not now; CPU 100.3%; the desk: median 0.230 ms, lowest 0.098 ms, highest 0.680 ms; top: SYSBSD 22990869+, TIME 00:05.64, then CPU 100.2%, SYSBSD 31683768+, TIME 00:07.76
+sleep 0 ms, run 5: 1000 phones up in 0.299 s; threads 2; resident 2192 KiB; a second: 4014 turns, 4017850 calls, 4017850 not now; CPU 100.1%; the desk: median 0.222 ms, lowest 0.100 ms, highest 0.495 ms; top: SYSBSD 22330895+, TIME 00:05.54, then CPU 100.0%, SYSBSD 30590919+, TIME 00:07.67
+## sleep 0 ms, the last run: the server's report lines while held
+mela echo: 10.171 s: phones on the line: 1000, threads: 2; resident 2240 KiB; a second: 4022 turns, 4026165 calls, 4026165 "not now"; CPU 100.2% of one core
+mela echo: 11.185 s: phones on the line: 1000, threads: 2; resident 2256 KiB; a second: 4109 turns, 4112964 calls, 4112964 "not now"; CPU 99.4% of one core
+mela echo: 12.202 s: phones on the line: 1000, threads: 2; resident 2256 KiB; a second: 4100 turns, 4103857 calls, 4103857 "not now"; CPU 100.5% of one core
+## sleep 0 ms, the last run: Chetan's tool and the desk
+Chetan's count: 1000 phones connected, 1000 replied, 0 refused, in 0.299 s
+Gudiya's announcement: 88 bytes out and the same 88 back, on 1000 of 1000 phones
+Chetan's count: holding 1000 lines for 12 s
+phone 127.0.0.1:63962: connected to 127.0.0.1:2300 at 0.4 ms
+phone 127.0.0.1:63962: sent 88 bytes at 0.5 ms
+phone 127.0.0.1:63962: the same 88 bytes came back at 1.0 ms
+phone 127.0.0.1:63962: 100 more lines, each back in: median 0.222 ms, lowest 0.100 ms, highest 0.495 ms
+phone 127.0.0.1:63962: hung up at 1278.2 ms
+sleep 1 ms, run 1: 1000 phones up in 1.527 s; threads 2; resident 2160 KiB; a second: 663 turns, 664122 calls, 664122 not now; CPU 16.8%; the desk: median 0.735 ms, lowest 0.115 ms, highest 3.744 ms; top: SYSBSD 4531697+, TIME 00:01.21, then CPU 17.0%, SYSBSD 5943685+, TIME 00:01.57
+sleep 1 ms, run 2: 1000 phones up in 1.538 s; threads 2; resident 2160 KiB; a second: 659 turns, 659941 calls, 659941 not now; CPU 17.8%; the desk: median 0.826 ms, lowest 0.118 ms, highest 1.794 ms; top: SYSBSD 4537505+, TIME 00:01.24, then CPU 17.0%, SYSBSD 5950495+, TIME 00:01.60
+sleep 1 ms, run 3: 1000 phones up in 1.535 s; threads 2; resident 2160 KiB; a second: 663 turns, 663180 calls, 663180 not now; CPU 17.8%; the desk: median 0.648 ms, lowest 0.099 ms, highest 1.698 ms; top: SYSBSD 4537888+, TIME 00:01.21, then CPU 18.5%, SYSBSD 5942863+, TIME 00:01.61
+sleep 1 ms, run 4: 1000 phones up in 1.557 s; threads 2; resident 2160 KiB; a second: 658 turns, 658657 calls, 658657 not now; CPU 17.7%; the desk: median 0.835 ms, lowest 0.124 ms, highest 2.556 ms; top: SYSBSD 4518148+, TIME 00:01.27, then CPU 18.4%, SYSBSD 5912100+, TIME 00:01.67
+sleep 1 ms, run 5: 1000 phones up in 1.530 s; threads 2; resident 2160 KiB; a second: 651 turns, 651334 calls, 651334 not now; CPU 19.7%; the desk: median 0.804 ms, lowest 0.086 ms, highest 1.832 ms; top: SYSBSD 4508826+, TIME 00:01.28, then CPU 18.2%, SYSBSD 5904782+, TIME 00:01.66
+## sleep 1 ms, the last run: the server's report lines while held
+mela echo: 11.186 s: phones on the line: 1000, threads: 2; resident 2256 KiB; a second: 659 turns, 659162 calls, 659162 "not now"; CPU 17.8% of one core
+mela echo: 12.203 s: phones on the line: 1000, threads: 2; resident 2256 KiB; a second: 656 turns, 656492 calls, 656492 "not now"; CPU 18.7% of one core
+mela echo: 13.220 s: phones on the line: 1000, threads: 2; resident 2256 KiB; a second: 647 turns, 647616 calls, 647616 "not now"; CPU 18.7% of one core
+## sleep 1 ms, the last run: Chetan's tool and the desk
+Chetan's count: 1000 phones connected, 1000 replied, 0 refused, in 1.530 s
+Gudiya's announcement: 88 bytes out and the same 88 back, on 1000 of 1000 phones
+Chetan's count: holding 1000 lines for 12 s
+phone 127.0.0.1:52673: connected to 127.0.0.1:2300 at 0.3 ms
+phone 127.0.0.1:52673: sent 88 bytes at 0.4 ms
+phone 127.0.0.1:52673: the same 88 bytes came back at 1.4 ms
+phone 127.0.0.1:52673: 100 more lines, each back in: median 0.804 ms, lowest 0.086 ms, highest 1.832 ms
+phone 127.0.0.1:52673: hung up at 1315.6 ms
+sleep 10 ms, run 1: 1000 phones up in 12.715 s; threads 2; resident 2256 KiB; a second: 79 turns, 78846 calls, 78846 not now; CPU 3.0%; the desk: median 6.051 ms, lowest 0.123 ms, highest 12.896 ms; top: SYSBSD 1518938+, TIME 00:00.52, then CPU 3.0%, SYSBSD 1686442+, TIME 00:00.59
+sleep 10 ms, run 2: 1000 phones up in 12.719 s; threads 2; resident 2240 KiB; a second: 79 turns, 78874 calls, 78874 not now; CPU 3.0%; the desk: median 5.930 ms, lowest 0.119 ms, highest 13.153 ms; top: SYSBSD 1518936+, TIME 00:00.52, then CPU 2.4%, SYSBSD 1685438+, TIME 00:00.58
+sleep 10 ms, run 3: 1000 phones up in 12.716 s; threads 2; resident 2240 KiB; a second: 79 turns, 79104 calls, 79104 not now; CPU 4.9%; the desk: median 6.273 ms, lowest 0.471 ms, highest 12.936 ms; top: SYSBSD 1524949+, TIME 00:00.67, then CPU 3.4%, SYSBSD 1694457+, TIME 00:00.74
+sleep 10 ms, run 4: 1000 phones up in 12.750 s; threads 2; resident 2256 KiB; a second: 79 turns, 78931 calls, 78931 not now; CPU 3.0%; the desk: median 5.956 ms, lowest 0.128 ms, highest 12.870 ms; top: SYSBSD 1518936+, TIME 00:00.54, then CPU 2.9%, SYSBSD 1686440+, TIME 00:00.60
+sleep 10 ms, run 5: 1000 phones up in 12.724 s; threads 2; resident 2224 KiB; a second: 79 turns, 78937 calls, 78937 not now; CPU 3.0%; the desk: median 6.041 ms, lowest 0.197 ms, highest 13.083 ms; top: SYSBSD 1522945+, TIME 00:00.54, then CPU 2.4%, SYSBSD 1689447+, TIME 00:00.59
+## sleep 10 ms, the last run: the server's report lines while held
+mela echo: 22.322 s: phones on the line: 1000, threads: 2; resident 2224 KiB; a second: 79 turns, 78835 calls, 78835 "not now"; CPU 3.0% of one core
+mela echo: 23.337 s: phones on the line: 1000, threads: 2; resident 2224 KiB; a second: 78 turns, 77849 calls, 77849 "not now"; CPU 3.0% of one core
+mela echo: 24.349 s: phones on the line: 1000, threads: 2; resident 2224 KiB; a second: 79 turns, 79175 calls, 79175 "not now"; CPU 3.0% of one core
+## sleep 10 ms, the last run: Chetan's tool and the desk
+Chetan's count: 1000 phones connected, 1000 replied, 0 refused, in 12.724 s
+Gudiya's announcement: 88 bytes out and the same 88 back, on 1000 of 1000 phones
+Chetan's count: holding 1000 lines for 12 s
+phone 127.0.0.1:57794: connected to 127.0.0.1:2300 at 0.3 ms
+phone 127.0.0.1:57794: sent 88 bytes at 0.4 ms
+phone 127.0.0.1:57794: the same 88 bytes came back at 4.1 ms
+phone 127.0.0.1:57794: 100 more lines, each back in: median 6.041 ms, lowest 0.197 ms, highest 13.083 ms
+phone 127.0.0.1:57794: hung up at 1877.6 ms

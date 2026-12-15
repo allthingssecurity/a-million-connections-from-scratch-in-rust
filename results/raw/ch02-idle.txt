@@ -1,0 +1,19 @@
+# mela echo --ask, nobody calling; top -l 3 -s 2 -pid PID -stats pid,cpu,sysbsd,time,threads
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, one thread asking every phone in turn, sleep 0 ms
+mela echo: 1.016 s: phones on the line: 0, threads: 2; resident 2128 KiB; a second: 5716394 turns, 5716394 calls, 5716394 "not now"; CPU 99.3% of one core
+mela echo: 2.043 s: phones on the line: 0, threads: 2; resident 2128 KiB; a second: 5629292 turns, 5629292 calls, 5629292 "not now"; CPU 100.2% of one core
+mela echo: 3.061 s: phones on the line: 0, threads: 2; resident 2128 KiB; a second: 5636505 turns, 5636505 calls, 5636505 "not now"; CPU 100.5% of one core
+mela echo: 4.079 s: phones on the line: 0, threads: 2; resident 2160 KiB; a second: 5704887 turns, 5704887 calls, 5704887 "not now"; CPU 99.3% of one core
+mela echo: 5.095 s: phones on the line: 0, threads: 2; resident 2160 KiB; a second: 5686180 turns, 5686180 calls, 5686180 "not now"; CPU 100.4% of one core
+mela echo: 6.109 s: phones on the line: 0, threads: 2; resident 2160 KiB; a second: 5687579 turns, 5687579 calls, 5687579 "not now"; CPU 99.3% of one core
+mela echo: 7.123 s: phones on the line: 0, threads: 2; resident 2160 KiB; a second: 5796233 turns, 5796233 calls, 5796233 "not now"; CPU 100.5% of one core
+## top (SYSBSD: system calls so far; TIME: CPU time so far)
+PID    %CPU SYSBSD   TIME     #TH
+84491  0.0  14321209 00:02.53 2/1
+PID    %CPU SYSBSD    TIME     #TH
+84491  73.5 26589334+ 00:04.68 2/1
+PID    %CPU SYSBSD    TIME     #TH
+84491  99.7 38759575+ 00:06.81 2/1

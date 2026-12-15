@@ -1,0 +1,40 @@
+# mela echo --ask; mela load --phones 1000 --hold 12; mela call --times 100; ps -M -p PID; top -l 3 -s 2 -pid PID -stats pid,cpu,sysbsd,time,threads
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# 5 runs; each with a fresh server; the report line, top and the desk while all 1000 lines were held
+run 1: 1000 phones up in 0.314 s; threads 2; resident 2160 KiB; a second: 4163 turns, 4167182 calls, 4167182 not now; CPU 100.4%; the desk: median 0.210 ms, lowest 0.088 ms, highest 0.412 ms; top: SYSBSD 23388367+, TIME 00:05.71, then CPU 100.2%, SYSBSD 32162104+, TIME 00:07.84
+run 2: 1000 phones up in 0.300 s; threads 2; resident 2160 KiB; a second: 4115 turns, 4119102 calls, 4119102 not now; CPU 100.5%; the desk: median 0.206 ms, lowest 0.084 ms, highest 0.405 ms; top: SYSBSD 23634543+, TIME 00:05.73, then CPU 100.3%, SYSBSD 32463223+, TIME 00:07.86
+run 3: 1000 phones up in 0.310 s; threads 2; resident 2192 KiB; a second: 4200 turns, 4203883 calls, 4203883 not now; CPU 100.5%; the desk: median 0.215 ms, lowest 0.085 ms, highest 0.372 ms; top: SYSBSD 23701731+, TIME 00:05.73, then CPU 100.2%, SYSBSD 32544127+, TIME 00:07.86
+run 4: 1000 phones up in 0.311 s; threads 2; resident 2176 KiB; a second: 4164 turns, 4167836 calls, 4167836 not now; CPU 100.4%; the desk: median 0.240 ms, lowest 0.086 ms, highest 0.530 ms; top: SYSBSD 23638031+, TIME 00:05.72, then CPU 100.3%, SYSBSD 32460701+, TIME 00:07.86
+run 5: 1000 phones up in 0.311 s; threads 2; resident 2176 KiB; a second: 4150 turns, 4153676 calls, 4153676 not now; CPU 100.4%; the desk: median 0.231 ms, lowest 0.087 ms, highest 0.404 ms; top: SYSBSD 23587112+, TIME 00:05.71, then CPU 100.3%, SYSBSD 32216203+, TIME 00:07.85
+## the last run: Chetan's tool
+Chetan's count: 1000 phones connected, 1000 replied, 0 refused, in 0.311 s
+Gudiya's announcement: 88 bytes out and the same 88 back, on 1000 of 1000 phones
+Chetan's count: holding 1000 lines for 12 s
+## the last run: the desk
+phone 127.0.0.1:57312: connected to 127.0.0.1:2300 at 0.3 ms
+phone 127.0.0.1:57312: sent 88 bytes at 0.4 ms
+phone 127.0.0.1:57312: the same 88 bytes came back at 0.7 ms
+phone 127.0.0.1:57312: 100 more lines, each back in: median 0.231 ms, lowest 0.087 ms, highest 0.404 ms
+phone 127.0.0.1:57312: hung up at 1284.6 ms
+## the last run: top
+PID    %CPU SYSBSD   TIME     #TH
+86825  0.0  14654817 00:03.55 2/1
+PID    %CPU SYSBSD    TIME     #TH
+86825  74.2 23587112+ 00:05.71 2/1
+PID    %CPU  SYSBSD    TIME     #TH
+86825  100.3 32216203+ 00:07.85 2/1
+## the last run: the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, one thread asking every phone in turn, sleep 0 ms
+mela echo: 1.017 s: phones on the line: 1000, threads: 2; resident 2176 KiB; a second: 674646 turns, 4200115 calls, 4197134 "not now"; CPU 99.3% of one core
+mela echo: 2.035 s: phones on the line: 1000, threads: 2; resident 2176 KiB; a second: 4150 turns, 4153676 calls, 4153676 "not now"; CPU 100.4% of one core
+mela echo: 3.050 s: phones on the line: 1001, threads: 2; resident 2176 KiB; a second: 4061 turns, 4066699 calls, 4066635 "not now"; CPU 100.3% of one core
+mela echo: 4.066 s: phones on the line: 1000, threads: 2; resident 2208 KiB; a second: 4114 turns, 4121407 calls, 4121270 "not now"; CPU 100.3% of one core
+mela echo: 5.086 s: phones on the line: 1000, threads: 2; resident 2208 KiB; a second: 4125 turns, 4128780 calls, 4128780 "not now"; CPU 100.0% of one core
+mela echo: 6.100 s: phones on the line: 1000, threads: 2; resident 2208 KiB; a second: 4107 turns, 4111421 calls, 4111421 "not now"; CPU 100.6% of one core
+mela echo: 7.114 s: phones on the line: 1000, threads: 2; resident 2208 KiB; a second: 4031 turns, 4035093 calls, 4035093 "not now"; CPU 100.6% of one core
+mela echo: 8.130 s: phones on the line: 1000, threads: 2; resident 2224 KiB; a second: 4101 turns, 4105297 calls, 4105297 "not now"; CPU 99.5% of one core
+mela echo: 9.144 s: phones on the line: 1000, threads: 2; resident 2224 KiB; a second: 4093 turns, 4096757 calls, 4096757 "not now"; CPU 100.5% of one core
+mela echo: 10.162 s: phones on the line: 1000, threads: 2; resident 2240 KiB; a second: 4049 turns, 4053172 calls, 4053172 "not now"; CPU 100.1% of one core
+mela echo: 11.177 s: phones on the line: 1000, threads: 2; resident 2256 KiB; a second: 4199 turns, 4203077 calls, 4203077 "not now"; CPU 100.6% of one core
+mela echo: 12.192 s: phones on the line: 1000, threads: 2; resident 2256 KiB; a second: 4175 turns, 4178730 calls, 4178730 "not now"; CPU 100.5% of one core

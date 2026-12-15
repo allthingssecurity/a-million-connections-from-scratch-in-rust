@@ -1,0 +1,40 @@
+# mela echo --ask --show; mela call --hold 2 "ghat 3, is anyone there?"; mela call
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## terminal 1: the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, one thread asking every phone in turn, sleep 0 ms
+mela echo: 0.118 s: turns 1 to 264356: 264356 calls, every one "not now"
+mela echo: 0.118 s: turn 264357: accept -> phone 1, 127.0.0.1:52217 (19.8 µs)
+mela echo: 0.118 s: turn 264357: accept -> not now: Resource temporarily unavailable (os error 35) (0.5 µs)
+mela echo: 0.118 s: turn 264357: read phone 1 -> not now: Resource temporarily unavailable (os error 35) (2.1 µs)
+mela echo: 0.118 s: turn 264358: accept -> not now: Resource temporarily unavailable (os error 35) (0.8 µs)
+mela echo: 0.118 s: turn 264358: read phone 1 -> 25 bytes (38.6 µs)
+mela echo: 0.118 s: turn 264358: write phone 1 -> 25 bytes (20.4 µs)
+mela echo: 0.433 s: turns 264359 to 589948: 651180 calls, every one "not now"
+mela echo: 0.433 s: turn 589949: accept -> phone 2, 127.0.0.1:52218 (16.5 µs)
+mela echo: 0.433 s: turn 589949: accept -> not now: Resource temporarily unavailable (os error 35) (0.6 µs)
+mela echo: 0.433 s: turn 589949: read phone 1 -> not now: Resource temporarily unavailable (os error 35) (0.5 µs)
+mela echo: 0.433 s: turn 589949: read phone 2 -> not now: Resource temporarily unavailable (os error 35) (0.8 µs)
+mela echo: 0.433 s: turns 589950 to 589952: 9 calls, every one "not now"
+mela echo: 0.433 s: turn 589953: accept -> not now: Resource temporarily unavailable (os error 35) (0.5 µs)
+mela echo: 0.433 s: turn 589953: read phone 1 -> not now: Resource temporarily unavailable (os error 35) (0.5 µs)
+mela echo: 0.433 s: turn 589953: read phone 2 -> 88 bytes (40.6 µs)
+mela echo: 0.433 s: turn 589953: write phone 2 -> 88 bytes (15.8 µs)
+mela echo: 0.433 s: turns 589954 to 589982: 87 calls, every one "not now"
+mela echo: 0.433 s: turn 589983: accept -> not now: Resource temporarily unavailable (os error 35) (0.3 µs)
+mela echo: 0.433 s: turn 589983: read phone 1 -> not now: Resource temporarily unavailable (os error 35) (0.4 µs)
+mela echo: 0.433 s: turn 589983: read phone 2 -> 0: hung up (10.4 µs)
+mela echo: 2.124 s: turns 589984 to 2319416: 3458866 calls, every one "not now"
+mela echo: 2.124 s: turn 2319417: accept -> not now: Resource temporarily unavailable (os error 35) (0.4 µs)
+mela echo: 2.124 s: turn 2319417: read phone 1 -> 0: hung up (30.3 µs)
+## terminal 2: ghat 3
+phone 127.0.0.1:52217: connected to 127.0.0.1:2300 at 0.4 ms
+phone 127.0.0.1:52217: sent 25 bytes at 0.5 ms
+phone 127.0.0.1:52217: the same 25 bytes came back at 0.6 ms
+phone 127.0.0.1:52217: holding the line for 2 s
+phone 127.0.0.1:52217: hung up at 2005.7 ms
+## terminal 3: the desk
+phone 127.0.0.1:52218: connected to 127.0.0.1:2300 at 0.4 ms
+phone 127.0.0.1:52218: sent 88 bytes at 0.5 ms
+phone 127.0.0.1:52218: the same 88 bytes came back at 0.6 ms
+phone 127.0.0.1:52218: hung up at 0.6 ms

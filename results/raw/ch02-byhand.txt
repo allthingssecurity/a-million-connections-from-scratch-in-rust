@@ -1,0 +1,65 @@
+# python3 code/ch02-dont-wait/byhand.py --answers (Python 3.15.2)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+§2.3 a small stretch first: turns 3 to 5 are 3: 5 − 3 + 1 = 3 turns
+§2.3 ch02-slow.txt: the last quiet stretch, turns 589,984 to 2,319,416: 2,319,416 − 589,984 + 1 = 1,729,433 turns
+§2.3 each quiet turn asks accept and phone 1: 1,729,433 × 2 = 3,458,866 calls (the log says 3,458,866)
+§2.3 from the desk's hang-up at 0.433 s to the next line at 2.124 s: 1.691 s
+§2.3 the desk's line came back 0.6 − 0.5 = 0.1 ms after it was sent, while ghat 3 held the line
+§2.4 ch02-many-1000.txt, all 1,000 up in: runs 0.300, 0.310, 0.311, 0.311, 0.314 s; median 0.311, lowest 0.300, highest 0.314
+§2.4 ch02-many-10000.txt, all 10,000 up in: runs 29.276, 30.894, 33.273, 33.688, 35.283 s; median 33.273, lowest 29.276, highest 35.283
+§2.4 ch02-many-10000.txt, memory with 10,000 phones: runs 2,464, 2,480, 2,480, 2,480, 2,496 KiB; median 2,480, lowest 2,464, highest 2,496
+§2.4 ch02-many-1000.txt, memory with 1,000 phones: median 2,176 KiB
+§2.4 ch02-idle.txt starts at 2,128 KiB: the phones brought 2,480 − 2,128 = 352 KiB; 352 × 1,024 = 360,448 bytes; 360,448 / 10,000 = 36.0 bytes a phone
+§2.4 the list's room, doubling from 4: 4, 8, 16, 32, 64, 128, 256, 512, 1,024, 2,048, 4,096, 8,192, 16,384: the first past 10,000 is 16,384
+§2.4 the list of phones: 16 × 16,384 = 262,144 bytes; 262,144 / 1,024 = 256 KiB
+§2.4 (box) a Phone: 4 + 8 = 12 bytes, and 4 empty: 4 + 8 + 4 = 16 bytes
+§2.4 a thread per phone, 18.48 KiB (ch01-threads-10000.txt): 18.48 × 1,024 = 18,924 bytes, against 36 here
+§2.4 a thread per phone held 186,864 KiB at 10,000 (ch01-threads-10000.txt): 186,864 / 2,480 = 75 times as much
+§2.4 time to bring 10,000 up: 33.273 / 0.311 = 107 times 1,000's, for 10 times the phones
+§2.4 (box) one call at 10,000 phones: 1 s / 2,967,567 = 0.337 µs
+§2.4 (box) 1 to 4 in pairs: (1 + 4) + (2 + 3) = 2 × 5 = 10 (and 1 + 2 + 3 + 4 = 10)
+§2.4 (box) 1 to 10,000 in pairs: 5,000 pairs of 10,001: 10,000 × 10,001 / 2 = 50,005,000
+§2.4 (box) 1.5 × 0.337 µs × 50,005,000 = 25.3 million µs = 25.3 s (measured 33.273 s)
+§2.5 ch02-idle.txt, nobody calling, 7 report lines: median 5,687,579 calls a second, every one "not now"; CPU 100.2%
+§2.5 tiny numbers: 4 calls a second, 1 / 4 = 0.25 s each
+§2.5 one call: 1 s / 5,687,579 = 1,000,000 µs / 5,687,579 = 0.176 µs
+§2.5 top, samples 2 and 3: 38,759,575 − 26,589,334 = 12,170,241 system calls; 6.81 − 4.68 = 2.13 s of CPU time
+§2.5 top: 12,170,241 / 2.13 = 5,713,728 system calls a second of CPU; mela counted 5,687,579: 5,713,728 − 5,687,579 = 26,149 apart, 0.46 in every 100
+§2.5 a day: 24 × 60 × 60 = 86,400 seconds
+§2.5 ch02-many-1000.txt, 1,000 phones held: median 4,167,182 calls and 4,163 turns a second, CPU 100.4%
+§2.5 calls a turn at 1,000 phones: 4,167,182 / 4,163 = 1,001
+§2.5 each of the 1,000 phones was asked 4,163 times a second; one turn took 1,000 ms / 4,163 = 0.240 ms = 240 µs
+§2.5 one call at 1,000 phones: 1 s / 4,167,182 = 0.240 µs
+§2.5 top at 1,000 phones, median of the runs: 4,122,743 system calls a second of CPU
+§2.5 in a day at 1,000 phones: 4,167,182 × 86,400 = 360,044,524,800 "not now"
+§2.5 ch02-many-10000.txt, 10,000 phones held: median 2,967,567 calls and 297 turns a second, CPU 100.1%
+§2.5 calls a turn at 10,000 phones: 2,967,567 / 297 = 9,992
+§2.5 each of the 10,000 phones was asked 297 times a second; one turn took 1,000 ms / 297 = 3.367 ms = 3,367 µs
+§2.5 one call at 10,000 phones: 1 s / 2,967,567 = 0.337 µs
+§2.5 top at 10,000 phones, median of the runs: 2,972,143 system calls a second of CPU
+§2.5 in a day at 10,000 phones: 2,967,567 × 86,400 = 256,397,788,800 "not now"
+§2.5 the ferry every 10 minutes: waits 0 to 10, on average 10 / 2 = 5 minutes
+§2.5 the desk's line, median of the runs' medians: 0.215 ms at 1,000 phones, 1.804 ms at 10,000; half a turn at 10,000 is 3.367 / 2 = 1.684 ms
+§2.6 ch02-sleep.txt, 1,000 phones held, medians of 5 runs:
+§2.6 sleep 0 ms: CPU 100.3%, 4,075,563 calls a second, 4,071 turns a second; the desk's line: median 0.251 ms, highest 0.680 ms; Chetan's 1,000 up in 0.314 s
+§2.6 sleep 1 ms: CPU 17.8%, 659,941 calls a second, 659 turns a second; the desk's line: median 0.804 ms, highest 1.832 ms; Chetan's 1,000 up in 1.535 s
+§2.6 sleep 10 ms: CPU 3.0%, 78,931 calls a second, 79 turns a second; the desk's line: median 6.041 ms, highest 12.936 ms; Chetan's 1,000 up in 12.719 s
+§2.6 sleep 0 ms: a turn is 1,001 calls at 1,000 phones: 4,075,563 / 1,001 = 4,071 turns a second (measured 4,071)
+§2.6 sleep 1 ms: a turn is 1,001 calls at 1,000 phones: 659,941 / 1,001 = 659 turns a second (measured 659)
+§2.6 sleep 10 ms: a turn is 1,001 calls at 1,000 phones: 78,931 / 1,001 = 79 turns a second (measured 79)
+§2.6 one turn at 1,000 phones with no sleep: 1,000 ms / 4,071 = 0.246 ms
+§2.6 tiny numbers: busy 1 minute in every 4: 1 / 4 = 0.25, and 0.25 × 100 = 25%
+§2.6 sleep 1 ms: a turn and a sleep take 1,000 ms / 659 = 1.52 ms; a line that arrives at a random moment waits about half: 1.52 / 2 = 0.76 ms (measured median 0.804 ms), at most about 1.52 ms (measured highest 1.832 ms)
+§2.6 sleep 1 ms: busy 0.246 ms of every 1.52 ms: 0.246 / 1.52 = 0.162, and 0.162 × 100 = 16.2% of one core (measured 17.8%)
+§2.6 sleep 1 ms: Chetan's phones each wait about one turn and sleep: 1,000 × 1.52 ms = 1,520 ms = 1.52 s (measured 1.535 s)
+§2.6 sleep 10 ms: a turn and a sleep take 1,000 ms / 79 = 12.66 ms; a line that arrives at a random moment waits about half: 12.66 / 2 = 6.33 ms (measured median 6.041 ms), at most about 12.66 ms (measured highest 12.936 ms)
+§2.6 sleep 10 ms: busy 0.246 ms of every 12.66 ms: 0.246 / 12.66 = 0.019, and 0.019 × 100 = 1.9% of one core (measured 3.0%)
+§2.6 sleep 10 ms: Chetan's phones each wait about one turn and sleep: 1,000 × 12.66 ms = 12,660 ms = 12.66 s (measured 12.719 s)
+§2.7 one call at 10,000 phones: 0.337 µs; a turn over a million: 1,000,000 × 0.337 µs = 337,000 µs; 337,000 / 1,000,000 = 0.337 s
+§2.7 turns a second: 1 / 0.337 = 3.0; a line waits half a turn on average, 0.337 / 2 = 0.169 s, and up to 0.337 s
+§2.7 tiny numbers: 3 minutes of work as 3 in every 100: a cycle of 3 × 100 / 3 = 100 minutes
+§2.7 to bring the core down to 3%, a turn of 0.337 s needs a cycle of 0.337 × 100 / 3 = 11.2 s: a line would wait 11.2 / 2 = 5.6 s on average
+-- answers --
+§2.8 1. 2,967,567 calls a second × 3,600 seconds in an hour = 10,683,241,200 calls, about 10.7 billion; all of them said "not now", because every phone was silent
+§2.8 2. sleep 100 ms: a cycle of 100 + 0.25 = 100.25 ms; a line waits about 50.1 ms; busy 0.25 / 100.25 = 0.25% of a core; Chetan's 1,000 phones about 1,000 × 100.25 ms = 100 s
+§2.8 3. 100,000 phones × 0.337 µs = 33,700 µs = 33.7 ms a turn; 1,000 / 33.7 = 30 turns a second

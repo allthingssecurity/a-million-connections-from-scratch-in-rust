@@ -135,6 +135,33 @@ pub fn call(
     Ok(phone)
 }
 
+/// The desk again: `times` more lines on the same phone, each after a
+/// pause of 0 to 20 ms (the same pseudo-random pauses on every run), and
+/// how long each one took to come back.
+pub fn call_again(
+    phone: &mut TcpStream,
+    line: &[u8],
+    times: usize,
+) -> io::Result<Vec<Duration>> {
+    let mut seed: u64 = 0x2300_2300_2300_2300;
+    let mut took = Vec::with_capacity(times);
+    let mut back = vec![0u8; line.len()];
+    for _ in 0..times {
+        seed ^= seed << 13; // xorshift: a fixed sequence of pauses
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        thread::sleep(Duration::from_micros(seed % 20_000));
+        let t = Instant::now();
+        phone.write_all(line)?;
+        phone.read_exact(&mut back)?;
+        took.push(t.elapsed());
+        if back != line {
+            return Err(io::Error::other("the reply differs from the line"));
+        }
+    }
+    Ok(took)
+}
+
 /// What Chetan counts after a run.
 #[derive(Debug, Default, PartialEq)]
 pub struct Count {

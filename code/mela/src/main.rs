@@ -1,20 +1,24 @@
-//! The `mela` command. Chapter 1 gives it three subcommands:
+//! The `mela` command. Chapter 1 gives it three subcommands, and chapter 2
+//! adds `echo --ask` (one thread asking every phone in turn, with Karan's
+//! `--sleep` and the slow-motion `--show`) and `call --times`:
 //!
-//!   mela echo [--port 2300] [--threads]       the echo server
-//!   mela call [--port 2300] [--hold SECONDS] [TEXT]   one phone
+//!   mela echo [--port 2300] [--threads | --ask [--sleep MS] [--show]]
+//!   mela call [--port 2300] [--hold SECONDS] [--times N] [TEXT]
 //!   mela load [--port 2300] [--phones N] [--hold SECONDS]   Chetan's tool
 //!
 //! Every server listens on 127.0.0.1 only, so nothing outside this
 //! machine can reach it.
 
 use mela::echo;
+use mela::nonblocking::{self, Options};
 use std::net::{SocketAddr, TcpListener};
 use std::process::ExitCode;
 use std::thread;
 use std::time::{Duration, Instant};
 
-const USAGE: &str = "usage: mela echo [--port P] [--threads]
-       mela call [--port P] [--hold SECONDS] [TEXT]
+const USAGE: &str =
+    "usage: mela echo [--port P] [--threads | --ask [--sleep MS] [--show]]
+       mela call [--port P] [--hold SECONDS] [--times N] [TEXT]
        mela load [--port P] [--phones N] [--hold SECONDS]
        mela --version";
 
@@ -33,6 +37,10 @@ fn main() -> ExitCode {
 struct Opts {
     port: u16,
     threads: bool,
+    ask: bool,
+    sleep_ms: u64,
+    show: bool,
+    times: usize,
     hold: u64,
     phones: usize,
     text: Option<String>,
@@ -42,6 +50,10 @@ fn parse(args: &[String]) -> Result<Opts, String> {
     let mut o = Opts {
         port: 2300,
         threads: false,
+        ask: false,
+        sleep_ms: 0,
+        show: false,
+        times: 0,
         hold: 0,
         phones: 1000,
         text: None,
@@ -55,7 +67,11 @@ fn parse(args: &[String]) -> Result<Opts, String> {
             "--port" => o.port = num(&value("--port")?)?,
             "--hold" => o.hold = num(&value("--hold")?)?,
             "--phones" => o.phones = num(&value("--phones")?)?,
+            "--sleep" => o.sleep_ms = num(&value("--sleep")?)?,
+            "--times" => o.times = num(&value("--times")?)?,
             "--threads" => o.threads = true,
+            "--ask" => o.ask = true,
+            "--show" => o.show = true,
             s if s.starts_with("--") => return Err(format!("unknown {s}")),
             s => o.text = Some(s.to_string()),
         }
@@ -76,7 +92,7 @@ fn run(args: &[String]) -> Result<(), String> {
     let o = parse(rest)?;
     let at = SocketAddr::from(([127, 0, 0, 1], o.port));
     match cmd.as_str() {
-        "echo" => serve(at, o.threads),
+        "echo" => serve(at, &o),
         "call" => call(at, &o),
         "load" => load(at, &o),
         _ => Err(USAGE.into()),
@@ -84,16 +100,33 @@ fn run(args: &[String]) -> Result<(), String> {
 }
 
 /// `mela echo`: about the smallest server there is.
-fn serve(at: SocketAddr, threads: bool) -> Result<(), String> {
+fn serve(at: SocketAddr, o: &Opts) -> Result<(), String> {
+    if o.threads && o.ask {
+        return Err("--threads or --ask, not both".into());
+    }
+    if (o.sleep_ms > 0 || o.show) && !o.ask {
+        return Err("--sleep and --show go with --ask".into());
+    }
     let listener = TcpListener::bind(at).map_err(|e| format!("{at}: {e}"))?;
-    let how = if threads {
-        "a thread per phone"
+    let how = if o.threads {
+        "a thread per phone".to_string()
+    } else if o.ask {
+        format!(
+            "one thread asking every phone in turn, sleep {} ms",
+            o.sleep_ms
+        )
     } else {
-        "one phone at a time"
+        "one phone at a time".to_string()
     };
     echo::say(&format!("listening on {at}, {how}"));
-    let done = if threads {
+    let done = if o.threads {
         echo::serve_thread_per_phone(listener)
+    } else if o.ask {
+        let opts = Options {
+            sleep: Duration::from_millis(o.sleep_ms),
+            show: o.show,
+        };
+        nonblocking::serve_by_asking(listener, opts)
     } else {
         echo::serve_one_at_a_time(listener)
     };
@@ -108,9 +141,23 @@ fn call(at: SocketAddr, o: &Opts) -> Result<(), String> {
     };
     let start = Instant::now();
     let patience = Duration::from_secs(600);
-    let phone = echo::call(at, text.as_bytes(), patience)
+    let mut phone = echo::call(at, text.as_bytes(), patience)
         .map_err(|e| format!("{at}: {e}"))?;
     let me = phone.local_addr().map_err(|e| e.to_string())?;
+    if o.times > 0 {
+        let mut took = echo::call_again(&mut phone, text.as_bytes(), o.times)
+            .map_err(|e| format!("{at}: {e}"))?;
+        took.sort();
+        let ms = |d: std::time::Duration| d.as_secs_f64() * 1000.0;
+        println!(
+            "phone {me}: {} more lines, each back in: median {:.3} ms, \
+             lowest {:.3} ms, highest {:.3} ms",
+            o.times,
+            (ms(took[(took.len() - 1) / 2]) + ms(took[took.len() / 2])) / 2.0,
+            ms(took[0]),
+            ms(took[took.len() - 1])
+        );
+    }
     if o.hold > 0 {
         println!("phone {me}: holding the line for {} s", o.hold);
         thread::sleep(Duration::from_secs(o.hold));
