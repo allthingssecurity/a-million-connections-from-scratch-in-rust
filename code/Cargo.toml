@@ -1,0 +1,21 @@
+# mela: a fair, a crowd of a million in one place. One crate the book
+# builds, with no dependency outside this workspace except `libc` (the
+# chapters add it when they first call the kernel directly):
+#   mela   the library the book builds, chapter by chapter: the event loop
+#          on kqueue (macOS) and epoll (Linux), buffers, timers, the thread
+#          pool, the executor, and the servers on top of them. Each
+#          chapter's own programs live in code/chNN-slug/.
+# mio and Tokio appear only as referees, in their own folders, never as
+# dependencies of mela (WRITERS.md, The referees).
+# Builds go to the book's one shared folder, ../target (.cargo/config.toml).
+[workspace]
+resolver = "3"
+members = ["mela"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+
+[profile.release]
+debug = "line-tables-only"

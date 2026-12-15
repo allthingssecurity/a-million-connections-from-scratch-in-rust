@@ -1,0 +1,144 @@
+#!/bin/sh
+# Runs INSIDE the lab VM mela-lab (linux-box.sh create|setup, or setup.sh vm
+# on the Mac). It installs what a reader on Ubuntu 26.04 installs, and
+# nothing else. Safe to repeat. Parts:
+#
+#   base      build tools, curl, git, python3 (with venv), strace, perf
+#             (linux-tools for the running kernel), bpftrace, iproute2 (ss)
+#             and the referees' clients: redis-tools (redis-cli) and
+#             postgresql-client (psql)
+#   rust      Rust through rustup at $RUST, with rustfmt and clippy
+#   limits    the settings a million connections need, from the lab probe
+#             (research/lab-probe.md §2.2), kept across reboots:
+#               net.ipv4.ip_local_port_range = 1024 65535 (Ubuntu: 32768 60999)
+#               net.core.somaxconn = 65535                (Ubuntu: 4096)
+#               net.ipv4.tcp_max_syn_backlog = 65535      (Ubuntu: 1024)
+#               net.core.netdev_max_backlog = 65535       (Ubuntu: 1000)
+#             in /etc/sysctl.d/90-mela-lab.conf; and an open-file limit of
+#             $BOX_NOFILE for every login (/etc/security/limits.d/
+#             90-mela-lab.conf; Ubuntu's hard limit is 524,288). A run that
+#             needs more than its shell gave it raises its own with
+#               sudo prlimit --nofile=$BOX_NOFILE:$BOX_NOFILE --pid $$
+#             fs.nr_open and fs.file-max are left alone: Ubuntu's are far
+#             above 2,000,000 already (2147483584 and 2^63 - 1).
+#   defaults  undo `limits`: Ubuntu's own values again, for a chapter that
+#             meets each limit in turn (chapter 16). A new login then has
+#             Ubuntu's 1024 / 524288 open files again.
+#   versions  print the versions and limits the chapters' "Tested on"
+#             lists quote
+#
+#   sh inside-lab-vm-setup.sh [--dry-run] [base] [rust] [limits] [defaults] [versions]
+#   (no part: base rust limits versions)
+#
+# Every `sudo` here is inside the VM, never on the Mac. Values come from the
+# environment (linux-box.sh passes RUST, BOX_NOFILE, BOX_PORT_RANGE and
+# BOX_SOMAXCONN from env.sh).
+set -e
+RUST=${RUST:-1.100.1}
+BOX_NOFILE=${BOX_NOFILE:-2100000}
+BOX_PORT_RANGE=${BOX_PORT_RANGE:-1024 65535}
+BOX_SOMAXCONN=${BOX_SOMAXCONN:-65535}
+DRY=
+[ "${1:-}" = "--dry-run" ] && { DRY=1; shift; }
+run() { if [ -n "$DRY" ]; then echo "would run: $*"; else "$@"; fi; }
+say() { echo "lab-vm: $*"; }
+
+part_base() {
+  run sudo apt-get update -q
+  run sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends \
+    ca-certificates curl build-essential pkg-config git python3 python3-venv \
+    strace iproute2 procps bpftrace redis-tools postgresql-client
+  # perf comes in linux-tools for the running kernel; the generic package
+  # pulls the right one when the exact name is not there.
+  run sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends \
+    linux-tools-common "linux-tools-$(uname -r)" ||
+    run sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends \
+      linux-tools-common linux-tools-generic
+}
+
+part_rust() {
+  if [ ! -x "$HOME/.cargo/bin/rustup" ]; then
+    if [ -n "$DRY" ]; then
+      echo "would run: curl https://sh.rustup.rs | sh -s -- -y -q --profile minimal --default-toolchain $RUST"
+    else
+      curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs |
+        sh -s -- -y -q --profile minimal --default-toolchain "$RUST"
+    fi
+  fi
+  [ -n "$DRY" ] || . "$HOME/.cargo/env"
+  run rustup toolchain install "$RUST" --profile minimal -c rustfmt -c clippy
+}
+
+SYSCTL_FILE=/etc/sysctl.d/90-mela-lab.conf
+LIMITS_FILE=/etc/security/limits.d/90-mela-lab.conf
+part_limits() {
+  sysctl_conf="# The lab VM's limits for a million connections (code/lab/inside-lab-vm-setup.sh
+# writes this file; research/lab-probe.md section 2.2). Remove it, or run the
+# script's 'defaults' part, to get Ubuntu's own values back.
+net.ipv4.ip_local_port_range = $BOX_PORT_RANGE
+net.core.somaxconn = $BOX_SOMAXCONN
+net.ipv4.tcp_max_syn_backlog = $BOX_SOMAXCONN
+net.core.netdev_max_backlog = $BOX_SOMAXCONN"
+  limits_conf="# The lab VM's open-file limit (code/lab/inside-lab-vm-setup.sh writes this file).
+# One machine that holds both ends of a million connections needs 2,000,000.
+* soft nofile $BOX_NOFILE
+* hard nofile $BOX_NOFILE"
+  if [ -n "$DRY" ]; then
+    echo "would write $SYSCTL_FILE:"; echo "$sysctl_conf"
+    echo "would write $LIMITS_FILE:"; echo "$limits_conf"
+    echo "would run: sudo sysctl -p $SYSCTL_FILE"
+    return
+  fi
+  nr_open=$(cat /proc/sys/fs/nr_open)
+  [ "$nr_open" -ge "$BOX_NOFILE" ] || {
+    say "fs.nr_open is $nr_open, below $BOX_NOFILE: raising it"
+    sysctl_conf="$sysctl_conf
+fs.nr_open = $BOX_NOFILE"
+  }
+  printf '%s\n' "$sysctl_conf" | sudo tee "$SYSCTL_FILE" >/dev/null
+  printf '%s\n' "$limits_conf" | sudo tee "$LIMITS_FILE" >/dev/null
+  sudo sysctl -q -p "$SYSCTL_FILE"
+  # This shell keeps the limit it started with; show that prlimit can
+  # raise it, as every million-connection run does.
+  sudo prlimit --nofile="$BOX_NOFILE:$BOX_NOFILE" --pid $$
+  say "limits: ports $(sysctl -n net.ipv4.ip_local_port_range | tr '\t' ' '), somaxconn $(sysctl -n net.core.somaxconn), open files $(ulimit -n) in this shell (new logins: $BOX_NOFILE)"
+}
+
+part_defaults() {
+  if [ -n "$DRY" ]; then
+    echo "would run: sudo rm -f $SYSCTL_FILE $LIMITS_FILE, and set Ubuntu 26.04's values again"
+    return
+  fi
+  sudo rm -f "$SYSCTL_FILE" "$LIMITS_FILE"
+  # Ubuntu 26.04's values, as the lab probe read them (lab-probe §2.2).
+  sudo sysctl -q -w net.ipv4.ip_local_port_range="32768 60999" net.core.somaxconn=4096 \
+    net.ipv4.tcp_max_syn_backlog=1024 net.core.netdev_max_backlog=1000
+  say "defaults: ports $(sysctl -n net.ipv4.ip_local_port_range | tr '\t' ' '), somaxconn $(sysctl -n net.core.somaxconn); new logins get Ubuntu's open-file limits"
+}
+
+part_versions() {
+  [ -n "$DRY" ] && return
+  [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+  say "$(. /etc/os-release && echo "$PRETTY_NAME"), kernel $(uname -r), $(uname -m), $(nproc) CPUs, $(awk '/MemTotal/ { printf "%.1f GiB", $2 / 1048576 }' /proc/meminfo)"
+  say "$(rustc --version 2>/dev/null || echo 'no rustc')"
+  say "$(python3 --version)"
+  say "$(strace -V 2>/dev/null | head -n 1 || echo 'no strace')"
+  say "$(perf --version 2>/dev/null || echo 'no perf')"
+  say "$(bpftrace --version 2>/dev/null || echo 'no bpftrace')"
+  say "$(redis-cli --version 2>/dev/null || echo 'no redis-cli')"
+  say "$(psql --version 2>/dev/null || echo 'no psql')"
+  say "open files: ulimit -n $(ulimit -n), -Hn $(ulimit -Hn); fs.nr_open $(cat /proc/sys/fs/nr_open)"
+  say "ports $(sysctl -n net.ipv4.ip_local_port_range | tr '\t' ' '), somaxconn $(sysctl -n net.core.somaxconn), tcp_max_syn_backlog $(sysctl -n net.ipv4.tcp_max_syn_backlog)"
+}
+
+PARTS=${*:-base rust limits versions}
+for part in $PARTS; do
+  case $part in
+    base) part_base ;;
+    rust) part_rust ;;
+    limits) part_limits ;;
+    defaults) part_defaults ;;
+    versions) part_versions ;;
+    *) echo "inside-lab-vm-setup: unknown part '$part' (base rust limits defaults versions)" >&2; exit 1 ;;
+  esac
+done

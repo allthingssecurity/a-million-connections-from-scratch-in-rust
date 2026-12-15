@@ -1,0 +1,6 @@
+# One shared build folder for the whole book: scale-book/target (the Mac's
+# disk is small, so every chapter and every tool builds into the same
+# place). A writer's git worktree sets CARGO_TARGET_DIR to the main
+# checkout's target/ instead (WRITERS.md, The lab).
+[build]
+target-dir = "../target"

@@ -1,0 +1,28 @@
+# mela echo --threads; mela load --phones 10000 --hold 4; ps -o rss= -o vsz= -p PID; ps -M -p PID; vmmap -summary PID
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# 5 runs; each with a fresh server; memory read while all 10000 lines were held
+run 1: 10000 phones in 3.490 s; before: rss 2096 KiB, vsz 488784416 KiB; held: rss 186864 KiB, vsz 511202192 KiB, threads 10002; starting threads took 77.66 ms
+run 2: 10000 phones in 3.113 s; before: rss 2096 KiB, vsz 488784672 KiB; held: rss 186880 KiB, vsz 511202448 KiB, threads 10002; starting threads took 79.73 ms
+run 3: 10000 phones in 3.076 s; before: rss 2096 KiB, vsz 488784368 KiB; held: rss 186832 KiB, vsz 511202144 KiB, threads 10002; starting threads took 72.70 ms
+run 4: 10000 phones in 3.603 s; before: rss 2096 KiB, vsz 488784800 KiB; held: rss 186896 KiB, vsz 511202576 KiB, threads 10002; starting threads took 80.41 ms
+run 5: 10000 phones in 3.622 s; before: rss 2096 KiB, vsz 488783968 KiB; held: rss 186864 KiB, vsz 511201744 KiB, threads 10002; starting threads took 75.81 ms
+## the last run: Chetan's tool
+Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 3.622 s
+Gudiya's announcement: 88 bytes out and the same 88 back, on 10000 of 10000 phones
+Chetan's count: holding 10000 lines for 4 s
+## the last run: the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, a thread per phone
+mela echo: 0.004 s: phones on the line: 0, threads: 2; resident 2096 KiB, virtual 488783968 KiB; starting the threads took 0.00 ms
+mela echo: 2.029 s: phones on the line: 4131, threads: 4133; resident 79152 KiB, virtual 498112016 KiB; starting the threads took 31.48 ms
+mela echo: 3.056 s: phones on the line: 7054, threads: 7056; resident 132608 KiB, virtual 504606448 KiB; starting the threads took 51.84 ms
+mela echo: 4.083 s: phones on the line: 8888, threads: 8890; resident 166512 KiB, virtual 508731312 KiB; starting the threads took 65.07 ms
+mela echo: 5.111 s: phones on the line: 10000, threads: 10002; resident 186864 KiB, virtual 511201744 KiB; starting the threads took 75.81 ms
+mela echo: 9.664 s: phones on the line: 0, threads: 2; resident 27024 KiB, virtual 488801904 KiB; starting the threads took 75.81 ms
+## the last run: vmmap -summary, while the lines were held
+Physical footprint:         192.3M
+                                VIRTUAL RESIDENT    DIRTY  SWAPPED VOLATILE   NONVOL    EMPTY   REGION 
+REGION TYPE                        SIZE     SIZE     SIZE     SIZE     SIZE     SIZE     SIZE    COUNT (non-coalesced) 
+Stack                             19.8G   156.3M   156.3M       0K       0K       0K       0K    10002 
+Stack Guard                      212.3M       0K       0K       0K       0K       0K       0K    10002 
+                                 VIRTUAL   RESIDENT      DIRTY    SWAPPED ALLOCATION      BYTES DIRTY+SWAP          REGION

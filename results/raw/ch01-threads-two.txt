@@ -1,0 +1,19 @@
+# mela echo --threads; mela call --hold 3 "ghat 3, is anyone there?"; mela call
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## terminal 1: the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, a thread per phone
+mela echo: 0.005 s: phones on the line: 0, threads: 2; resident 2096 KiB, virtual 488784416 KiB; starting the threads took 0.00 ms
+mela echo: 1.011 s: phones on the line: 1, threads: 3; resident 2144 KiB, virtual 488786656 KiB; starting the threads took 0.03 ms
+mela echo: 4.030 s: phones on the line: 0, threads: 2; resident 2128 KiB, virtual 488784416 KiB; starting the threads took 0.03 ms
+## terminal 2: ghat 3
+phone 127.0.0.1:63392: connected to 127.0.0.1:2300 at 0.3 ms
+phone 127.0.0.1:63392: sent 25 bytes at 0.4 ms
+phone 127.0.0.1:63392: the same 25 bytes came back at 0.5 ms
+phone 127.0.0.1:63392: holding the line for 3 s
+phone 127.0.0.1:63392: hung up at 3005.6 ms
+## terminal 3: the desk
+phone 127.0.0.1:63393: connected to 127.0.0.1:2300 at 0.3 ms
+phone 127.0.0.1:63393: sent 88 bytes at 0.4 ms
+phone 127.0.0.1:63393: the same 88 bytes came back at 0.5 ms
+phone 127.0.0.1:63393: hung up at 0.5 ms

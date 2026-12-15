@@ -1,0 +1,98 @@
+# Before you start, followed in a fresh clone in a scratch folder inside the home folder (commands as in ch00-setup.md;
+# the clone came from a local copy of the repository, with a local tag ch01 on the scaffold commit). The PATH line is shortened.
+# macOS 27.2.1, Apple M4 Pro, zsh, 2026-12-14
+# Note: redis-cli printed "(git:11a8259a)", the book's own commit, which its build read from the checkout around it;
+# setup.sh now builds it with GIT_CEILING_DIRECTORIES, and it prints plain "redis-cli 8.12.2" (results/raw/ch00-clients.txt).
+Mon Dec 14 09:37:55 UTC 2026
+$ sw_vers -productVersion
+27.2.1
+$ uname -m
+arm64
+$ sysctl -n machdep.cpu.brand_string
+Apple M4 Pro
+$ xcode-select -p
+/Library/Developer/CommandLineTools
+$ git --version
+git version 2.54.0 (Apple Git-157)
+$ rustup --version
+$ head -1
+rustup 1.29.3 (edbc831ce 2026-11-02)
+$ du -sh /Library/Developer/CommandLineTools
+1.9G	/Library/Developer/CommandLineTools
+$ du -sh ~/.rustup/toolchains/1.100.1-aarch64-apple-darwin
+1.0G	~/.rustup/toolchains/1.100.1-aarch64-apple-darwin
+$ git clone -q ~/projects/scale-book scale-book
+$ cd scale-book
+$ git tag ch01 HEAD
+$ git checkout ch01
+Note: switching to 'ch01'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+HEAD is now at 11a8259 scaffold: build.py, build_epub.py and the figure kit in the mela-at-night palette
+$ cd code
+$ cargo build --release
+   Compiling mela v0.1.0 (~/scale-ch00-scratch/scale-book/code/mela)
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.58s
+cargo build --release  0.08s user 0.09s system 24% cpu 0.668 total
+$ cargo --version
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+$ cargo test -q -p mela
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+$ cd ..
+$ curl --version
+$ head -1
+curl 8.7.1 (x86_64-apple-darwin26.0) libcurl/8.7.1 (SecureTransport) LibreSSL/3.3.6 zlib/1.2.12 nghttp2/1.69.0
+$ sh code/lab/setup.sh clients
+setup: fetch   https://download.redis.io/releases/redis-8.12.2.tar.gz
+setup: ok      code/lab/cache/redis-8.12.2.tar.gz (sha256 checked)
+setup: build   redis-cli 8.12.2 (log: code/lab/cache/redis-build.log)
+setup: ok      redis-cli 8.12.2 (git:11a8259a) in code/lab/clients/bin
+setup: fetch   https://ftp.postgresql.org/pub/source/v19.0/postgresql-19.0.tar.bz2
+setup: ok      code/lab/cache/postgresql-19.0.tar.bz2 (sha256 checked)
+setup: build   psql 19.0 (log: code/lab/cache/psql-build.log)
+setup: ok      psql (PostgreSQL) 19.0 in code/lab/clients/pg/bin
+setup: done: clients
+sh code/lab/setup.sh clients  36.87s user 22.67s system 101% cpu 58.495 total
+$ export PATH="$PWD/code/lab/clients/bin:$PWD/code/lab/clients/pg/bin:$PATH"
+$ redis-cli --version
+redis-cli 8.12.2 (git:11a8259a)
+$ psql --version
+psql (PostgreSQL) 19.0
+$ command -v redis-cli psql
+~/scale-ch00-scratch/scale-book/code/lab/clients/bin/redis-cli
+~/scale-ch00-scratch/scale-book/code/lab/clients/pg/bin/psql
+$ sh code/lab/setup.sh mac
+setup: ok      git version 2.54.0 (Apple Git-157)
+setup: ok      python3 3.15
+setup: ok      rustup (rustup 1.29.3 (edbc831ce 2026-11-02)); code/ pins Rust 1.100.1
+setup: ok      curl 8.7.1
+setup: ok      redis-cli 8.12.2 (git:11a8259a) (code/lab/clients/bin/redis-cli)
+setup: ok      psql (PostgreSQL) 19.0 (code/lab/clients/pg/bin/psql)
+setup: ok      limactl 2.2.0 (the lab VM, from chapter 4)
+setup: open files: ulimit -n is 1048576 in this shell, kern.maxfilesperproc 184320
+setup: done: mac
+$ du -sh code/lab/clients
+1.7M	code/lab/clients

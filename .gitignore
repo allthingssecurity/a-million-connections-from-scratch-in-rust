@@ -1,0 +1,10 @@
+target/
+.venv/
+# the lab's generated state and downloads (code/lab/setup.sh)
+code/lab/out/
+code/lab/cache/
+code/lab/clients/
+# build output
+__pycache__/
+*.pyc
+.DS_Store

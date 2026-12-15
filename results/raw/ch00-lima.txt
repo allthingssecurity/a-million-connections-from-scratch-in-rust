@@ -1,0 +1,6 @@
+# curl -fLO .../v2.2.0/lima-2.2.0-Darwin-arm64.tar.gz; curl -fsLO .../v2.2.0/SHA256SUMS; grep ... | shasum -a 256 -c; tar -xzf ... -C <a new folder inside home>; limactl --version
+# macOS 27.2.1, Apple M4 Pro, 2026-12-14; the folder was deleted afterwards, no VM was made
+lima-2.2.0-Darwin-arm64.tar.gz: OK
+bbdef91774885a0d05f7b048c4eb89ae2bcf3a0c252ae7ca7934e63df76d93c3  lima-2.2.0-Darwin-arm64.tar.gz
+archive size: 37586365 bytes; unpacked: 78M
+limactl version 2.2.0

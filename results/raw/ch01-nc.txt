@@ -1,0 +1,12 @@
+# mela echo; nc 127.0.0.1 2300 (twice, the second while the first is on the line)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+## terminal 1: the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, one phone at a time
+mela echo: 0.118 s: phone 1 on the line, from 127.0.0.1:63369
+mela echo: 3.121 s: phone 1 hung up, 25 bytes
+mela echo: 3.122 s: phone 2 on the line, from 127.0.0.1:63370
+mela echo: 3.122 s: phone 2 hung up, 18 bytes
+## terminal 2: nc, ghat 3 (types one line, hangs up 3 s later)
+ghat 3, is anyone there?
+## terminal 3: nc, the desk
+the desk, testing

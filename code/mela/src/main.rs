@@ -1,0 +1,157 @@
+//! The `mela` command. Chapter 1 gives it three subcommands:
+//!
+//!   mela echo [--port 2300] [--threads]       the echo server
+//!   mela call [--port 2300] [--hold SECONDS] [TEXT]   one phone
+//!   mela load [--port 2300] [--phones N] [--hold SECONDS]   Chetan's tool
+//!
+//! Every server listens on 127.0.0.1 only, so nothing outside this
+//! machine can reach it.
+
+use mela::echo;
+use std::net::{SocketAddr, TcpListener};
+use std::process::ExitCode;
+use std::thread;
+use std::time::{Duration, Instant};
+
+const USAGE: &str = "usage: mela echo [--port P] [--threads]
+       mela call [--port P] [--hold SECONDS] [TEXT]
+       mela load [--port P] [--phones N] [--hold SECONDS]
+       mela --version";
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match run(&args) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("mela: error: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// The options every subcommand shares, read from the command line.
+struct Opts {
+    port: u16,
+    threads: bool,
+    hold: u64,
+    phones: usize,
+    text: Option<String>,
+}
+
+fn parse(args: &[String]) -> Result<Opts, String> {
+    let mut o = Opts {
+        port: 2300,
+        threads: false,
+        hold: 0,
+        phones: 1000,
+        text: None,
+    };
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        let mut value = |name: &str| {
+            it.next().ok_or(format!("{name} needs a value")).cloned()
+        };
+        match a.as_str() {
+            "--port" => o.port = num(&value("--port")?)?,
+            "--hold" => o.hold = num(&value("--hold")?)?,
+            "--phones" => o.phones = num(&value("--phones")?)?,
+            "--threads" => o.threads = true,
+            s if s.starts_with("--") => return Err(format!("unknown {s}")),
+            s => o.text = Some(s.to_string()),
+        }
+    }
+    Ok(o)
+}
+
+fn num<T: std::str::FromStr>(s: &str) -> Result<T, String> {
+    s.parse().map_err(|_| format!("not a number: {s}"))
+}
+
+fn run(args: &[String]) -> Result<(), String> {
+    let (cmd, rest) = args.split_first().ok_or(USAGE)?;
+    if cmd == "--version" {
+        println!("mela {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
+    }
+    let o = parse(rest)?;
+    let at = SocketAddr::from(([127, 0, 0, 1], o.port));
+    match cmd.as_str() {
+        "echo" => serve(at, o.threads),
+        "call" => call(at, &o),
+        "load" => load(at, &o),
+        _ => Err(USAGE.into()),
+    }
+}
+
+/// `mela echo`: about the smallest server there is.
+fn serve(at: SocketAddr, threads: bool) -> Result<(), String> {
+    let listener = TcpListener::bind(at).map_err(|e| format!("{at}: {e}"))?;
+    let how = if threads {
+        "a thread per phone"
+    } else {
+        "one phone at a time"
+    };
+    echo::say(&format!("listening on {at}, {how}"));
+    let done = if threads {
+        echo::serve_thread_per_phone(listener)
+    } else {
+        echo::serve_one_at_a_time(listener)
+    };
+    done.map_err(|e| e.to_string())
+}
+
+/// `mela call`: one phone, with the time of every step.
+fn call(at: SocketAddr, o: &Opts) -> Result<(), String> {
+    let text = match &o.text {
+        Some(t) => format!("{t}\n"),
+        None => echo::GUDIYA.to_string(),
+    };
+    let start = Instant::now();
+    let patience = Duration::from_secs(600);
+    let phone = echo::call(at, text.as_bytes(), patience)
+        .map_err(|e| format!("{at}: {e}"))?;
+    let me = phone.local_addr().map_err(|e| e.to_string())?;
+    if o.hold > 0 {
+        println!("phone {me}: holding the line for {} s", o.hold);
+        thread::sleep(Duration::from_secs(o.hold));
+    }
+    drop(phone);
+    let ms = start.elapsed().as_secs_f64() * 1000.0;
+    println!("phone {me}: hung up at {ms:.1} ms");
+    Ok(())
+}
+
+/// `mela load`: Chetan's tool. Many phones, one after another, then the
+/// count; the lines stay open for `--hold` seconds.
+fn load(at: SocketAddr, o: &Opts) -> Result<(), String> {
+    let start = Instant::now();
+    let (count, held) = echo::load(at, o.phones, echo::GUDIYA.as_bytes());
+    let secs = start.elapsed().as_secs_f64();
+    println!(
+        "Chetan's count: {} phones connected, {} replied, {} refused, \
+         in {secs:.3} s",
+        count.connected, count.replied, count.refused
+    );
+    if let Some(e) = &count.first_error {
+        println!("Chetan's count: first error: {e}");
+    }
+    println!(
+        "Gudiya's announcement: {n} bytes out and the same {n} back, \
+         on {} of {} phones",
+        count.replied,
+        o.phones,
+        n = echo::GUDIYA.len()
+    );
+    println!(
+        "Chetan's count: holding {} lines for {} s",
+        held.len(),
+        o.hold
+    );
+    thread::sleep(Duration::from_secs(o.hold));
+    drop(held);
+    if count.replied == o.phones {
+        Ok(())
+    } else {
+        Err(format!("{} of {} phones replied", count.replied, o.phones))
+    }
+}

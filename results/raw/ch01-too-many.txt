@@ -1,0 +1,8 @@
+# ulimit -n 256; mela load --phones 1000 --hold 1 (the server started with ulimit -n 20000)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+Chetan's count: 253 phones connected, 253 replied, 747 refused, in 0.042 s
+Chetan's count: first error: Too many open files (os error 24)
+Gudiya's announcement: 88 bytes out and the same 88 back, on 253 of 1000 phones
+Chetan's count: holding 253 lines for 1 s
+mela: error: 253 of 1000 phones replied

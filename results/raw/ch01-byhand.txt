@@ -1,0 +1,72 @@
+# python3 code/ch01-one-caller/byhand.py --answers (Python 3.15.2)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+§1.1 Gudiya's announcement: 87 letters and spaces + 1 newline = 88 bytes
+§1.1 her photo: 30 × 1,024 = 30,720 bytes, 30 KiB
+§1.1 a KiB: 2^10 = 1,024 bytes; a KB is 1,000, 24 bytes fewer in every 1,000, 2.4 in 100
+§1.2 two digits: 4 × 10 + 7 = 47
+§1.2 port 2300: 8 × 256 = 2,048, and 2,048 + 252 = 2,300: the bytes 8 and 252
+§1.2 the biggest port: 255 × 256 + 255 = 65,535; 256 × 256 = 65,536 ports
+§1.2 hexadecimal: 7 × 16 = 112, and 112 + 15 = 127: 7f; 127.0.0.1 is the bytes 7f 00 00 01
+§1.2 hexadecimal: 15 × 16 = 240, and 240 + 12 = 252: fc; port 2300 is 08 fc
+§1.4 one phone (ch01-one-phone.txt): back 0.5 − sent 0.4 = 0.1 ms
+§1.4 a second is 1,000 ms; 0.1 ms is a tenth of one
+§1.4 the one-at-a-time server's memory (ch01-second-phone.txt, read in §1.5): 2,016 KiB, 1 thread; 2,016 × 1,024 = 2,064,384 bytes, about 2 million
+§1.5 nc's lines: 'the desk, testing' 17 + 1 = 18 bytes; 'ghat 3, is anyone there?' 24 + 1 = 25 bytes
+§1.5 phone 2 waited (ch01-second-phone.txt): 2,879.2 − 0.5 = 2,878.7 ms
+§1.6 the desk, a thread per phone: back 0.5 − sent 0.4 = 0.1 ms
+§1.6 a MiB: 1,024 × 1,024 = 1,048,576 bytes; Rust's stack: 2 MiB = 2 × 1,024 = 2,048 KiB
+§1.6 a page (ch01-limits.txt): 16,384 / 1,024 = 16 KiB
+§1.6 one more thread (ch01-threads-two.txt): resident 2,144 − 2,096 = 48 KiB, 3 pages; virtual 488,786,656 − 488,784,416 = 2,240 KiB
+§1.6 the virtual size itself: 488,784,416 KiB, about 489 million KiB
+§1.7 a new terminal's 256 open files (ch01-too-many.txt): 253 phones + 3 standard files = 256
+§1.7 1,000 phones (ch01-threads-1000.txt, 5 runs):
+§1.7   Chetan's time, 1,000 phones: runs 0.131, 0.131, 0.132, 0.138, 0.143 s; median 0.132, lowest 0.131, highest 0.143
+§1.7   resident while held: runs 20,832, 20,832, 20,832, 20,864, 20,864 KiB; median 20,832, lowest 20,832, highest 20,864
+§1.7   resident before: runs 2,096, 2,096, 2,096, 2,096, 2,096 KiB; median 2,096, lowest 2,096, highest 2,096
+§1.7   virtual size grew by: runs 2,241,776, 2,241,776, 2,241,776, 2,241,776, 2,241,776 KiB; median 2,241,776, lowest 2,241,776, highest 2,241,776
+§1.7   starting the threads took: runs 7.79, 7.91, 8.07, 8.32, 9.08 ms; median 8.07, lowest 7.79, highest 9.08
+§1.7   threads: 1,000 phones + main + report = 1,002
+§1.7   resident a phone: 20,832 − 2,096 = 18,736 KiB; 18,736 / 1,000 = 18.74 KiB
+§1.7   virtual a phone: 2,241,776 / 1,000 = 2,241.8 KiB; 2,241.8 / 1,024 = 2.19 MiB
+§1.7   starting one thread: 8.07 ms = 8.07 × 1,000 = 8,070 µs; 8,070 / 1,000 = 8.07 µs
+§1.7   Chetan's time a phone: 0.132 s / 1,000 = 0.132 ms
+§1.7 10,000 phones (ch01-threads-10000.txt, 5 runs):
+§1.7   Chetan's time, 10,000 phones: runs 3.076, 3.113, 3.490, 3.603, 3.622 s; median 3.490, lowest 3.076, highest 3.622
+§1.7   resident while held: runs 186,832, 186,864, 186,864, 186,880, 186,896 KiB; median 186,864, lowest 186,832, highest 186,896
+§1.7   resident before: runs 2,096, 2,096, 2,096, 2,096, 2,096 KiB; median 2,096, lowest 2,096, highest 2,096
+§1.7   virtual size grew by: runs 22,417,776, 22,417,776, 22,417,776, 22,417,776, 22,417,776 KiB; median 22,417,776, lowest 22,417,776, highest 22,417,776
+§1.7   starting the threads took: runs 72.70, 75.81, 77.66, 79.73, 80.41 ms; median 77.66, lowest 72.70, highest 80.41
+§1.7   threads: 10,000 phones + main + report = 10,002
+§1.7   resident a phone: 186,864 − 2,096 = 184,768 KiB; 184,768 / 10,000 = 18.48 KiB
+§1.7   virtual a phone: 22,417,776 / 10,000 = 2,241.8 KiB; 2,241.8 / 1,024 = 2.19 MiB
+§1.7   starting one thread: 77.66 ms = 77.66 × 1,000 = 77,660 µs; 77,660 / 10,000 = 7.77 µs
+§1.7   Chetan's time a phone: 3.490 s / 10,000 = 0.349 ms
+§1.7 a shared bill: ₹300 / 3 = ₹100 each
+§1.7 resident the phones added: 18,736 KiB at 1,000, 184,768 KiB at 10,000: 184,768 / 18,736 = 9.9 times
+§1.7 resident, 10,000 against 1,000: 186,864 / 20,832 = 9.0 times
+§1.7 Chetan's time, 10,000 against 1,000: 3.490 / 0.132 = 26.4 times
+§1.7 starting threads in the run with the median time: 77.66 / 3,490 ms = 0.022, about 2 in every 100
+§1.7 virtual grew at 1,000: 2,241,776 KiB / 1,048,576 = 2.1 GiB
+§1.7 virtual grew at 10,000: 22,417,776 KiB / 1,048,576 = 21.4 GiB
+§1.7 resident at 10,000: 186,864 KiB / 1,024 = 182.5 MiB
+§1.7 phones between the reports at 2.029 s and 3.056 s: 7,054 − 4,131 = 2,923
+§1.7 phones between the reports at 3.056 s and 4.083 s: 8,888 − 7,054 = 1,834
+§1.7 vmmap, stacks resident (ch01-threads-10000.txt): 156.3 MiB = 156.3 × 1,024 = 160,051 KiB; 160,051 / 10,002 stacks = 16.0 KiB, one 16 KiB page each
+§1.7 vmmap, stack guards: (212.3 − 71.7) MiB / 9,000 more threads = 16.0 KiB each
+§1.8 key card: memory 184,768 KiB, addresses 22,417,776 KiB, starting 77.66 ms (the 10,000-phone medians)
+§1.8 a million: 100 × 10,000 = 1,000,000
+§1.8 memory: 100 × 184,768 KiB = 18,476,800 KiB; a GiB is 1,024 × 1,024 = 1,048,576 KiB; 18,476,800 / 1,048,576 = 17.6 GiB
+§1.8 the Mac's memory (ch01-limits.txt): 51,539,607,552 bytes / 1,024^3 = 48 GiB
+§1.8 addresses: 100 × 22,417,776 KiB = 2,241,777,600 KiB; / 1,048,576 = 2,137.9 GiB; 2,137.9 / 1,024 = 2.09 TiB
+§1.8 in words: 22,417,776 KiB is about 22.4 million (§1.7); 18,476,800 KiB is about 18.5 million; 2,241,777,600 KiB is about 2.2 billion
+§1.8 against the memory: 2,137.9 / 48 = 44.5 times
+§1.8 starting them: 100 × 77.66 ms = 7,766 ms = 7.8 s
+§1.8 threads for a million phones: 1,000,000 + 2 = 1,000,002
+§1.8 a small board: 100 callers / 30 pairs of cords = 3.3 times too few
+§1.8 one process (kern.num_taskthreads, ch01-limits.txt): 12,288 threads, 12,286 of them phones
+§1.8 1,000,000 / 12,288 = 81.4: a million is 81.4 times one process's limit
+§1.8 the whole Mac (kern.num_threads): 61,440; 1,000,000 / 61,440 = 16.3 times
+-- answers --
+§1.9 1: 8 × 256 = 2,048, and 2,048 + 253 = 2,301: the bytes 8 and 253 (in hexadecimal 08 fd)
+§1.9 2: 1,000,000 × 64 KiB = 64,000,000 KiB = 61.0 GiB, more than the Mac's 48 GiB
+§1.9 3: 1,000,000 / 12,286 = 81.4: 82 servers

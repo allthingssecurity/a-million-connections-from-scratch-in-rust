@@ -1,0 +1,30 @@
+# mela echo; mela call --hold 3 "ghat 3, is anyone there?"; mela call
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## terminal 1: the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, one phone at a time
+mela echo: 0.005 s: phone 1 on the line, from 127.0.0.1:63379
+mela echo: 3.007 s: phone 1 hung up, 25 bytes
+mela echo: 3.008 s: phone 2 on the line, from 127.0.0.1:63380
+mela echo: 3.008 s: phone 2 hung up, 88 bytes
+## terminal 2: ghat 3
+phone 127.0.0.1:63379: connected to 127.0.0.1:2300 at 0.3 ms
+phone 127.0.0.1:63379: sent 25 bytes at 0.4 ms
+phone 127.0.0.1:63379: the same 25 bytes came back at 0.5 ms
+phone 127.0.0.1:63379: holding the line for 3 s
+phone 127.0.0.1:63379: hung up at 3002.9 ms
+## terminal 3: the desk
+phone 127.0.0.1:63380: connected to 127.0.0.1:2300 at 0.4 ms
+phone 127.0.0.1:63380: sent 88 bytes at 0.5 ms
+phone 127.0.0.1:63380: the same 88 bytes came back at 2879.2 ms
+phone 127.0.0.1:63380: hung up at 2879.2 ms
+## while phone 2 waited: lsof -nP -a -p SERVER_PID -i
+FD NAME
+3u 127.0.0.1:2300 (LISTEN)
+4u 127.0.0.1:2300->127.0.0.1:63379 (ESTABLISHED)
+## while phone 2 waited: lsof -nP -a -p PHONE2_PID -i
+FD NAME
+3u 127.0.0.1:63380->127.0.0.1:2300 (ESTABLISHED)
+## while phone 2 waited: ps -o rss= -o vsz= -p SERVER_PID; ps -M -p SERVER_PID
+rss 2016 KiB, vsz 488781904 KiB
+threads 1

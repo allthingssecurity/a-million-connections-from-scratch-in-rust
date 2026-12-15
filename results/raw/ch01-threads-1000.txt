@@ -1,0 +1,25 @@
+# mela echo --threads; mela load --phones 1000 --hold 4; ps -o rss= -o vsz= -p PID; ps -M -p PID; vmmap -summary PID
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# 5 runs; each with a fresh server; memory read while all 1000 lines were held
+run 1: 1000 phones in 0.143 s; before: rss 2096 KiB, vsz 488783936 KiB; held: rss 20832 KiB, vsz 491025712 KiB, threads 1002; starting threads took 9.08 ms
+run 2: 1000 phones in 0.131 s; before: rss 2096 KiB, vsz 488784672 KiB; held: rss 20832 KiB, vsz 491026448 KiB, threads 1002; starting threads took 7.79 ms
+run 3: 1000 phones in 0.138 s; before: rss 2096 KiB, vsz 488784608 KiB; held: rss 20864 KiB, vsz 491026384 KiB, threads 1002; starting threads took 8.32 ms
+run 4: 1000 phones in 0.132 s; before: rss 2096 KiB, vsz 488784768 KiB; held: rss 20864 KiB, vsz 491026544 KiB, threads 1002; starting threads took 7.91 ms
+run 5: 1000 phones in 0.131 s; before: rss 2096 KiB, vsz 488784256 KiB; held: rss 20832 KiB, vsz 491026032 KiB, threads 1002; starting threads took 8.07 ms
+## the last run: Chetan's tool
+Chetan's count: 1000 phones connected, 1000 replied, 0 refused, in 0.131 s
+Gudiya's announcement: 88 bytes out and the same 88 back, on 1000 of 1000 phones
+Chetan's count: holding 1000 lines for 4 s
+## the last run: the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, a thread per phone
+mela echo: 0.006 s: phones on the line: 0, threads: 2; resident 2096 KiB, virtual 488784256 KiB; starting the threads took 0.00 ms
+mela echo: 2.025 s: phones on the line: 1000, threads: 1002; resident 20832 KiB, virtual 491026032 KiB; starting the threads took 8.07 ms
+mela echo: 5.539 s: phones on the line: 0, threads: 2; resident 4848 KiB, virtual 488786048 KiB; starting the threads took 8.07 ms
+## the last run: vmmap -summary, while the lines were held
+Physical footprint:         20.6M
+                                VIRTUAL RESIDENT    DIRTY  SWAPPED VOLATILE   NONVOL    EMPTY   REGION 
+REGION TYPE                        SIZE     SIZE     SIZE     SIZE     SIZE     SIZE     SIZE    COUNT (non-coalesced) 
+Stack                              2.0G    15.7M    15.7M       0K       0K       0K       0K     1002 
+Stack Guard                       71.7M       0K       0K       0K       0K       0K       0K     1002 
+                                 VIRTUAL   RESIDENT      DIRTY    SWAPPED ALLOCATION      BYTES DIRTY+SWAP          REGION

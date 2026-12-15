@@ -1,0 +1,8 @@
+# mela --version; sysctl kern.num_taskthreads kern.num_threads hw.memsize hw.pagesize; ulimit -n
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+mela 0.1.0
+kern.num_taskthreads: 12288
+kern.num_threads: 61440
+hw.memsize: 51539607552
+hw.pagesize: 16384
+ulimit -n: 20000

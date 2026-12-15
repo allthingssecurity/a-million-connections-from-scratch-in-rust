@@ -1,0 +1,11 @@
+# mela echo (terminal 1); mela call (terminal 2)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+## terminal 1
+mela echo: 0.000 s: listening on 127.0.0.1:2300, one phone at a time
+mela echo: 0.116 s: phone 1 on the line, from 127.0.0.1:63368
+mela echo: 0.116 s: phone 1 hung up, 88 bytes
+## terminal 2
+phone 127.0.0.1:63368: connected to 127.0.0.1:2300 at 0.4 ms
+phone 127.0.0.1:63368: sent 88 bytes at 0.4 ms
+phone 127.0.0.1:63368: the same 88 bytes came back at 0.5 ms
+phone 127.0.0.1:63368: hung up at 0.5 ms

@@ -1,0 +1,5 @@
+# curl --version; redis-cli --version; psql --version
+# macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+curl 8.7.1
+redis-cli 8.12.2
+psql (PostgreSQL) 19.0

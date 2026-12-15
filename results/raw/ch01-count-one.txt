@@ -1,0 +1,15 @@
+# mela echo; mela load --phones 2
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-14
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, one phone at a time
+mela echo: 0.120 s: phone 1 on the line, from 127.0.0.1:63384
+mela echo: 10.121 s: phone 1 hung up, 88 bytes
+mela echo: 10.122 s: phone 2 on the line, from 127.0.0.1:63385
+mela echo: 10.122 s: phone 2 hung up, 88 bytes
+## Chetan's tool
+Chetan's count: 2 phones connected, 1 replied, 0 refused, in 10.002 s
+Chetan's count: first error: no reply in 10 s
+Gudiya's announcement: 88 bytes out and the same 88 back, on 1 of 2 phones
+Chetan's count: holding 2 lines for 0 s
+mela: error: 1 of 2 phones replied
