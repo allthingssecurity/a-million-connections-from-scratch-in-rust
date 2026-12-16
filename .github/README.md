@@ -114,7 +114,8 @@ macOS are trademarks of Apple Inc., registered in the United States and other co
 trademark of Redis Ltd. PostgreSQL and Postgres are registered trademarks of the PostgreSQL Community Association.
 NGINX is a registered trademark of F5, Inc. Node.js is a trademark of the OpenJS Foundation. Go is a trademark of
 Google LLC. Java and Oracle are registered trademarks of Oracle and/or its affiliates. Erlang is a registered
-trademark of Ericsson AB. Apache, Apache Kafka and Kafka are trademarks of The Apache Software Foundation. Netty is
+trademark of Ericsson AB. Apache, Apache Kafka, Kafka, Apache Cassandra and Cassandra are trademarks of The Apache Software
+Foundation. ScyllaDB is a trademark of ScyllaDB, Inc. Netty is
 the name of the Netty project. Ubuntu is a registered trademark of Canonical Ltd. GitHub is a trademark of GitHub,
 Inc. Other product names are trademarks of their owners. This book and mela are not affiliated with, sponsored by
 or endorsed by any of the companies, foundations or projects named here.
