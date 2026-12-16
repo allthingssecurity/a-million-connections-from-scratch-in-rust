@@ -1,0 +1,57 @@
+# mela db --shards 4 --witness; mela load --db --phones 1000 --every 100 --for 15 --reads 0 --acked FILE; kill -9 after 10 s; [mela powercut --dir DIR/shard-k for each k;] mela db --shards 4 again; mela load --db --check FILE (3 runs each)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# the server pinned to CPUs 0-3 (taskset -c 0-3), the load tool to CPUs 4-7 (taskset -c 4-7)
+== kill, run 1
+Chetan's count: 99346 inserts acknowledged
+mela db: 0.008 s: shard 2: store in code/lab/out/ch15/data-crash/shard-2; 0 SSTables (0 rows); commit log: 1 segments replayed (24839 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.008 s: shard 3: store in code/lab/out/ch15/data-crash/shard-3; 0 SSTables (0 rows); commit log: 1 segments replayed (24839 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.010 s: shard 0: store in code/lab/out/ch15/data-crash/shard-0; 0 SSTables (0 rows); commit log: 1 segments replayed (24839 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.010 s: shard 1: store in code/lab/out/ch15/data-crash/shard-1; 0 SSTables (0 rows); commit log: 1 segments replayed (24838 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+Chetan's count: acknowledged before the crash: 99346; in the table after the restart: 99346; lost: 0; rows in the table: 99355 (9 written but never acknowledged)
+== kill, run 2
+Chetan's count: 99423 inserts acknowledged
+mela db: 0.007 s: shard 0: store in code/lab/out/ch15/data-crash/shard-0; 0 SSTables (0 rows); commit log: 1 segments replayed (24859 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.007 s: shard 1: store in code/lab/out/ch15/data-crash/shard-1; 0 SSTables (0 rows); commit log: 1 segments replayed (24858 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.007 s: shard 3: store in code/lab/out/ch15/data-crash/shard-3; 0 SSTables (0 rows); commit log: 1 segments replayed (24859 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.010 s: shard 2: store in code/lab/out/ch15/data-crash/shard-2; 0 SSTables (0 rows); commit log: 1 segments replayed (24860 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+Chetan's count: acknowledged before the crash: 99423; in the table after the restart: 99423; lost: 0; rows in the table: 99436 (13 written but never acknowledged)
+== kill, run 3
+Chetan's count: 99445 inserts acknowledged
+mela db: 0.007 s: shard 2: store in code/lab/out/ch15/data-crash/shard-2; 0 SSTables (0 rows); commit log: 1 segments replayed (24864 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.007 s: shard 3: store in code/lab/out/ch15/data-crash/shard-3; 0 SSTables (0 rows); commit log: 1 segments replayed (24863 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.008 s: shard 0: store in code/lab/out/ch15/data-crash/shard-0; 0 SSTables (0 rows); commit log: 1 segments replayed (24864 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.008 s: shard 1: store in code/lab/out/ch15/data-crash/shard-1; 0 SSTables (0 rows); commit log: 1 segments replayed (24864 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+Chetan's count: acknowledged before the crash: 99445; in the table after the restart: 99445; lost: 0; rows in the table: 99455 (10 written but never acknowledged)
+== powercut, run 1
+Chetan's count: 99471 inserts acknowledged
+mela powercut: segment 1: 2586480 bytes written, 2586272 synced: 208 bytes cut
+mela powercut: segment 1: 2586480 bytes written, 2586272 synced: 208 bytes cut
+mela powercut: segment 1: 2586376 bytes written, 2586168 synced: 208 bytes cut
+mela powercut: segment 1: 2586480 bytes written, 2586272 synced: 208 bytes cut
+mela db: 0.007 s: shard 0: store in code/lab/out/ch15/data-crash/shard-0; 0 SSTables (0 rows); commit log: 1 segments replayed (24868 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.007 s: shard 1: store in code/lab/out/ch15/data-crash/shard-1; 0 SSTables (0 rows); commit log: 1 segments replayed (24868 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.007 s: shard 2: store in code/lab/out/ch15/data-crash/shard-2; 0 SSTables (0 rows); commit log: 1 segments replayed (24867 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.007 s: shard 3: store in code/lab/out/ch15/data-crash/shard-3; 0 SSTables (0 rows); commit log: 1 segments replayed (24868 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+Chetan's count: acknowledged before the crash: 99471; in the table after the restart: 99471; lost: 0; rows in the table: 99471 (0 written but never acknowledged)
+== powercut, run 2
+Chetan's count: 99448 inserts acknowledged
+mela powercut: segment 1: 2585648 bytes written, 2585648 synced: 0 bytes cut
+mela powercut: segment 1: 2585856 bytes written, 2585648 synced: 208 bytes cut
+mela powercut: segment 1: 2585856 bytes written, 2585648 synced: 208 bytes cut
+mela powercut: segment 1: 2585856 bytes written, 2585648 synced: 208 bytes cut
+mela db: 0.006 s: shard 1: store in code/lab/out/ch15/data-crash/shard-1; 0 SSTables (0 rows); commit log: 1 segments replayed (24862 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.007 s: shard 0: store in code/lab/out/ch15/data-crash/shard-0; 0 SSTables (0 rows); commit log: 1 segments replayed (24862 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.007 s: shard 2: store in code/lab/out/ch15/data-crash/shard-2; 0 SSTables (0 rows); commit log: 1 segments replayed (24862 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.007 s: shard 3: store in code/lab/out/ch15/data-crash/shard-3; 0 SSTables (0 rows); commit log: 1 segments replayed (24862 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+Chetan's count: acknowledged before the crash: 99448; in the table after the restart: 99448; lost: 0; rows in the table: 99448 (0 written but never acknowledged)
+== powercut, run 3
+Chetan's count: 99541 inserts acknowledged
+mela powercut: segment 1: 2588248 bytes written, 2588040 synced: 208 bytes cut
+mela powercut: segment 1: 2588248 bytes written, 2588040 synced: 208 bytes cut
+mela powercut: segment 1: 2588352 bytes written, 2588144 synced: 208 bytes cut
+mela powercut: segment 1: 2588248 bytes written, 2588040 synced: 208 bytes cut
+mela db: 0.007 s: shard 0: store in code/lab/out/ch15/data-crash/shard-0; 0 SSTables (0 rows); commit log: 1 segments replayed (24885 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.007 s: shard 1: store in code/lab/out/ch15/data-crash/shard-1; 0 SSTables (0 rows); commit log: 1 segments replayed (24885 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.007 s: shard 2: store in code/lab/out/ch15/data-crash/shard-2; 0 SSTables (0 rows); commit log: 1 segments replayed (24886 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.007 s: shard 3: store in code/lab/out/ch15/data-crash/shard-3; 0 SSTables (0 rows); commit log: 1 segments replayed (24885 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+Chetan's count: acknowledged before the crash: 99541; in the table after the restart: 99541; lost: 0; rows in the table: 99541 (0 written but never acknowledged)

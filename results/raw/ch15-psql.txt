@@ -1,0 +1,29 @@
+# mela db --shards 4; psql (PostgreSQL) 19.0 against it
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores (8 performance, 4 efficiency), 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+== psql -c "INSERT ... (ids 1 to 8)"
+== psql -c "SELECT * FROM notices WHERE id = 5"
+ id |  notice  
+----+----------
+  5 | Notice 5
+(1 row)
+
+== psql -c "SELECT * FROM notices WHERE id BETWEEN 3 AND 6"
+ id |  notice  
+----+----------
+  3 | Notice 3
+  4 | Notice 4
+  5 | Notice 5
+  6 | Notice 6
+(4 rows)
+
+== psql -c "SELECT count(*) FROM notices"
+ count 
+-------
+     8
+(1 row)
+
+== the server's last report from each shard
+shard 0: writes: 2; sent to other shards: 6, answered for other shards: 2
+shard 1: writes: 2; sent to other shards: 0, answered for other shards: 4
+shard 2: writes: 2; sent to other shards: 3, answered for other shards: 3
+shard 3: writes: 2; sent to other shards: 3, answered for other shards: 3

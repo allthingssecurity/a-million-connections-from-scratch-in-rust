@@ -1,0 +1,13 @@
+# cargo test -q --lib (cores, mailbox, shards, locked, db, sys::connect) (in code/)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# the server pinned to CPUs 0-3 (taskset -c 0-3), the load tool to CPUs 4-7 (taskset -c 4-7)
+test shards::tests::four_shards_share_the_ids ... ok
+test sys::connect::tests::a_call_from_a_chosen_address ... ok
+test sys::connect::tests::two_listeners_on_one_port ... ok
+test mailbox::tests::three_messages_one_wake_up ... ok
+test sys::connect::tests::a_longer_waiting_room_still_answers ... ok
+test db::tests::a_session_from_startup_to_terminate ... ok
+test mailbox::tests::four_loops_send_to_one_and_nothing_is_lost ... ok
+test locked::tests::four_threads_one_table ... ok
+test db::tests::three_shards_answer_one_phone ... ok
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 130 filtered out; finished in 0.02s

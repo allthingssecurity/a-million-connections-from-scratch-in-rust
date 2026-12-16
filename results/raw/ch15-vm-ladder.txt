@@ -1,0 +1,212 @@
+# mela db [--shards 4 [--shard-port 10100] | --locked 4] [--ports 10]; mela load --db --phones N --every 1000 --for 10 --threads 4 [--shard-aware] (3 runs each)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# the server pinned to CPUs 0-3 (taskset -c 0-3), the load tool to CPUs 4-7 (taskset -c 4-7)
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+run 1: Chetan's count: 100 phones connected, 0 refused; 100 ready (startup answered), all in 0.016 s
+run 1: Chetan's count: 996 answered (99.6 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+one, 100 phones, run 1: 99.6 queries a second; median 0.176 ms, 99th percentile 2.402 ms; CPU of each loop 0.3; 1.6 writes a sync (each shard's or loop's own); resident 11212 KiB; the load tool's CPU 1.7%
+run 2: Chetan's count: 100 phones connected, 0 refused; 100 ready (startup answered), all in 0.015 s
+run 2: Chetan's count: 996 answered (99.6 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+one, 100 phones, run 2: 99.6 queries a second; median 0.114 ms, 99th percentile 2.452 ms; CPU of each loop 0.3; 1 writes a sync (each shard's or loop's own); resident 11164 KiB; the load tool's CPU 1.5%
+run 3: Chetan's count: 100 phones connected, 0 refused; 100 ready (startup answered), all in 0.016 s
+run 3: Chetan's count: 996 answered (99.6 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+one, 100 phones, run 3: 99.6 queries a second; median 0.157 ms, 99th percentile 2.159 ms; CPU of each loop 0.3; 1.2 writes a sync (each shard's or loop's own); resident 11196 KiB; the load tool's CPU 1.5%
+ladder, one, 100 phones, queries a second, all runs: the median of the runs 99.6 a second (99.6 to 99.6)
+ladder, one, 100 phones, median, all runs: the median of the runs 0.157 ms (0.114 to 0.176)
+ladder, one, 100 phones, 99th percentile, all runs: the median of the runs 2.402 ms (2.159 to 2.452)
+ladder, one, 100 phones, resident, all runs: the median of the runs 11196 KiB (11164 to 11212)
+run 1: Chetan's count: 100 phones connected, 0 refused; 100 ready (startup answered), all in 0.007 s
+run 1: Chetan's count: 996 answered (99.6 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+shards, 100 phones, run 1: 99.6 queries a second; median 0.203 ms, 99th percentile 4.749 ms; CPU of each loop [0% 0% 0% 0%]; 1.7 writes a sync (each shard's or loop's own); resident 43832 KiB; the load tool's CPU 1.8%; sent to other shards: 757
+run 2: Chetan's count: 100 phones connected, 0 refused; 100 ready (startup answered), all in 0.005 s
+run 2: Chetan's count: 996 answered (99.6 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+shards, 100 phones, run 2: 99.6 queries a second; median 0.185 ms, 99th percentile 2.138 ms; CPU of each loop [0% 0% 0% 0%]; 1.3 writes a sync (each shard's or loop's own); resident 43832 KiB; the load tool's CPU 1.5%; sent to other shards: 758
+run 3: Chetan's count: 100 phones connected, 0 refused; 100 ready (startup answered), all in 0.009 s
+run 3: Chetan's count: 996 answered (99.6 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+shards, 100 phones, run 3: 99.6 queries a second; median 0.185 ms, 99th percentile 2.291 ms; CPU of each loop [0% 0% 0% 0%]; 1 writes a sync (each shard's or loop's own); resident 43816 KiB; the load tool's CPU 1.6%; sent to other shards: 755
+ladder, shards, 100 phones, queries a second, all runs: the median of the runs 99.6 a second (99.6 to 99.6)
+ladder, shards, 100 phones, median, all runs: the median of the runs 0.185 ms (0.185 to 0.203)
+ladder, shards, 100 phones, 99th percentile, all runs: the median of the runs 2.291 ms (2.138 to 4.749)
+ladder, shards, 100 phones, resident, all runs: the median of the runs 43832 KiB (43816 to 43832)
+run 1: Chetan's count: 100 phones connected, 0 refused; 100 ready (startup answered), all in 0.009 s
+run 1: Chetan's count: 996 answered (99.6 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+aware, 100 phones, run 1: 99.6 queries a second; median 0.347 ms, 99th percentile 2.340 ms; CPU of each loop [0% 0% 0% 0%]; 1.3 writes a sync (each shard's or loop's own); resident 43832 KiB; the load tool's CPU 1.6%; sent to other shards: 0
+run 2: Chetan's count: 100 phones connected, 0 refused; 100 ready (startup answered), all in 0.008 s
+run 2: Chetan's count: 996 answered (99.6 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+aware, 100 phones, run 2: 99.6 queries a second; median 0.276 ms, 99th percentile 2.093 ms; CPU of each loop [0% 0% 0% 0%]; 1.3 writes a sync (each shard's or loop's own); resident 43832 KiB; the load tool's CPU 1.6%; sent to other shards: 0
+run 3: Chetan's count: 100 phones connected, 0 refused; 100 ready (startup answered), all in 0.012 s
+run 3: Chetan's count: 996 answered (99.6 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+aware, 100 phones, run 3: 99.6 queries a second; median 0.263 ms, 99th percentile 1.956 ms; CPU of each loop [0% 0% 0% 0%]; 1 writes a sync (each shard's or loop's own); resident 43832 KiB; the load tool's CPU 1.6%; sent to other shards: 0
+ladder, aware, 100 phones, queries a second, all runs: the median of the runs 99.6 a second (99.6 to 99.6)
+ladder, aware, 100 phones, median, all runs: the median of the runs 0.276 ms (0.263 to 0.347)
+ladder, aware, 100 phones, 99th percentile, all runs: the median of the runs 2.093 ms (1.956 to 2.340)
+ladder, aware, 100 phones, resident, all runs: the median of the runs 43832 KiB (43832 to 43832)
+run 1: Chetan's count: 100 phones connected, 0 refused; 100 ready (startup answered), all in 0.007 s
+run 1: Chetan's count: 996 answered (99.6 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+locked, 100 phones, run 1: 99.6 queries a second; median 0.158 ms, 99th percentile 2.585 ms; CPU of each loop [0% 0% 0% 0%]; 1 writes a sync (each shard's or loop's own); resident 43764 KiB; the load tool's CPU 1.8%; the table's lock (all loops): taken 1045, found held by another loop 11
+run 2: Chetan's count: 100 phones connected, 0 refused; 100 ready (startup answered), all in 0.007 s
+run 2: Chetan's count: 996 answered (99.6 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+locked, 100 phones, run 2: 99.6 queries a second; median 0.141 ms, 99th percentile 1.798 ms; CPU of each loop [0% 0% 0% 0%]; 1 writes a sync (each shard's or loop's own); resident 43764 KiB; the load tool's CPU 1.7%; the table's lock (all loops): taken 1052, found held by another loop 0
+run 3: Chetan's count: 100 phones connected, 0 refused; 100 ready (startup answered), all in 0.007 s
+run 3: Chetan's count: 996 answered (99.6 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+locked, 100 phones, run 3: 99.6 queries a second; median 0.135 ms, 99th percentile 2.374 ms; CPU of each loop [0% 0% 0% 0%]; 1 writes a sync (each shard's or loop's own); resident 43764 KiB; the load tool's CPU 1.8%; the table's lock (all loops): taken 1045, found held by another loop 9
+ladder, locked, 100 phones, queries a second, all runs: the median of the runs 99.6 a second (99.6 to 99.6)
+ladder, locked, 100 phones, median, all runs: the median of the runs 0.141 ms (0.135 to 0.158)
+ladder, locked, 100 phones, 99th percentile, all runs: the median of the runs 2.374 ms (1.798 to 2.585)
+ladder, locked, 100 phones, resident, all runs: the median of the runs 43764 KiB (43764 to 43764)
+run 1: Chetan's count: 1000 phones connected, 0 refused; 1000 ready (startup answered), all in 0.057 s
+run 1: Chetan's count: 9996 answered (999.5 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+one, 1000 phones, run 1: 999.5 queries a second; median 0.101 ms, 99th percentile 0.773 ms; CPU of each loop 2.8; 1.1 writes a sync (each shard's or loop's own); resident 14392 KiB; the load tool's CPU 3.3%
+run 2: Chetan's count: 1000 phones connected, 0 refused; 1000 ready (startup answered), all in 0.047 s
+run 2: Chetan's count: 9996 answered (999.5 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+one, 1000 phones, run 2: 999.5 queries a second; median 0.135 ms, 99th percentile 0.640 ms; CPU of each loop 2.35; 1.1 writes a sync (each shard's or loop's own); resident 13336 KiB; the load tool's CPU 3.0%
+run 3: Chetan's count: 1000 phones connected, 0 refused; 1000 ready (startup answered), all in 0.045 s
+run 3: Chetan's count: 9996 answered (999.5 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+one, 1000 phones, run 3: 999.5 queries a second; median 0.152 ms, 99th percentile 0.760 ms; CPU of each loop 2.45; 1.2 writes a sync (each shard's or loop's own); resident 12468 KiB; the load tool's CPU 3.1%
+ladder, one, 1000 phones, queries a second, all runs: the median of the runs 999.5 a second (999.5 to 999.5)
+ladder, one, 1000 phones, median, all runs: the median of the runs 0.135 ms (0.101 to 0.152)
+ladder, one, 1000 phones, 99th percentile, all runs: the median of the runs 0.76 ms (0.640 to 0.773)
+ladder, one, 1000 phones, resident, all runs: the median of the runs 13336 KiB (12468 to 14392)
+run 1: Chetan's count: 1000 phones connected, 0 refused; 1000 ready (startup answered), all in 0.034 s
+run 1: Chetan's count: 9996 answered (999.5 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+shards, 1000 phones, run 1: 999.5 queries a second; median 0.165 ms, 99th percentile 0.809 ms; CPU of each loop [1% 1% 1% 1%]; 1.2 writes a sync (each shard's or loop's own); resident 43816 KiB; the load tool's CPU 3.3%; sent to other shards: 7485
+run 2: Chetan's count: 1000 phones connected, 0 refused; 1000 ready (startup answered), all in 0.044 s
+run 2: Chetan's count: 9996 answered (999.5 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+shards, 1000 phones, run 2: 999.5 queries a second; median 0.170 ms, 99th percentile 0.879 ms; CPU of each loop [1% 1% 1% 1%]; 1.25 writes a sync (each shard's or loop's own); resident 43808 KiB; the load tool's CPU 3.4%; sent to other shards: 7525
+run 3: Chetan's count: 1000 phones connected, 0 refused; 1000 ready (startup answered), all in 0.031 s
+run 3: Chetan's count: 9996 answered (999.5 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+shards, 1000 phones, run 3: 999.5 queries a second; median 0.148 ms, 99th percentile 0.669 ms; CPU of each loop [1% 2% 1% 1%]; 1 writes a sync (each shard's or loop's own); resident 43832 KiB; the load tool's CPU 3.2%; sent to other shards: 7557
+ladder, shards, 1000 phones, queries a second, all runs: the median of the runs 999.5 a second (999.5 to 999.5)
+ladder, shards, 1000 phones, median, all runs: the median of the runs 0.165 ms (0.148 to 0.170)
+ladder, shards, 1000 phones, 99th percentile, all runs: the median of the runs 0.809 ms (0.669 to 0.879)
+ladder, shards, 1000 phones, resident, all runs: the median of the runs 43816 KiB (43808 to 43832)
+run 1: Chetan's count: 1000 phones connected, 0 refused; 1000 ready (startup answered), all in 0.040 s
+run 1: Chetan's count: 9996 answered (999.5 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+aware, 1000 phones, run 1: 999.5 queries a second; median 0.131 ms, 99th percentile 0.650 ms; CPU of each loop [1% 1% 1% 1%]; 1 writes a sync (each shard's or loop's own); resident 43812 KiB; the load tool's CPU 3.1%; sent to other shards: 0
+run 2: Chetan's count: 1000 phones connected, 0 refused; 1000 ready (startup answered), all in 0.036 s
+run 2: Chetan's count: 9996 answered (999.5 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+aware, 1000 phones, run 2: 999.5 queries a second; median 0.135 ms, 99th percentile 0.758 ms; CPU of each loop [1% 1% 1% 1%]; 1.2 writes a sync (each shard's or loop's own); resident 43832 KiB; the load tool's CPU 3.1%; sent to other shards: 0
+run 3: Chetan's count: 1000 phones connected, 0 refused; 1000 ready (startup answered), all in 0.033 s
+run 3: Chetan's count: 9996 answered (999.5 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+aware, 1000 phones, run 3: 999.5 queries a second; median 0.135 ms, 99th percentile 0.707 ms; CPU of each loop [1% 1% 1% 1%]; 1.1 writes a sync (each shard's or loop's own); resident 43828 KiB; the load tool's CPU 2.9%; sent to other shards: 0
+ladder, aware, 1000 phones, queries a second, all runs: the median of the runs 999.5 a second (999.5 to 999.5)
+ladder, aware, 1000 phones, median, all runs: the median of the runs 0.135 ms (0.131 to 0.135)
+ladder, aware, 1000 phones, 99th percentile, all runs: the median of the runs 0.707 ms (0.650 to 0.758)
+ladder, aware, 1000 phones, resident, all runs: the median of the runs 43828 KiB (43812 to 43832)
+run 1: Chetan's count: 1000 phones connected, 0 refused; 1000 ready (startup answered), all in 0.039 s
+run 1: Chetan's count: 9996 answered (999.5 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+locked, 1000 phones, run 1: 999.5 queries a second; median 0.133 ms, 99th percentile 0.725 ms; CPU of each loop [1% 1% 1% 1%]; 1 writes a sync (each shard's or loop's own); resident 43764 KiB; the load tool's CPU 3.3%; the table's lock (all loops): taken 10024, found held by another loop 33
+run 2: Chetan's count: 1000 phones connected, 0 refused; 1000 ready (startup answered), all in 0.038 s
+run 2: Chetan's count: 9996 answered (999.5 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+locked, 1000 phones, run 2: 999.5 queries a second; median 0.174 ms, 99th percentile 1.383 ms; CPU of each loop [1% 1% 1% 1%]; 1 writes a sync (each shard's or loop's own); resident 43752 KiB; the load tool's CPU 3.3%; the table's lock (all loops): taken 9981, found held by another loop 31
+run 3: Chetan's count: 1000 phones connected, 0 refused; 1000 ready (startup answered), all in 0.041 s
+run 3: Chetan's count: 9996 answered (999.5 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+locked, 1000 phones, run 3: 999.5 queries a second; median 0.177 ms, 99th percentile 1.482 ms; CPU of each loop [1% 1% 1% 2%]; 1 writes a sync (each shard's or loop's own); resident 43768 KiB; the load tool's CPU 4.1%; the table's lock (all loops): taken 9942, found held by another loop 53
+ladder, locked, 1000 phones, queries a second, all runs: the median of the runs 999.5 a second (999.5 to 999.5)
+ladder, locked, 1000 phones, median, all runs: the median of the runs 0.174 ms (0.133 to 0.177)
+ladder, locked, 1000 phones, 99th percentile, all runs: the median of the runs 1.383 ms (0.725 to 1.482)
+ladder, locked, 1000 phones, resident, all runs: the median of the runs 43764 KiB (43752 to 43768)
+run 1: Chetan's count: 10000 phones connected, 0 refused; 10000 ready (startup answered), all in 0.177 s
+run 1: Chetan's count: 99991 answered (9989.6 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+one, 10000 phones, run 1: 9989.6 queries a second; median 0.253 ms, 99th percentile 65.064 ms; CPU of each loop 15.95; 2.05 writes a sync (each shard's or loop's own); resident 26228 KiB; the load tool's CPU 13.3%
+run 2: Chetan's count: 10000 phones connected, 0 refused; 10000 ready (startup answered), all in 0.179 s
+run 2: Chetan's count: 99993 answered (9998.6 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+one, 10000 phones, run 2: 9998.6 queries a second; median 0.241 ms, 99th percentile 236.645 ms; CPU of each loop 15.9; 1.85 writes a sync (each shard's or loop's own); resident 24812 KiB; the load tool's CPU 13.3%
+run 3: Chetan's count: 10000 phones connected, 0 refused; 10000 ready (startup answered), all in 0.191 s
+run 3: Chetan's count: 99990 answered (9996.6 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+one, 10000 phones, run 3: 9996.6 queries a second; median 0.240 ms, 99th percentile 7.626 ms; CPU of each loop 15.65; 2.2 writes a sync (each shard's or loop's own); resident 25080 KiB; the load tool's CPU 12.7%
+ladder, one, 10000 phones, queries a second, all runs: the median of the runs 9996.6 a second (9989.6 to 9998.6)
+ladder, one, 10000 phones, median, all runs: the median of the runs 0.241 ms (0.240 to 0.253)
+ladder, one, 10000 phones, 99th percentile, all runs: the median of the runs 65.064 ms (7.626 to 236.645)
+ladder, one, 10000 phones, resident, all runs: the median of the runs 25080 KiB (24812 to 26228)
+run 1: Chetan's count: 10000 phones connected, 0 refused; 10000 ready (startup answered), all in 0.093 s
+run 1: Chetan's count: 99967 answered (9992.2 a second), 0 errors, 25 late (still waiting when their turn came), 0 lines lost
+shards, 10000 phones, run 1: 9992.2 queries a second; median 0.275 ms, 99th percentile 789.200 ms; CPU of each loop [11% 11% 11% 12%]; 1.2 writes a sync (each shard's or loop's own); resident 54444 KiB; the load tool's CPU 18.6%; sent to other shards: 75079
+run 2: Chetan's count: 10000 phones connected, 0 refused; 10000 ready (startup answered), all in 0.088 s
+run 2: Chetan's count: 99992 answered (9992.3 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+shards, 10000 phones, run 2: 9992.3 queries a second; median 0.204 ms, 99th percentile 55.031 ms; CPU of each loop [19% 10% 10% 10%]; 1.85 writes a sync (each shard's or loop's own); resident 52864 KiB; the load tool's CPU 16.2%; sent to other shards: 75010
+run 3: Chetan's count: 10000 phones connected, 0 refused; 10000 ready (startup answered), all in 0.092 s
+run 3: Chetan's count: 99995 answered (9998.5 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+shards, 10000 phones, run 3: 9998.5 queries a second; median 0.130 ms, 99th percentile 1.023 ms; CPU of each loop [9% 9% 9% 19%]; 1.1 writes a sync (each shard's or loop's own); resident 52348 KiB; the load tool's CPU 16.2%; sent to other shards: 74833
+ladder, shards, 10000 phones, queries a second, all runs: the median of the runs 9992.3 a second (9992.2 to 9998.5)
+ladder, shards, 10000 phones, median, all runs: the median of the runs 0.204 ms (0.130 to 0.275)
+ladder, shards, 10000 phones, 99th percentile, all runs: the median of the runs 55.031 ms (1.023 to 789.200)
+ladder, shards, 10000 phones, resident, all runs: the median of the runs 52864 KiB (52348 to 54444)
+run 1: Chetan's count: 10000 phones connected, 0 refused; 10000 ready (startup answered), all in 0.106 s
+run 1: Chetan's count: 99995 answered (9994.9 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+aware, 10000 phones, run 1: 9994.9 queries a second; median 0.267 ms, 99th percentile 2.594 ms; CPU of each loop [10% 10% 10% 10%]; 1.2 writes a sync (each shard's or loop's own); resident 51876 KiB; the load tool's CPU 21.7%; sent to other shards: 0
+run 2: Chetan's count: 10000 phones connected, 0 refused; 10000 ready (startup answered), all in 0.095 s
+run 2: Chetan's count: 99990 answered (9992.2 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+aware, 10000 phones, run 2: 9992.2 queries a second; median 0.156 ms, 99th percentile 1.126 ms; CPU of each loop [7% 9% 8% 15%]; 1.1 writes a sync (each shard's or loop's own); resident 51688 KiB; the load tool's CPU 17.0%; sent to other shards: 0
+run 3: Chetan's count: 10000 phones connected, 0 refused; 10000 ready (startup answered), all in 0.118 s
+run 3: Chetan's count: 99983 answered (9989.3 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+aware, 10000 phones, run 3: 9989.3 queries a second; median 0.307 ms, 99th percentile 6.350 ms; CPU of each loop [10% 10% 10% 10%]; 1.2 writes a sync (each shard's or loop's own); resident 52512 KiB; the load tool's CPU 22.3%; sent to other shards: 0
+ladder, aware, 10000 phones, queries a second, all runs: the median of the runs 9992.2 a second (9989.3 to 9994.9)
+ladder, aware, 10000 phones, median, all runs: the median of the runs 0.267 ms (0.156 to 0.307)
+ladder, aware, 10000 phones, 99th percentile, all runs: the median of the runs 2.594 ms (1.126 to 6.350)
+ladder, aware, 10000 phones, resident, all runs: the median of the runs 51876 KiB (51688 to 52512)
+run 1: Chetan's count: 10000 phones connected, 0 refused; 10000 ready (startup answered), all in 0.103 s
+run 1: Chetan's count: 99994 answered (9995.2 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+locked, 10000 phones, run 1: 9995.2 queries a second; median 0.271 ms, 99th percentile 2.371 ms; CPU of each loop [8% 8% 8% 8%]; 1.2 writes a sync (each shard's or loop's own); resident 52564 KiB; the load tool's CPU 19.8%; the table's lock (all loops): taken 92505, found held by another loop 933
+run 2: Chetan's count: 10000 phones connected, 0 refused; 10000 ready (startup answered), all in 0.095 s
+run 2: Chetan's count: 99993 answered (9943.6 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+locked, 10000 phones, run 2: 9943.6 queries a second; median 0.247 ms, 99th percentile 2.436 ms; CPU of each loop [9% 9% 9% 9%]; 1.1 writes a sync (each shard's or loop's own); resident 52412 KiB; the load tool's CPU 19.0%; the table's lock (all loops): taken 92452, found held by another loop 997
+run 3: Chetan's count: 10000 phones connected, 0 refused; 10000 ready (startup answered), all in 0.108 s
+run 3: Chetan's count: 99993 answered (9998.2 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+locked, 10000 phones, run 3: 9998.2 queries a second; median 0.259 ms, 99th percentile 3.301 ms; CPU of each loop [8% 9% 9% 8%]; 1.2 writes a sync (each shard's or loop's own); resident 51812 KiB; the load tool's CPU 17.9%; the table's lock (all loops): taken 92413, found held by another loop 957
+ladder, locked, 10000 phones, queries a second, all runs: the median of the runs 9995.2 a second (9943.6 to 9998.2)
+ladder, locked, 10000 phones, median, all runs: the median of the runs 0.259 ms (0.247 to 0.271)
+ladder, locked, 10000 phones, 99th percentile, all runs: the median of the runs 2.436 ms (2.371 to 3.301)
+ladder, locked, 10000 phones, resident, all runs: the median of the runs 52412 KiB (51812 to 52564)
+run 1: Chetan's count: 100000 phones connected, 0 refused; 100000 ready (startup answered), all in 1.369 s
+run 1: Chetan's count: 838114 answered (78275.4 a second), 0 errors, 161852 late (still waiting when their turn came), 0 lines lost
+one, 100000 phones, run 1: 78275.4 queries a second; median 749.841 ms, 99th percentile 1233.416 ms; CPU of each loop 97.6; 13352.7 writes a sync (each shard's or loop's own); resident 171976 KiB; the load tool's CPU 82.9%
+run 2: Chetan's count: 100000 phones connected, 0 refused; 100000 ready (startup answered), all in 1.178 s
+run 2: Chetan's count: 840793 answered (78310.6 a second), 0 errors, 159198 late (still waiting when their turn came), 0 lines lost
+one, 100000 phones, run 2: 78310.6 queries a second; median 715.058 ms, 99th percentile 1365.492 ms; CPU of each loop 97.7; 13058.3 writes a sync (each shard's or loop's own); resident 212212 KiB; the load tool's CPU 83.1%
+run 3: Chetan's count: 100000 phones connected, 0 refused; 100000 ready (startup answered), all in 1.288 s
+run 3: Chetan's count: 796744 answered (74355.2 a second), 0 errors, 203246 late (still waiting when their turn came), 0 lines lost
+one, 100000 phones, run 3: 74355.2 queries a second; median 802.254 ms, 99th percentile 1406.556 ms; CPU of each loop 97.5; 13744 writes a sync (each shard's or loop's own); resident 210112 KiB; the load tool's CPU 85.2%
+ladder, one, 100000 phones, queries a second, all runs: the median of the runs 78275.4 a second (74355.2 to 78310.6)
+ladder, one, 100000 phones, median, all runs: the median of the runs 749.841 ms (715.058 to 802.254)
+ladder, one, 100000 phones, 99th percentile, all runs: the median of the runs 1365.492 ms (1233.416 to 1406.556)
+ladder, one, 100000 phones, resident, all runs: the median of the runs 210112 KiB (171976 to 212212)
+run 1: Chetan's count: 100000 phones connected, 0 refused; 100000 ready (startup answered), all in 0.454 s
+run 1: Chetan's count: 999989 answered (99983.0 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+shards, 100000 phones, run 1: 99983.0 queries a second; median 0.886 ms, 99th percentile 7.588 ms; CPU of each loop [56% 56% 56% 56%]; 9.4 writes a sync (each shard's or loop's own); resident 152136 KiB; the load tool's CPU 123.1%; sent to other shards: 750620
+run 2: Chetan's count: 100000 phones connected, 0 refused; 100000 ready (startup answered), all in 0.473 s
+run 2: Chetan's count: 999991 answered (99986.7 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+shards, 100000 phones, run 2: 99986.7 queries a second; median 0.883 ms, 99th percentile 6.698 ms; CPU of each loop [111% 56% 56% 56%]; 9.7 writes a sync (each shard's or loop's own); resident 155920 KiB; the load tool's CPU 122.8%; sent to other shards: 749868
+run 3: Chetan's count: 100000 phones connected, 0 refused; 100000 ready (startup answered), all in 0.454 s
+run 3: Chetan's count: 999996 answered (99984.8 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+shards, 100000 phones, run 3: 99984.8 queries a second; median 0.882 ms, 99th percentile 8.945 ms; CPU of each loop [77% 56% 56% 77%]; 9.4 writes a sync (each shard's or loop's own); resident 151348 KiB; the load tool's CPU 123.0%; sent to other shards: 749566
+ladder, shards, 100000 phones, queries a second, all runs: the median of the runs 99984.8 a second (99983.0 to 99986.7)
+ladder, shards, 100000 phones, median, all runs: the median of the runs 0.883 ms (0.882 to 0.886)
+ladder, shards, 100000 phones, 99th percentile, all runs: the median of the runs 7.588 ms (6.698 to 8.945)
+ladder, shards, 100000 phones, resident, all runs: the median of the runs 152136 KiB (151348 to 155920)
+run 1: Chetan's count: 100000 phones connected, 0 refused; 100000 ready (startup answered), all in 0.486 s
+run 1: Chetan's count: 999993 answered (99983.6 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+aware, 100000 phones, run 1: 99983.6 queries a second; median 0.881 ms, 99th percentile 11.254 ms; CPU of each loop [54% 53% 54% 53%]; 12.25 writes a sync (each shard's or loop's own); resident 152732 KiB; the load tool's CPU 136.3%; sent to other shards: 0
+run 2: Chetan's count: 100000 phones connected, 0 refused; 100000 ready (startup answered), all in 0.572 s
+run 2: Chetan's count: 999992 answered (99983.7 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+aware, 100000 phones, run 2: 99983.7 queries a second; median 1.048 ms, 99th percentile 8.461 ms; CPU of each loop [55% 54% 54% 55%]; 12.45 writes a sync (each shard's or loop's own); resident 152040 KiB; the load tool's CPU 148.0%; sent to other shards: 0
+run 3: Chetan's count: 100000 phones connected, 0 refused; 100000 ready (startup answered), all in 0.510 s
+run 3: Chetan's count: 999992 answered (99939.0 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+aware, 100000 phones, run 3: 99939.0 queries a second; median 0.820 ms, 99th percentile 7.528 ms; CPU of each loop [50% 50% 50% 50%]; 9.85 writes a sync (each shard's or loop's own); resident 150064 KiB; the load tool's CPU 131.4%; sent to other shards: 0
+ladder, aware, 100000 phones, queries a second, all runs: the median of the runs 99983.6 a second (99939.0 to 99983.7)
+ladder, aware, 100000 phones, median, all runs: the median of the runs 0.881 ms (0.820 to 1.048)
+ladder, aware, 100000 phones, 99th percentile, all runs: the median of the runs 8.461 ms (7.528 to 11.254)
+ladder, aware, 100000 phones, resident, all runs: the median of the runs 152040 KiB (150064 to 152732)
+run 1: Chetan's count: 100000 phones connected, 0 refused; 100000 ready (startup answered), all in 0.441 s
+run 1: Chetan's count: 999996 answered (99987.1 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+locked, 100000 phones, run 1: 99987.1 queries a second; median 0.677 ms, 99th percentile 2.096 ms; CPU of each loop [41% 41% 41% 81%]; 8.8 writes a sync (each shard's or loop's own); resident 190108 KiB; the load tool's CPU 123.1%; the table's lock (all loops): taken 555569, found held by another loop 29388
+run 2: Chetan's count: 100000 phones connected, 0 refused; 100000 ready (startup answered), all in 0.453 s
+run 2: Chetan's count: 999988 answered (99983.4 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+locked, 100000 phones, run 2: 99983.4 queries a second; median 0.690 ms, 99th percentile 2.513 ms; CPU of each loop [40% 41% 40% 77%]; 9.2 writes a sync (each shard's or loop's own); resident 190984 KiB; the load tool's CPU 126.0%; the table's lock (all loops): taken 553317, found held by another loop 29708
+run 3: Chetan's count: 100000 phones connected, 0 refused; 100000 ready (startup answered), all in 0.443 s
+run 3: Chetan's count: 999990 answered (99944.2 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+locked, 100000 phones, run 3: 99944.2 queries a second; median 0.696 ms, 99th percentile 2.239 ms; CPU of each loop [78% 41% 38% 39%]; 8.7 writes a sync (each shard's or loop's own); resident 192012 KiB; the load tool's CPU 119.9%; the table's lock (all loops): taken 556705, found held by another loop 29382
+ladder, locked, 100000 phones, queries a second, all runs: the median of the runs 99983.4 a second (99944.2 to 99987.1)
+ladder, locked, 100000 phones, median, all runs: the median of the runs 0.69 ms (0.677 to 0.696)
+ladder, locked, 100000 phones, 99th percentile, all runs: the median of the runs 2.239 ms (2.096 to 2.513)
+ladder, locked, 100000 phones, resident, all runs: the median of the runs 190984 KiB (190108 to 192012)

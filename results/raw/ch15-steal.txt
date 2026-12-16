@@ -1,0 +1,41 @@
+# mela desk --loops 4 --accept HOW [--work W] and tokio-echo PORT 1 W with TOKIO_WORKER_THREADS=4 (Tokio 1.54.2); even: mela load --echo --phones 600 --threads 4 --busy 600 --for 5 --quiet 1; uneven: mela load --echo --phones 2000 --threads 4 --busy 4 --every 1000 --mixed --for 6 --quiet 1, W = 2000 (3 runs each)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores (8 performance, 4 efficiency), 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+even, hand, run 1: 117921.2 answers a second; median 4.991 ms, 99th percentile 6.241 ms; the server's CPU 298.8%
+even, hand, run 2: 118275.2 answers a second; median 4.946 ms, 99th percentile 7.698 ms; the server's CPU 292.0%
+even, hand, run 3: 118424.0 answers a second; median 4.937 ms, 99th percentile 7.058 ms; the server's CPU 294.4%
+even, hand, answers a second, all runs: the median of the runs 118275.2 a second (117921.2 to 118424.0)
+even, hand, 99th percentile, all runs: the median of the runs 7.058 ms (6.241 to 7.698)
+even, hand, the server's CPU, all runs: the median of the runs 294.4 % of a core (292.0 to 298.8)
+even, shared, run 1: 116320.8 answers a second; median 4.577 ms, 99th percentile 13.265 ms; the server's CPU 264.9%
+even, shared, run 2: 113884.6 answers a second; median 5.195 ms, 99th percentile 8.897 ms; the server's CPU 267.8%
+even, shared, run 3: 117601.6 answers a second; median 4.746 ms, 99th percentile 10.172 ms; the server's CPU 264.5%
+even, shared, answers a second, all runs: the median of the runs 116320.8 a second (113884.6 to 117601.6)
+even, shared, 99th percentile, all runs: the median of the runs 10.172 ms (8.897 to 13.265)
+even, shared, the server's CPU, all runs: the median of the runs 264.9 % of a core (264.5 to 267.8)
+even, tokio, run 1: 118226.4 answers a second; median 4.989 ms, 99th percentile 7.644 ms; the server's CPU 308.7%
+even, tokio, run 2: 114954.8 answers a second; median 5.070 ms, 99th percentile 9.565 ms; the server's CPU 300.4%
+even, tokio, run 3: 118569.4 answers a second; median 5.012 ms, 99th percentile 6.007 ms; the server's CPU 315.8%
+even, tokio, answers a second, all runs: the median of the runs 118226.4 a second (114954.8 to 118569.4)
+even, tokio, 99th percentile, all runs: the median of the runs 7.644 ms (6.007 to 9.565)
+even, tokio, the server's CPU, all runs: the median of the runs 308.7 % of a core (300.4 to 315.8)
+uneven, hand, run 1: the 4 busy phones 14930.3 answers a second; the steady phones median 0.408 ms, 99th percentile 0.786 ms; the server's CPU 357.8%; each loop: answers in its busiest second [23334 23322 23337 23333], CPU [91% 91% 91% 91%]
+uneven, hand, run 2: the 4 busy phones 15061.0 answers a second; the steady phones median 0.384 ms, 99th percentile 0.746 ms; the server's CPU 359.7%; each loop: answers in its busiest second [10941 10929 10930 10944], CPU [91% 91% 91% 91%]
+uneven, hand, run 3: the 4 busy phones 14649.2 answers a second; the steady phones median 0.417 ms, 99th percentile 0.918 ms; the server's CPU 353.8%; each loop: answers in its busiest second [23048 23060 23046 23075], CPU [89% 89% 89% 89%]
+uneven, hand, the busy phones' answers a second, all runs: the median of the runs 14930.3 a second (14649.2 to 15061.0)
+uneven, hand, the steady phones' 99th percentile, all runs: the median of the runs 0.786 ms (0.746 to 0.918)
+uneven, hand, the server's CPU, all runs: the median of the runs 357.8 % of a core (353.8 to 359.7)
+uneven, hand, loops with no busy phone, all runs: the median of the runs 0  (0 to 0)
+uneven, shared, run 1: the 4 busy phones 8843.3 answers a second; the steady phones median 0.745 ms, 99th percentile 1.296 ms; the server's CPU 217.9%; each loop: answers in its busiest second [27431 3117 27397 2929], CPU [99% 10% 99% 10%]
+uneven, shared, run 2: the 4 busy phones 15199.0 answers a second; the steady phones median 0.408 ms, 99th percentile 0.798 ms; the server's CPU 361.1%; each loop: answers in its busiest second [6677 6722 6615 6709], CPU [90% 91% 90% 91%]
+uneven, shared, run 3: the 4 busy phones 8330.2 answers a second; the steady phones median 0.304 ms, 99th percentile 1.594 ms; the server's CPU 210.0%; each loop: answers in its busiest second [28038 25061 2970 3152], CPU [99% 91% 9% 10%]
+uneven, shared, the busy phones' answers a second, all runs: the median of the runs 8843.3 a second (8330.2 to 15199.0)
+uneven, shared, the steady phones' 99th percentile, all runs: the median of the runs 1.296 ms (0.798 to 1.594)
+uneven, shared, the server's CPU, all runs: the median of the runs 217.9 % of a core (210.0 to 361.1)
+uneven, shared, loops with no busy phone, all runs: the median of the runs 2  (0 to 2)
+uneven, tokio, run 1: the 4 busy phones 13728.2 answers a second; the steady phones median 0.323 ms, 99th percentile 0.588 ms; the server's CPU 326.6%
+uneven, tokio, run 2: the 4 busy phones 13830.8 answers a second; the steady phones median 0.321 ms, 99th percentile 0.574 ms; the server's CPU 327.6%
+uneven, tokio, run 3: the 4 busy phones 13704.2 answers a second; the steady phones median 0.321 ms, 99th percentile 0.669 ms; the server's CPU 324.0%
+uneven, tokio, the busy phones' answers a second, all runs: the median of the runs 13728.2 a second (13704.2 to 13830.8)
+uneven, tokio, the steady phones' 99th percentile, all runs: the median of the runs 0.588 ms (0.574 to 0.669)
+uneven, tokio, the server's CPU, all runs: the median of the runs 326.6 % of a core (324.0 to 327.6)

@@ -55,6 +55,9 @@ pub struct Options {
     pub pace: usize,
     /// Threads, each with its own loop and its share of the phones.
     pub threads: usize,
+    /// Chapter 15: (shards, port): phone k calls shard k mod shards on
+    /// `port + k mod shards`, and asks only for ids that shard owns.
+    pub shard_aware: Option<(usize, u16)>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -109,8 +112,10 @@ struct Tool {
     phones: Vec<Phone>,
     counted: Counted,
     dice: Dice,
-    next_id: i64,
-    inserted: Vec<i64>,
+    /// For each shard (one, unless shard-aware): the next id to insert,
+    /// and the ids inserted so far.
+    next_id: Vec<i64>,
+    inserted: Vec<Vec<i64>>,
     stop_sending: bool,
     /// Phones waiting for their startup's answer, and phones gone.
     starting: usize,
@@ -175,13 +180,21 @@ fn run_one(opts: Options, all_ready: Arc<Barrier>) -> io::Result<Counted> {
     let hello = pgwire::startup("khoya", "desk");
     let (n, pace, to) = (opts.phones, opts.pace, opts.to.clone());
     let first_id = opts.first_id;
+    let shards = opts.shard_aware.map_or(1, |(s, _)| s.max(1));
     let tool = Rc::new(RefCell::new(Tool {
         opts,
         phones: Vec::with_capacity(n),
         counted: Counted::default(),
         dice: Dice::new(7),
-        next_id: first_id,
-        inserted: Vec::new(),
+        // Shard s's ids: the first at or after first_id that s owns, then
+        // every `shards`th.
+        next_id: (0..shards)
+            .map(|s| {
+                let off = (s as i64 - first_id).rem_euclid(shards as i64);
+                first_id + off
+            })
+            .collect(),
+        inserted: vec![Vec::new(); shards],
         stop_sending: false,
         starting: 0,
         gone: 0,
@@ -193,7 +206,14 @@ fn run_one(opts: Options, all_ready: Arc<Barrier>) -> io::Result<Counted> {
         while pace > 0 && starting(&tool) >= pace {
             lp.turn(true)?;
         }
-        match call(&mut lp, to[k % to.len()], &hello) {
+        let to = match tool.borrow().opts.shard_aware {
+            Some((s, port)) => {
+                let p = port.saturating_add((k % s.max(1)) as u16);
+                SocketAddr::from(([127, 0, 0, 1], p))
+            }
+            None => to[k % to.len()],
+        };
+        match call(&mut lp, to, &hello) {
             Ok(p) => {
                 let i = {
                     let mut tl = tool.borrow_mut();
@@ -332,17 +352,19 @@ fn ask(lp: &mut Loop, tool: &Shared, k: usize) {
         if tl.phones[k].state != State::Idle || tl.stop_sending {
             return;
         }
+        let shards = tl.next_id.len();
+        let s = k % shards;
         let read = !tl.opts.keep_acked
-            && !tl.inserted.is_empty()
+            && !tl.inserted[s].is_empty()
             && tl.dice.roll() % 100 < tl.opts.reads_percent;
         let (sql, id) = if read {
-            let i = tl.dice.roll() as usize % tl.inserted.len();
-            let id = tl.inserted[i];
+            let i = tl.dice.roll() as usize % tl.inserted[s].len();
+            let id = tl.inserted[s][i];
             tl.counted.reads += 1;
             (format!("SELECT * FROM notices WHERE id = {id}"), None)
         } else {
-            let id = tl.next_id;
-            tl.next_id += 1;
+            let id = tl.next_id[s];
+            tl.next_id[s] += shards as i64;
             tl.counted.inserts += 1;
             (
                 format!("INSERT INTO notices VALUES ({id}, '{}')", notice()),
@@ -400,7 +422,8 @@ fn serve(lp: &mut Loop, tool: &Shared, k: usize) {
                 (b'E', _) => tl.counted.errors += 1,
                 (b'C', State::Waiting(_, Some(id))) => {
                     if body.starts_with(b"INSERT") {
-                        tl.inserted.push(id);
+                        let s = k % tl.inserted.len();
+                        tl.inserted[s].push(id);
                         if tl.opts.keep_acked {
                             tl.counted.acked.push(id);
                         }
@@ -445,6 +468,49 @@ fn serve(lp: &mut Loop, tool: &Shared, k: usize) {
     }
     if again_now {
         ask(lp, tool, k);
+    }
+}
+
+/// Chapter 15: one phone opens a session and reads what the startup
+/// answer says about the shards (`mela_shards`, `mela_shard_port`), then
+/// hangs up: (shards, port of shard 0).
+pub fn which_shards(to: SocketAddr) -> io::Result<(usize, u16)> {
+    let mut line = TcpStream::connect(to)?;
+    line.set_read_timeout(Some(Duration::from_secs(10)))?;
+    line.write_all(&pgwire::startup("khoya", "desk"))?;
+    let mut inb = InBuf::default();
+    let mut buf = [0u8; 4096];
+    let (mut shards, mut port) = (None, None);
+    loop {
+        while let Some((kind, body)) = pgwire::next_from_server(&mut inb)
+            .map_err(|e| io::Error::other(e.to_string()))?
+        {
+            if kind == b'S' {
+                let mut parts = body.split(|b| *b == 0);
+                let name = parts.next().unwrap_or_default();
+                let value =
+                    String::from_utf8_lossy(parts.next().unwrap_or_default());
+                match name {
+                    b"mela_shards" => shards = value.parse().ok(),
+                    b"mela_shard_port" => port = value.parse().ok(),
+                    _ => {}
+                }
+            }
+            if kind == b'Z' {
+                let _ = line.write_all(&pgwire::message(b'X', &[]));
+                return match (shards, port) {
+                    (Some(s), Some(p)) if s > 0 => Ok((s, p)),
+                    _ => Err(io::Error::other(
+                        "the server did not say where its shards are",
+                    )),
+                };
+            }
+        }
+        let n = line.read(&mut buf)?;
+        if n == 0 {
+            return Err(ErrorKind::UnexpectedEof.into());
+        }
+        inb.push(&buf[..n]);
     }
 }
 

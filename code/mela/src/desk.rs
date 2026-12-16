@@ -11,10 +11,11 @@
 //! Not one line of this file names a kernel.
 
 use crate::buffer::{InBuf, WriteQueue, frame};
+use crate::cores::{self, Here, Plan, Server};
 use crate::echo::say;
 use crate::executor::{self, Executor, Line, Listener, Shared, Spawner};
-use crate::pool::{Outcome, register_line};
-use crate::runtime::{AfterJob, Loop};
+use crate::pool::{Outcome, fingerprint, register_line};
+use crate::runtime::{AfterJob, Loop, READ_BYTES};
 use crate::sys::memory::resident_kib;
 use std::cell::{Cell, RefCell};
 use std::fs::{File, OpenOptions};
@@ -36,6 +37,13 @@ pub struct Options {
     pub workers: usize,
     /// Every wake-up, callback and poll, for one phone in slow motion.
     pub show: bool,
+    /// Chapter 15: work done in the loop for every message before its
+    /// receipt: the message's fingerprint, this many rounds (`--work`).
+    pub work: u32,
+    /// Chapter 15 (`--short-reads`): a read that returned less than the
+    /// loop's buffer emptied the line, so after a receipt wait for the
+    /// lamp instead of reading again to hear "not now".
+    pub short_reads: bool,
 }
 
 impl Default for Options {
@@ -45,6 +53,8 @@ impl Default for Options {
             sync: true,
             workers: 4,
             show: false,
+            work: 0,
+            short_reads: false,
         }
     }
 }
@@ -54,6 +64,8 @@ struct Desk {
     register: Option<Arc<File>>,
     sync: bool,
     show: bool,
+    work: u32,
+    short_reads: bool,
     phones: Cell<usize>,
     receipts: Cell<u64>,
     said: Cell<(usize, u64)>,
@@ -72,6 +84,8 @@ impl Desk {
             register,
             sync: o.sync,
             show: o.show,
+            work: o.work,
+            short_reads: o.short_reads,
             phones: Cell::new(0),
             receipts: Cell::new(0),
             said: Cell::new((usize::MAX, 0)), // the first report always
@@ -123,6 +137,9 @@ struct Phone {
     fd: RawFd,
     inb: InBuf,
     out: WriteQueue,
+    /// The last read returned less than the loop's buffer: the line was
+    /// empty then, and the lamp will light for anything that comes after.
+    empty: bool,
 }
 
 type Carried = Rc<RefCell<Phone>>;
@@ -186,7 +203,14 @@ fn welcome(lp: &mut Loop, desk: &Rc<Desk>, line: TcpStream) -> io::Result<()> {
     lp.add(fd)?;
     let inb = InBuf::default();
     let out = WriteQueue::default();
-    let p = Rc::new(RefCell::new(Phone { line, fd, inb, out }));
+    let empty = false;
+    let p = Rc::new(RefCell::new(Phone {
+        line,
+        fd,
+        inb,
+        out,
+        empty,
+    }));
     on_readable(lp, Rc::clone(desk), p);
     Ok(())
 }
@@ -194,13 +218,21 @@ fn welcome(lp: &mut Loop, desk: &Rc<Desk>, line: TcpStream) -> io::Result<()> {
 /// 1. Something to read: read until "not now" or a whole message.
 fn on_readable(lp: &mut Loop, desk: Rc<Desk>, p: Carried) {
     let fd = p.borrow().fd;
-    let got = read_message(lp, &mut p.borrow_mut());
+    let got = read_message(lp, &mut p.borrow_mut(), desk.short_reads);
     match got {
         Ok(Some(msg)) => to_the_back_room(lp, desk, p, msg),
         Ok(None) => {
             desk.step(lp, "read: not now; callback 1 waits for a lamp");
-            let again = move |lp: &mut Loop| on_readable(lp, desk, p);
-            lp.when_readable(fd, Box::new(again));
+            let short = desk.short_reads;
+            let again = move |lp: &mut Loop| {
+                p.borrow_mut().empty = false; // the lamp: something new
+                on_readable(lp, desk, p)
+            };
+            if short {
+                lp.when_new_bytes(fd, Box::new(again));
+            } else {
+                lp.when_readable(fd, Box::new(again));
+            }
         }
         Err(_) => hang_up(lp, &desk, &p),
     }
@@ -209,8 +241,12 @@ fn on_readable(lp: &mut Loop, desk: Rc<Desk>, p: Carried) {
 fn to_the_back_room(lp: &mut Loop, desk: Rc<Desk>, p: Carried, msg: Vec<u8>) {
     desk.step(lp, &format!("a whole message, {} bytes", msg.len() + 4));
     let Some(file) = desk.register.clone() else {
-        let out = Ok(frame(&msg));
-        return after_register(lp, desk, p, out);
+        let receipt = frame(&msg);
+        if desk.work > 0 {
+            // Chapter 15: the work stays in the loop, on its core.
+            std::hint::black_box(fingerprint(&receipt, desk.work));
+        }
+        return after_register(lp, desk, p, Ok(receipt));
     };
     let (sync, keep, d) = (desk.sync, Rc::clone(&p), Rc::clone(&desk));
     let work = Box::new(move || register(&file, &msg, sync));
@@ -258,14 +294,22 @@ fn on_writable(lp: &mut Loop, desk: Rc<Desk>, p: Carried) {
 
 /// Reads until a whole message is in the buffer (Ok(Some)), or the kernel
 /// says "not now" (Ok(None)). A hang-up, or a bad length, is an error.
-fn read_message(lp: &mut Loop, ph: &mut Phone) -> io::Result<Option<Vec<u8>>> {
+/// With `short`, a short read counts as "not now" without asking again.
+fn read_message(
+    lp: &mut Loop,
+    ph: &mut Phone,
+    short: bool,
+) -> io::Result<Option<Vec<u8>>> {
     loop {
         if let Some(m) = ph.inb.take_message().map_err(io::Error::other)? {
             return Ok(Some(m));
         }
+        if short && ph.empty {
+            return Ok(None);
+        }
         match lp.read(&mut ph.line, &mut ph.inb) {
             Ok(0) => return Err(ErrorKind::UnexpectedEof.into()),
-            Ok(_) => {}
+            Ok(n) => ph.empty = n < READ_BYTES,
             Err(e) if e.kind() == ErrorKind::WouldBlock => return Ok(None),
             Err(e) => return Err(e),
         }
@@ -278,6 +322,29 @@ fn hang_up(lp: &mut Loop, desk: &Desk, p: &Carried) {
     lp.forget(p.borrow().fd);
     desk.phones.set(desk.phones.get() - 1);
     desk.step(lp, "the phone hung up");
+}
+
+// --- Chapter 15: the callback desk on every core ---
+
+/// Karan's desk, with callbacks, on `plan.loops` loops: each loop a desk
+/// of its own, with its share of the phones (`cores.rs`). It serves until
+/// the program stops.
+pub fn serve_on_loops(plan: Plan, o: Options) -> io::Result<()> {
+    cores::run(plan, move |_lp: &mut Loop, _here: &Here<()>| {
+        let desk = Rc::new(Desk::new(&o)?);
+        let (d1, d2) = (Rc::clone(&desk), Rc::clone(&desk));
+        Ok(Server {
+            welcome: Rc::new(move |lp: &mut Loop, line: TcpStream| {
+                if welcome(lp, &d1, line).is_err() {
+                    d1.phones.set(d1.phones.get() - 1);
+                }
+            }),
+            note: Rc::new(|_: &mut Loop, ()| {}),
+            counts: Rc::new(move || {
+                (d2.phones.get() as u64, d2.receipts.get())
+            }),
+        })
+    })
 }
 
 // --- Aditi's desk: async/await ---
@@ -413,6 +480,35 @@ mod tests {
             let a = start(tasks, Some(path.clone()));
             crate::messages::photo_then_line(a).unwrap();
             std::fs::remove_file(path).unwrap();
+        }
+    }
+
+    #[test]
+    fn short_reads_miss_no_message() {
+        use std::io::{Read, Write};
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let a = l.local_addr().unwrap();
+        let o = Options {
+            short_reads: true,
+            ..Options::default()
+        };
+        thread::spawn(move || serve_with_callbacks(vec![l], o));
+        let mut line = std::net::TcpStream::connect(a).unwrap();
+        let wait = Some(std::time::Duration::from_secs(5)); // a lost lamp
+        line.set_read_timeout(wait).unwrap();
+        let msg = frame(GUDIYA.as_bytes());
+        let mut back = vec![0; msg.len()];
+        // One at a time, then two at once: each comes back, none waits.
+        for _ in 0..200 {
+            line.write_all(&msg).unwrap();
+            line.read_exact(&mut back).unwrap();
+            assert_eq!(back, msg);
+        }
+        line.write_all(&[msg.clone(), msg.clone()].concat())
+            .unwrap();
+        for _ in 0..2 {
+            line.read_exact(&mut back).unwrap();
+            assert_eq!(back, msg);
         }
     }
 

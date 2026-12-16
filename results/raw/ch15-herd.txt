@@ -1,0 +1,24 @@
+# mela desk --loops 4 --accept HOW; mela load --echo --phones PHONES [--from-ips 64] --threads 4 --every 1000 --for 2 --quiet 1 (3 runs each)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores (8 performance, 4 efficiency), 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+shared, 10000 phones, run 1: connected in 1.634 s; phones given to each loop [2202 496 1388 783]; calls taken [2202 496 1388 783]; listener lit [1858 575 1523 967]; found nothing [341 235 525 404]
+shared, 10000 phones, run 2: connected in 0.875 s; phones given to each loop [3198 2150 2486 2166]; calls taken [3198 2150 2486 2166]; listener lit [2368 1649 1940 1692]; found nothing [304 262 303 284]
+shared, 10000 phones, run 3: connected in 0.715 s; phones given to each loop [2660 4686 1503 1151]; calls taken [2660 4686 1503 1151]; listener lit [2678 3427 1779 1242]; found nothing [926 642 726 439]
+shared, 10000 phones, all connected, all runs: the median of the runs 0.875 s (0.715 to 1.634)
+shared, 10000 phones, wake-ups of a listener per call taken, all runs: the median of the runs 0.913  (0.765 to 1.011)
+shared, 10000 phones, wake-ups that found nothing per call taken, all runs: the median of the runs 0.273  (0.115 to 0.309)
+shared, 10000 phones, the busiest loop's share of the phones, all runs: the median of the runs 32 % (22.0 to 46.9)
+hand, 10000 phones, run 1: connected in 0.895 s; phones given to each loop [2500 2500 2500 2500]; calls taken [10000 0 0 0]; listener lit [4072 0 0 0]; found nothing [0 0 0 0]
+hand, 10000 phones, run 2: connected in 0.768 s; phones given to each loop [2500 2500 2500 2500]; calls taken [10000 0 0 0]; listener lit [4562 0 0 0]; found nothing [0 0 0 0]
+hand, 10000 phones, run 3: connected in 0.610 s; phones given to each loop [2500 2500 2500 2500]; calls taken [10000 0 0 0]; listener lit [3258 0 0 0]; found nothing [0 0 0 0]
+hand, 10000 phones, all connected, all runs: the median of the runs 0.768 s (0.610 to 0.895)
+hand, 10000 phones, wake-ups of a listener per call taken, all runs: the median of the runs 0.407  (0.326 to 0.456)
+hand, 10000 phones, wake-ups that found nothing per call taken, all runs: the median of the runs 0  (0.000 to 0.000)
+hand, 10000 phones, the busiest loop's share of the phones, all runs: the median of the runs 25 % (25.0 to 25.0)
+reuseport, 10000 phones, run 1: connected in 0.639 s; phones given to each loop [0 10000 0 0]; calls taken [0 10000 0 0]; listener lit [0 3066 0 0]; found nothing [0 0 0 0]
+reuseport, 10000 phones, run 2: connected in 0.623 s; phones given to each loop [0 10000 0 0]; calls taken [0 10000 0 0]; listener lit [0 2841 0 0]; found nothing [0 0 0 0]
+reuseport, 10000 phones, run 3: connected in 0.585 s; phones given to each loop [10000 0 0 0]; calls taken [10000 0 0 0]; listener lit [2763 0 0 0]; found nothing [0 0 0 0]
+reuseport, 10000 phones, all connected, all runs: the median of the runs 0.623 s (0.585 to 0.639)
+reuseport, 10000 phones, wake-ups of a listener per call taken, all runs: the median of the runs 0.284  (0.276 to 0.307)
+reuseport, 10000 phones, wake-ups that found nothing per call taken, all runs: the median of the runs 0  (0.000 to 0.000)
+reuseport, 10000 phones, the busiest loop's share of the phones, all runs: the median of the runs 100 % (100.0 to 100.0)

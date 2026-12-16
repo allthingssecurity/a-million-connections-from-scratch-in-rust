@@ -40,12 +40,20 @@
 //! that speak PostgreSQL's protocol, any number on one loop. Chapter 12
 //! adds `echoload`: Chetan's phones for any echo server, mela's or another
 //! runtime's, with the server's memory and CPU read between the parts of
-//! the run. It is learning code: not audited, and not meant to carry real
-//! traffic.
+//! the run. Chapter 15 adds `cores`, one loop on each core with four ways
+//! to share the listening port (one listener in every loop, Linux's
+//! `EPOLLEXCLUSIVE`, `SO_REUSEPORT`, or one loop that hands each call on);
+//! `mailbox`, a lane between every pair of loops with chapter 7's wake-up
+//! line; `shards`, chapter 11's database split so that each loop owns the
+//! ids that leave its number as the remainder, and asks the owner by
+//! message for the others; and `locked`, Karan's one table behind one lock
+//! for every loop. It is learning code: not audited, and not meant to carry
+//! real traffic.
 #![deny(unsafe_code)]
 
 pub mod broker;
 pub mod buffer;
+pub mod cores;
 pub mod db;
 pub mod desk;
 pub mod echo;
@@ -53,6 +61,8 @@ pub mod echoload;
 pub mod event_loop;
 pub mod executor;
 pub mod http;
+pub mod locked;
+pub mod mailbox;
 pub mod messages;
 pub mod nonblocking;
 pub mod pgload;
@@ -62,6 +72,7 @@ pub mod pool;
 pub mod readiness;
 pub mod resp;
 pub mod runtime;
+pub mod shards;
 pub mod sql;
 pub mod store;
 pub mod sys;

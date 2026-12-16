@@ -1,0 +1,60 @@
+# mela desk --loops 4 --accept HOW [--work W] and tokio-echo PORT 1 W with TOKIO_WORKER_THREADS=4 (Tokio 1.54.2); even: mela load --echo --phones 600 --threads 4 --busy 600 --for 5 --quiet 1; uneven: mela load --echo --phones 2000 --threads 4 --busy 4 --every 1000 --mixed --for 6 --quiet 1, W = 2000 (3 runs each)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# the server pinned to CPUs 0-3 (taskset -c 0-3), the load tool to CPUs 4-7 (taskset -c 4-7)
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+even, hand, run 1: 727755.4 answers a second; median 0.563 ms, 99th percentile 5.085 ms; the server's CPU 350.0%
+even, hand, run 2: 757394.8 answers a second; median 0.563 ms, 99th percentile 4.916 ms; the server's CPU 353.8%
+even, hand, run 3: 756749.8 answers a second; median 0.576 ms, 99th percentile 5.093 ms; the server's CPU 351.2%
+even, hand, answers a second, all runs: the median of the runs 756749.8 a second (727755.4 to 757394.8)
+even, hand, 99th percentile, all runs: the median of the runs 5.085 ms (4.916 to 5.093)
+even, hand, the server's CPU, all runs: the median of the runs 351.2 % of a core (350.0 to 353.8)
+even, reuseport, run 1: 889691.8 answers a second; median 0.552 ms, 99th percentile 3.590 ms; the server's CPU 373.6%
+even, reuseport, run 2: 1027931.4 answers a second; median 0.520 ms, 99th percentile 1.330 ms; the server's CPU 397.8%
+even, reuseport, run 3: 932654.2 answers a second; median 0.523 ms, 99th percentile 1.872 ms; the server's CPU 387.2%
+even, reuseport, answers a second, all runs: the median of the runs 932654.2 a second (889691.8 to 1027931.4)
+even, reuseport, 99th percentile, all runs: the median of the runs 1.872 ms (1.330 to 3.590)
+even, reuseport, the server's CPU, all runs: the median of the runs 387.2 % of a core (373.6 to 397.8)
+even, tokio, run 1: 944534.8 answers a second; median 0.593 ms, 99th percentile 1.611 ms; the server's CPU 390.8%
+even, tokio, run 2: 796114.2 answers a second; median 0.627 ms, 99th percentile 2.263 ms; the server's CPU 364.8%
+even, tokio, run 3: 871817.4 answers a second; median 0.610 ms, 99th percentile 1.772 ms; the server's CPU 387.8%
+even, tokio, answers a second, all runs: the median of the runs 871817.4 a second (796114.2 to 944534.8)
+even, tokio, 99th percentile, all runs: the median of the runs 1.772 ms (1.611 to 2.263)
+even, tokio, the server's CPU, all runs: the median of the runs 387.8 % of a core (364.8 to 390.8)
+uneven, hand, run 1: the 4 busy phones 14487.5 answers a second; the steady phones median 0.433 ms, 99th percentile 0.925 ms; the server's CPU 365.2%; each loop: answers in its busiest second [6421 6426 6419 6441], CPU [131% 91% 91% 91%]
+uneven, hand, run 2: the 4 busy phones 14122.3 answers a second; the steady phones median 0.439 ms, 99th percentile 1.042 ms; the server's CPU 361.7%; each loop: answers in its busiest second [18504 18499 18437 18489], CPU [91% 91% 91% 91%]
+uneven, hand, run 3: the 4 busy phones 11609.5 answers a second; the steady phones median 0.423 ms, 99th percentile 1.306 ms; the server's CPU 293.2%; each loop: answers in its busiest second [16631 14930 10739 1712], CPU [100% 182% 91% 11%]
+uneven, hand, run 4: the 4 busy phones 14075.8 answers a second; the steady phones median 0.436 ms, 99th percentile 1.002 ms; the server's CPU 361.0%; each loop: answers in its busiest second [22268 22330 22291 22273], CPU [91% 91% 91% 91%]
+uneven, hand, run 5: the 4 busy phones 8041.8 answers a second; the steady phones median 0.303 ms, 99th percentile 1.708 ms; the server's CPU 212.0%; each loop: answers in its busiest second [28945 26279 3500 3499], CPU [154% 50% 16% 0%]
+uneven, hand, run 6: the 4 busy phones 11543.2 answers a second; the steady phones median 0.432 ms, 99th percentile 1.521 ms; the server's CPU 291.0%; each loop: answers in its busiest second [11778 10403 10385 1221], CPU [100% 178% 91% 12%]
+uneven, hand, run 7: the 4 busy phones 8028.2 answers a second; the steady phones median 0.298 ms, 99th percentile 1.715 ms; the server's CPU 212.7%; each loop: answers in its busiest second [28969 26175 3500 3497], CPU [156% 52% 6% 6%]
+uneven, hand, run 8: the 4 busy phones 11694.0 answers a second; the steady phones median 0.437 ms, 99th percentile 1.311 ms; the server's CPU 293.0%; each loop: answers in its busiest second [16784 15080 15088 2220], CPU [200% 91% 91% 10%]
+uneven, hand, run 9: the 4 busy phones 11747.7 answers a second; the steady phones median 0.422 ms, 99th percentile 1.320 ms; the server's CPU 292.7%; each loop: answers in its busiest second [7363 6573 6622 1216], CPU [144% 91% 91% 11%]
+uneven, hand, the busy phones' answers a second, all runs: the median of the runs 11694 a second (8028.2 to 14487.5)
+uneven, hand, the steady phones' 99th percentile, all runs: the median of the runs 1.311 ms (0.925 to 1.715)
+uneven, hand, the server's CPU, all runs: the median of the runs 293 % of a core (212.0 to 365.2)
+uneven, hand, loops with no busy phone, all runs: the median of the runs 1  (0 to 2)
+uneven, reuseport, run 1: the 4 busy phones 14531.5 answers a second; the steady phones median 0.435 ms, 99th percentile 1.001 ms; the server's CPU 365.0%; each loop: answers in its busiest second [18800 18890 18756 18821], CPU [91% 92% 91% 91%]
+uneven, reuseport, run 2: the 4 busy phones 8066.2 answers a second; the steady phones median 0.288 ms, 99th percentile 1.710 ms; the server's CPU 212.0%; each loop: answers in its busiest second [7311 1743 10971 1748], CPU [100% 11% 91% 11%]
+uneven, reuseport, run 3: the 4 busy phones 14495.0 answers a second; the steady phones median 0.433 ms, 99th percentile 0.989 ms; the server's CPU 365.0%; each loop: answers in its busiest second [22846 22875 22832 22802], CPU [91% 91% 91% 91%]
+uneven, reuseport, run 4: the 4 busy phones 11657.0 answers a second; the steady phones median 0.431 ms, 99th percentile 1.311 ms; the server's CPU 292.8%; each loop: answers in its busiest second [3239 26138 23326 23439], CPU [11% 100% 91% 91%]
+uneven, reuseport, run 5: the 4 busy phones 14573.2 answers a second; the steady phones median 0.432 ms, 99th percentile 0.911 ms; the server's CPU 364.7%; each loop: answers in its busiest second [22979 22988 23009 23005], CPU [91% 91% 91% 91%]
+uneven, reuseport, run 6: the 4 busy phones 8601.8 answers a second; the steady phones median 0.653 ms, 99th percentile 1.395 ms; the server's CPU 222.7%; each loop: answers in its busiest second [1730 2169 16885 17024], CPU [11% 11% 99% 199%]
+uneven, reuseport, run 7: the 4 busy phones 11664.0 answers a second; the steady phones median 0.426 ms, 99th percentile 1.303 ms; the server's CPU 293.8%; each loop: answers in its busiest second [7141 6513 1289 6491], CPU [100% 91% 12% 91%]
+uneven, reuseport, run 8: the 4 busy phones 11569.8 answers a second; the steady phones median 0.438 ms, 99th percentile 1.501 ms; the server's CPU 291.0%; each loop: answers in its busiest second [7285 1149 6602 6641], CPU [143% 10% 91% 91%]
+uneven, reuseport, run 9: the 4 busy phones 11771.7 answers a second; the steady phones median 0.418 ms, 99th percentile 1.316 ms; the server's CPU 292.3%; each loop: answers in its busiest second [12057 10875 10876 1750], CPU [100% 91% 91% 21%]
+uneven, reuseport, the busy phones' answers a second, all runs: the median of the runs 11664 a second (8066.2 to 14573.2)
+uneven, reuseport, the steady phones' 99th percentile, all runs: the median of the runs 1.311 ms (0.911 to 1.710)
+uneven, reuseport, the server's CPU, all runs: the median of the runs 292.8 % of a core (212.0 to 365.0)
+uneven, reuseport, loops with no busy phone, all runs: the median of the runs 1  (0 to 2)
+uneven, tokio, run 1: the 4 busy phones 14029.2 answers a second; the steady phones median 0.286 ms, 99th percentile 0.535 ms; the server's CPU 347.0%
+uneven, tokio, run 2: the 4 busy phones 13772.7 answers a second; the steady phones median 0.290 ms, 99th percentile 0.652 ms; the server's CPU 343.7%
+uneven, tokio, run 3: the 4 busy phones 13775.5 answers a second; the steady phones median 0.289 ms, 99th percentile 0.593 ms; the server's CPU 342.8%
+uneven, tokio, run 4: the 4 busy phones 13900.8 answers a second; the steady phones median 0.292 ms, 99th percentile 0.544 ms; the server's CPU 345.8%
+uneven, tokio, run 5: the 4 busy phones 13918.8 answers a second; the steady phones median 0.288 ms, 99th percentile 0.543 ms; the server's CPU 345.2%
+uneven, tokio, run 6: the 4 busy phones 13965.7 answers a second; the steady phones median 0.286 ms, 99th percentile 0.544 ms; the server's CPU 346.3%
+uneven, tokio, run 7: the 4 busy phones 13904.3 answers a second; the steady phones median 0.289 ms, 99th percentile 0.535 ms; the server's CPU 344.8%
+uneven, tokio, run 8: the 4 busy phones 13767.8 answers a second; the steady phones median 0.299 ms, 99th percentile 0.542 ms; the server's CPU 344.3%
+uneven, tokio, run 9: the 4 busy phones 13947.0 answers a second; the steady phones median 0.287 ms, 99th percentile 0.531 ms; the server's CPU 345.8%
+uneven, tokio, the busy phones' answers a second, all runs: the median of the runs 13904.3 a second (13767.8 to 14029.2)
+uneven, tokio, the steady phones' 99th percentile, all runs: the median of the runs 0.543 ms (0.531 to 0.652)
+uneven, tokio, the server's CPU, all runs: the median of the runs 345.2 % of a core (342.8 to 347.0)

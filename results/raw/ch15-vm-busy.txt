@@ -1,0 +1,100 @@
+# mela db [--shards 4 [--shard-port 10100] | --locked 4]; mela load --db --phones N --busy N --for 8 --threads 4 [--shard-aware] [--reads 100] (3 runs each)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# the server pinned to CPUs 0-3 (taskset -c 0-3), the load tool to CPUs 4-7 (taskset -c 4-7)
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+reads 50%: one, 1000 phones, run 1: 96798.1 queries a second; median 10.365 ms, 99th percentile 15.184 ms; CPU of each loop 98.45; 206.1 writes a sync (each shard's or loop's own); resident 130888 KiB; the load tool's CPU 77.5%
+reads 50%: one, 1000 phones, run 2: 97822.2 queries a second; median 10.325 ms, 99th percentile 15.271 ms; CPU of each loop 98.45; 205.25 writes a sync (each shard's or loop's own); resident 104304 KiB; the load tool's CPU 77.4%
+reads 50%: one, 1000 phones, run 3: 97200.8 queries a second; median 10.471 ms, 99th percentile 15.914 ms; CPU of each loop 98.5; 205.65 writes a sync (each shard's or loop's own); resident 126164 KiB; the load tool's CPU 78.1%
+busy, reads 50%, one, 1000 phones, queries a second, all runs: the median of the runs 97200.8 a second (96798.1 to 97822.2)
+busy, reads 50%, one, 1000 phones, median, all runs: the median of the runs 10.365 ms (10.325 to 10.471)
+busy, reads 50%, one, 1000 phones, 99th percentile, all runs: the median of the runs 15.271 ms (15.184 to 15.914)
+busy, reads 50%, one, 1000 phones, writes a sync, all runs: the median of the runs 205.65  (205.25 to 206.1)
+busy, reads 50%, one, 1000 phones, the load tool's CPU, all runs: the median of the runs 77.5 % of a core (77.4 to 78.1)
+reads 50%: shards, 1000 phones, run 1: 284498.8 queries a second; median 3.109 ms, 99th percentile 11.046 ms; CPU of each loop [72% 78% 77% 79%]; 58.15 writes a sync (each shard's or loop's own); resident 432036 KiB; the load tool's CPU 245.9%; sent to other shards: 1706818
+reads 50%: shards, 1000 phones, run 2: 284200.4 queries a second; median 3.100 ms, 99th percentile 11.062 ms; CPU of each loop [75% 74% 80% 72%]; 58.8 writes a sync (each shard's or loop's own); resident 457548 KiB; the load tool's CPU 250.0%; sent to other shards: 1706278
+reads 50%: shards, 1000 phones, run 3: 254187.5 queries a second; median 3.280 ms, 99th percentile 16.671 ms; CPU of each loop [146% 77% 78% 79%]; 68.4 writes a sync (each shard's or loop's own); resident 206924 KiB; the load tool's CPU 219.7%; sent to other shards: 1526482
+busy, reads 50%, shards, 1000 phones, queries a second, all runs: the median of the runs 284200.4 a second (254187.5 to 284498.8)
+busy, reads 50%, shards, 1000 phones, median, all runs: the median of the runs 3.109 ms (3.100 to 3.280)
+busy, reads 50%, shards, 1000 phones, 99th percentile, all runs: the median of the runs 11.062 ms (11.046 to 16.671)
+busy, reads 50%, shards, 1000 phones, writes a sync, all runs: the median of the runs 58.8  (58.15 to 68.4)
+busy, reads 50%, shards, 1000 phones, the load tool's CPU, all runs: the median of the runs 245.9 % of a core (219.7 to 250.0)
+reads 50%: aware, 1000 phones, run 1: 365954.7 queries a second; median 2.712 ms, 99th percentile 7.448 ms; CPU of each loop [74% 79% 72% 71%]; 83.45 writes a sync (each shard's or loop's own); resident 433744 KiB; the load tool's CPU 248.5%; sent to other shards: 0
+reads 50%: aware, 1000 phones, run 2: 353371.4 queries a second; median 2.760 ms, 99th percentile 7.614 ms; CPU of each loop [70% 75% 68% 83%]; 85.65 writes a sync (each shard's or loop's own); resident 444340 KiB; the load tool's CPU 246.4%; sent to other shards: 0
+reads 50%: aware, 1000 phones, run 3: 340243.5 queries a second; median 2.777 ms, 99th percentile 8.822 ms; CPU of each loop [73% 86% 74% 73%]; 89.75 writes a sync (each shard's or loop's own); resident 410276 KiB; the load tool's CPU 256.2%; sent to other shards: 0
+busy, reads 50%, aware, 1000 phones, queries a second, all runs: the median of the runs 353371.4 a second (340243.5 to 365954.7)
+busy, reads 50%, aware, 1000 phones, median, all runs: the median of the runs 2.76 ms (2.712 to 2.777)
+busy, reads 50%, aware, 1000 phones, 99th percentile, all runs: the median of the runs 7.614 ms (7.448 to 8.822)
+busy, reads 50%, aware, 1000 phones, writes a sync, all runs: the median of the runs 85.65  (83.45 to 89.75)
+busy, reads 50%, aware, 1000 phones, the load tool's CPU, all runs: the median of the runs 248.5 % of a core (246.4 to 256.2)
+reads 50%: locked, 1000 phones, run 1: 392520.0 queries a second; median 2.365 ms, 99th percentile 7.133 ms; CPU of each loop [72% 154% 72% 72%]; 105.45 writes a sync (each shard's or loop's own); resident 299220 KiB; the load tool's CPU 262.3%; the table's lock (all loops): taken 1586500, found held by another loop 224472
+reads 50%: locked, 1000 phones, run 2: 405548.6 queries a second; median 2.328 ms, 99th percentile 6.870 ms; CPU of each loop [88% 86% 88% 85%]; 103.65 writes a sync (each shard's or loop's own); resident 306928 KiB; the load tool's CPU 269.7%; the table's lock (all loops): taken 1639881, found held by another loop 237499
+reads 50%: locked, 1000 phones, run 3: 395788.7 queries a second; median 2.398 ms, 99th percentile 7.157 ms; CPU of each loop [77% 79% 77% 161%]; 104.35 writes a sync (each shard's or loop's own); resident 301316 KiB; the load tool's CPU 272.7%; the table's lock (all loops): taken 1599846, found held by another loop 235009
+busy, reads 50%, locked, 1000 phones, queries a second, all runs: the median of the runs 395788.7 a second (392520.0 to 405548.6)
+busy, reads 50%, locked, 1000 phones, median, all runs: the median of the runs 2.365 ms (2.328 to 2.398)
+busy, reads 50%, locked, 1000 phones, 99th percentile, all runs: the median of the runs 7.133 ms (6.870 to 7.157)
+busy, reads 50%, locked, 1000 phones, writes a sync, all runs: the median of the runs 104.35  (103.65 to 105.45)
+busy, reads 50%, locked, 1000 phones, the load tool's CPU, all runs: the median of the runs 269.7 % of a core (262.3 to 272.7)
+reads 50%: one, 10000 phones, run 1: 83091.8 queries a second; median 121.248 ms, 99th percentile 196.354 ms; CPU of each loop 98.05; 2057.9 writes a sync (each shard's or loop's own); resident 132792 KiB; the load tool's CPU 79.2%
+reads 50%: one, 10000 phones, run 2: 75635.0 queries a second; median 132.207 ms, 99th percentile 198.732 ms; CPU of each loop 96.65; 2091.55 writes a sync (each shard's or loop's own); resident 109384 KiB; the load tool's CPU 80.3%
+reads 50%: one, 10000 phones, run 3: 84292.9 queries a second; median 118.298 ms, 99th percentile 179.025 ms; CPU of each loop 98.15; 2059.6 writes a sync (each shard's or loop's own); resident 104784 KiB; the load tool's CPU 78.1%
+busy, reads 50%, one, 10000 phones, queries a second, all runs: the median of the runs 83091.8 a second (75635.0 to 84292.9)
+busy, reads 50%, one, 10000 phones, median, all runs: the median of the runs 121.248 ms (118.298 to 132.207)
+busy, reads 50%, one, 10000 phones, 99th percentile, all runs: the median of the runs 196.354 ms (179.025 to 198.732)
+busy, reads 50%, one, 10000 phones, writes a sync, all runs: the median of the runs 2059.6  (2057.9 to 2091.55)
+busy, reads 50%, one, 10000 phones, the load tool's CPU, all runs: the median of the runs 79.2 % of a core (78.1 to 80.3)
+reads 50%: shards, 10000 phones, run 1: 270273.2 queries a second; median 34.319 ms, 99th percentile 105.161 ms; CPU of each loop [93% 89% 82% 89%]; 405.7 writes a sync (each shard's or loop's own); resident 240640 KiB; the load tool's CPU 256.2%; sent to other shards: 1628638
+reads 50%: shards, 10000 phones, run 2: 289047.7 queries a second; median 32.249 ms, 99th percentile 100.285 ms; CPU of each loop [87% 92% 87% 91%]; 329.95 writes a sync (each shard's or loop's own); resident 471516 KiB; the load tool's CPU 271.1%; sent to other shards: 1740182
+reads 50%: shards, 10000 phones, run 3: 294660.2 queries a second; median 31.241 ms, 99th percentile 103.333 ms; CPU of each loop [94% 87% 92% 87%]; 325.25 writes a sync (each shard's or loop's own); resident 390928 KiB; the load tool's CPU 267.9%; sent to other shards: 1777015
+busy, reads 50%, shards, 10000 phones, queries a second, all runs: the median of the runs 289047.7 a second (270273.2 to 294660.2)
+busy, reads 50%, shards, 10000 phones, median, all runs: the median of the runs 32.249 ms (31.241 to 34.319)
+busy, reads 50%, shards, 10000 phones, 99th percentile, all runs: the median of the runs 103.333 ms (100.285 to 105.161)
+busy, reads 50%, shards, 10000 phones, writes a sync, all runs: the median of the runs 329.95  (325.25 to 405.7)
+busy, reads 50%, shards, 10000 phones, the load tool's CPU, all runs: the median of the runs 267.9 % of a core (256.2 to 271.1)
+reads 50%: aware, 10000 phones, run 1: 313748.4 queries a second; median 30.915 ms, 99th percentile 72.301 ms; CPU of each loop [91% 92% 100% 82%]; 542.35 writes a sync (each shard's or loop's own); resident 459808 KiB; the load tool's CPU 275.5%; sent to other shards: 0
+reads 50%: aware, 10000 phones, run 2: 327760.8 queries a second; median 30.050 ms, 99th percentile 63.381 ms; CPU of each loop [91% 89% 92% 91%]; 536.7 writes a sync (each shard's or loop's own); resident 425516 KiB; the load tool's CPU 284.7%; sent to other shards: 0
+reads 50%: aware, 10000 phones, run 3: 330272.2 queries a second; median 29.996 ms, 99th percentile 60.307 ms; CPU of each loop [91% 98% 84% 90%]; 514.25 writes a sync (each shard's or loop's own); resident 467956 KiB; the load tool's CPU 285.3%; sent to other shards: 0
+busy, reads 50%, aware, 10000 phones, queries a second, all runs: the median of the runs 327760.8 a second (313748.4 to 330272.2)
+busy, reads 50%, aware, 10000 phones, median, all runs: the median of the runs 30.05 ms (29.996 to 30.915)
+busy, reads 50%, aware, 10000 phones, 99th percentile, all runs: the median of the runs 63.381 ms (60.307 to 72.301)
+busy, reads 50%, aware, 10000 phones, writes a sync, all runs: the median of the runs 536.7  (514.25 to 542.35)
+busy, reads 50%, aware, 10000 phones, the load tool's CPU, all runs: the median of the runs 284.7 % of a core (275.5 to 285.3)
+reads 50%: locked, 10000 phones, run 1: 349447.6 queries a second; median 27.891 ms, 99th percentile 74.889 ms; CPU of each loop [96% 96% 95% 96%]; 648.35 writes a sync (each shard's or loop's own); resident 278212 KiB; the load tool's CPU 309.6%; the table's lock (all loops): taken 1402254, found held by another loop 173093
+reads 50%: locked, 10000 phones, run 2: 382916.8 queries a second; median 26.171 ms, 99th percentile 55.136 ms; CPU of each loop [97% 96% 97% 97%]; 639.6 writes a sync (each shard's or loop's own); resident 301620 KiB; the load tool's CPU 323.1%; the table's lock (all loops): taken 1535670, found held by another loop 196821
+reads 50%: locked, 10000 phones, run 3: 415431.3 queries a second; median 23.732 ms, 99th percentile 50.750 ms; CPU of each loop [98% 97% 99% 99%]; 626.4 writes a sync (each shard's or loop's own); resident 319560 KiB; the load tool's CPU 310.4%; the table's lock (all loops): taken 1666622, found held by another loop 202592
+busy, reads 50%, locked, 10000 phones, queries a second, all runs: the median of the runs 382916.8 a second (349447.6 to 415431.3)
+busy, reads 50%, locked, 10000 phones, median, all runs: the median of the runs 26.171 ms (23.732 to 27.891)
+busy, reads 50%, locked, 10000 phones, 99th percentile, all runs: the median of the runs 55.136 ms (50.750 to 74.889)
+busy, reads 50%, locked, 10000 phones, writes a sync, all runs: the median of the runs 639.6  (626.4 to 648.35)
+busy, reads 50%, locked, 10000 phones, the load tool's CPU, all runs: the median of the runs 310.4 % of a core (309.6 to 323.1)
+reads 100%: one, 1000 phones, run 1: 197686.7 queries a second; median 4.971 ms, 99th percentile 10.208 ms; CPU of each loop 0; 0 writes a sync (each shard's or loop's own); resident 15808 KiB; the load tool's CPU 108.0%
+reads 100%: one, 1000 phones, run 2: 161299.4 queries a second; median 6.028 ms, 99th percentile 10.440 ms; CPU of each loop 0; 0 writes a sync (each shard's or loop's own); resident 14552 KiB; the load tool's CPU 118.8%
+reads 100%: one, 1000 phones, run 3: 167567.3 queries a second; median 5.817 ms, 99th percentile 10.384 ms; CPU of each loop 0; 0 writes a sync (each shard's or loop's own); resident 14772 KiB; the load tool's CPU 115.6%
+busy, reads 100%, one, 1000 phones, queries a second, all runs: the median of the runs 167567.3 a second (161299.4 to 197686.7)
+busy, reads 100%, one, 1000 phones, median, all runs: the median of the runs 5.817 ms (4.971 to 6.028)
+busy, reads 100%, one, 1000 phones, 99th percentile, all runs: the median of the runs 10.384 ms (10.208 to 10.440)
+busy, reads 100%, one, 1000 phones, writes a sync, all runs: the median of the runs 0  (0 to 0)
+busy, reads 100%, one, 1000 phones, the load tool's CPU, all runs: the median of the runs 115.6 % of a core (108.0 to 118.8)
+reads 100%: shards, 1000 phones, run 1: 650306.7 queries a second; median 1.439 ms, 99th percentile 4.144 ms; CPU of each loop [99% 99% 99% 100%]; 0 writes a sync (each shard's or loop's own); resident 43844 KiB; the load tool's CPU 369.7%; sent to other shards: 3902697
+reads 100%: shards, 1000 phones, run 2: 613108.3 queries a second; median 1.459 ms, 99th percentile 4.776 ms; CPU of each loop [98% 98% 147% 50%]; 0 writes a sync (each shard's or loop's own); resident 43844 KiB; the load tool's CPU 359.8%; sent to other shards: 3680053
+reads 100%: shards, 1000 phones, run 3: 696535.2 queries a second; median 1.400 ms, 99th percentile 3.122 ms; CPU of each loop [100% 100% 100% 199%]; 0 writes a sync (each shard's or loop's own); resident 43844 KiB; the load tool's CPU 379.1%; sent to other shards: 4182059
+busy, reads 100%, shards, 1000 phones, queries a second, all runs: the median of the runs 650306.7 a second (613108.3 to 696535.2)
+busy, reads 100%, shards, 1000 phones, median, all runs: the median of the runs 1.439 ms (1.400 to 1.459)
+busy, reads 100%, shards, 1000 phones, 99th percentile, all runs: the median of the runs 4.144 ms (3.122 to 4.776)
+busy, reads 100%, shards, 1000 phones, writes a sync, all runs: the median of the runs 0  (0 to 0)
+busy, reads 100%, shards, 1000 phones, the load tool's CPU, all runs: the median of the runs 369.7 % of a core (359.8 to 379.1)
+reads 100%: aware, 1000 phones, run 1: 720616.5 queries a second; median 1.095 ms, 99th percentile 4.530 ms; CPU of each loop [100% 99% 99% 100%]; 0 writes a sync (each shard's or loop's own); resident 43844 KiB; the load tool's CPU 383.0%; sent to other shards: 0
+reads 100%: aware, 1000 phones, run 2: 716193.1 queries a second; median 1.090 ms, 99th percentile 4.602 ms; CPU of each loop [100% 100% 100% 101%]; 0 writes a sync (each shard's or loop's own); resident 43844 KiB; the load tool's CPU 382.5%; sent to other shards: 0
+reads 100%: aware, 1000 phones, run 3: 756284.5 queries a second; median 1.076 ms, 99th percentile 4.056 ms; CPU of each loop [100% 100% 100% 101%]; 0 writes a sync (each shard's or loop's own); resident 43848 KiB; the load tool's CPU 386.6%; sent to other shards: 0
+busy, reads 100%, aware, 1000 phones, queries a second, all runs: the median of the runs 720616.5 a second (716193.1 to 756284.5)
+busy, reads 100%, aware, 1000 phones, median, all runs: the median of the runs 1.09 ms (1.076 to 1.095)
+busy, reads 100%, aware, 1000 phones, 99th percentile, all runs: the median of the runs 4.53 ms (4.056 to 4.602)
+busy, reads 100%, aware, 1000 phones, writes a sync, all runs: the median of the runs 0  (0 to 0)
+busy, reads 100%, aware, 1000 phones, the load tool's CPU, all runs: the median of the runs 383 % of a core (382.5 to 386.6)
+reads 100%: locked, 1000 phones, run 1: 694724.3 queries a second; median 1.117 ms, 99th percentile 4.878 ms; CPU of each loop [99% 99% 100% 100%]; 0 writes a sync (each shard's or loop's own); resident 43764 KiB; the load tool's CPU 374.8%; the table's lock (all loops): taken 5558289, found held by another loop 70929
+reads 100%: locked, 1000 phones, run 2: 666483.0 queries a second; median 1.139 ms, 99th percentile 5.142 ms; CPU of each loop [100% 100% 100% 99%]; 0 writes a sync (each shard's or loop's own); resident 43768 KiB; the load tool's CPU 370.9%; the table's lock (all loops): taken 5332758, found held by another loop 69182
+reads 100%: locked, 1000 phones, run 3: 669140.3 queries a second; median 1.134 ms, 99th percentile 5.317 ms; CPU of each loop [99% 99% 99% 99%]; 0 writes a sync (each shard's or loop's own); resident 43768 KiB; the load tool's CPU 369.1%; the table's lock (all loops): taken 5353476, found held by another loop 94794
+busy, reads 100%, locked, 1000 phones, queries a second, all runs: the median of the runs 669140.3 a second (666483.0 to 694724.3)
+busy, reads 100%, locked, 1000 phones, median, all runs: the median of the runs 1.134 ms (1.117 to 1.139)
+busy, reads 100%, locked, 1000 phones, 99th percentile, all runs: the median of the runs 5.142 ms (4.878 to 5.317)
+busy, reads 100%, locked, 1000 phones, writes a sync, all runs: the median of the runs 0  (0 to 0)
+busy, reads 100%, locked, 1000 phones, the load tool's CPU, all runs: the median of the runs 370.9 % of a core (369.1 to 374.8)

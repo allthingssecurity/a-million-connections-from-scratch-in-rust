@@ -57,6 +57,10 @@ pub struct Options {
     pub threads: usize,
     /// The server's process number, to read its memory and CPU.
     pub watch: Option<u32>,
+    /// Chapter 15: one part, the busy phones and the steady ones at once:
+    /// the first `busy` phones of each thread send again as soon as they
+    /// are answered, the others once every `every` ms.
+    pub mixed: bool,
 }
 
 /// One timed part: what was sent and answered, and how long each took.
@@ -66,6 +70,10 @@ pub struct Part {
     pub answered: u64,
     pub late: u64,
     pub took_us: Vec<u32>,
+    /// Chapter 15, mixed: what the busy phones sent and got back (their
+    /// times are not in `took_us`, which is the steady phones' alone).
+    pub busy_sent: u64,
+    pub busy_answered: u64,
     /// The server, read as the part started and as it ended.
     pub server: Option<(Process, Process)>,
     pub secs: f64,
@@ -118,6 +126,7 @@ struct Tool {
     part: Part,
     busy: usize,
     sending: bool,
+    mixed: bool,
 }
 
 type Shared = Rc<RefCell<Tool>>;
@@ -156,8 +165,9 @@ pub fn run(opts: Options) -> io::Result<Counted> {
     thread::sleep(Duration::from_secs_f64(opts.quiet));
     all.server_quiet = read(opts.watch);
     meet.wait();
-    // 3. and 4.: read the server as each part starts and ends.
-    let parts = [opts.every.is_some(), opts.busy > 0];
+    // 3. and 4.: read the server as each part starts and ends. Mixed:
+    // one part, the steady one, with the busy phones in it.
+    let parts = [opts.every.is_some(), opts.busy > 0 && !opts.mixed];
     let mut timed = Vec::new();
     for on in parts {
         if !on {
@@ -212,6 +222,8 @@ fn add(all: &mut Part, p: Part) {
     all.answered += p.answered;
     all.late += p.late;
     all.took_us.extend(p.took_us);
+    all.busy_sent += p.busy_sent;
+    all.busy_answered += p.busy_answered;
 }
 
 /// One thread: its phones on its own loop, through every part.
@@ -232,6 +244,7 @@ fn one_thread(
         part: Part::default(),
         busy: 0,
         sending: false,
+        mixed: o.mixed,
     }));
     let mut c = Counted::default();
     for k in 0..o.phones {
@@ -263,7 +276,12 @@ fn one_thread(
     meet.wait(); // the calls are done
     meet.wait(); // the quiet part is over (nothing to serve in it)
     let mut parts = Vec::new();
-    for (on, busy) in [(o.every.is_some(), 0), (o.busy > 0, o.busy)] {
+    let parts_on = if o.mixed {
+        [(o.every.is_some(), o.busy), (false, 0)]
+    } else {
+        [(o.every.is_some(), 0), (o.busy > 0, o.busy)]
+    };
+    for (on, busy) in parts_on {
         if !on {
             parts.push(Part::default());
             continue;
@@ -275,7 +293,7 @@ fn one_thread(
             tl.sending = true;
         }
         meet.wait();
-        let every = if busy > 0 { None } else { o.every };
+        let every = if busy > 0 && !o.mixed { None } else { o.every };
         one_part(&mut lp, &tool, every, o.secs)?;
         parts.push(std::mem::take(&mut tool.borrow_mut().part));
         meet.wait();
@@ -311,13 +329,16 @@ fn one_part(
             let due = (ms_since * n as f64 / ms as f64) as u64;
             while turns < due {
                 let k = (turns % n as u64) as usize;
+                turns += 1;
+                if k < busy {
+                    continue; // a busy phone sends when it is answered
+                }
                 let state = tool.borrow().phones[k].state;
                 match state {
                     State::Waiting(_) => tool.borrow_mut().part.late += 1,
                     State::Idle => ask(lp, tool, k),
                     _ => {}
                 }
-                turns += 1;
             }
         }
         // Wake at least every ms, so the turns and the end come on time.
@@ -380,7 +401,11 @@ fn queue(tool: &Shared, k: usize) -> bool {
     if tl.phones[k].state != State::Idle || !tl.sending {
         return false;
     }
-    tl.part.sent += 1;
+    if k < tl.busy && tl.mixed {
+        tl.part.busy_sent += 1;
+    } else {
+        tl.part.sent += 1;
+    }
     let p = &mut tl.phones[k];
     p.out.push(message());
     p.state = State::Waiting(Instant::now());
@@ -436,8 +461,12 @@ fn serve_once(lp: &mut Loop, tool: &Shared, k: usize) -> bool {
                 }
                 State::Waiting(sent) => {
                     let us = sent.elapsed().as_micros().min(u32::MAX as u128);
-                    tl.part.took_us.push(us as u32);
-                    tl.part.answered += 1;
+                    if k < tl.busy && tl.mixed {
+                        tl.part.busy_answered += 1;
+                    } else {
+                        tl.part.took_us.push(us as u32);
+                        tl.part.answered += 1;
+                    }
                     tl.phones[k].state = State::Idle;
                     again = k < tl.busy;
                 }

@@ -3,8 +3,8 @@
 // loops (Netty's default: two for each core) serves them. Each phone's
 // bytes come in a buffer from Netty's pool and go back out in the same one.
 //
-//   java -cp 'JARS:OUT' NettyEcho epoll|nio [PORT [PORTS]]
-//                                   (127.0.0.1, 10000, 1 port)
+//   java -cp 'JARS:OUT' NettyEcho epoll|nio [PORT [PORTS [LOOPS]]]
+//                                   (127.0.0.1, 10000, 1 port, Netty's choice)
 //
 // epoll is Netty's own transport on Linux's epoll (the native jar); nio is
 // Java's NIO Selector, chapter 13's. Once a second it prints what it holds.
@@ -46,10 +46,13 @@ public class NettyEcho {
         boolean epoll = args.length > 0 && args[0].equals("epoll");
         int port = args.length > 1 ? Integer.parseInt(args[1]) : 10000;
         int ports = args.length > 2 ? Integer.parseInt(args[2]) : 1;
+        // Chapter 15: the number of worker loops (0, the default: Netty's
+        // own choice, two for each core Java sees).
+        int loops = args.length > 3 ? Integer.parseInt(args[3]) : 0;
         EventLoopGroup boss = epoll ? new EpollEventLoopGroup(1)
                 : new NioEventLoopGroup(1);
-        EventLoopGroup workers = epoll ? new EpollEventLoopGroup()
-                : new NioEventLoopGroup();
+        EventLoopGroup workers = epoll ? new EpollEventLoopGroup(loops)
+                : new NioEventLoopGroup(loops);
         ServerBootstrap b = new ServerBootstrap().group(boss, workers)
                 .channel(epoll ? EpollServerSocketChannel.class
                         : NioServerSocketChannel.class)

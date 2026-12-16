@@ -6,19 +6,26 @@
 //! serves every line; the back room does the file work.
 
 use crate::buffer::{InBuf, WriteQueue};
+use crate::cores::{self, Here, Plan, Server, Welcome};
 use crate::echo::say;
+use crate::locked::{self, Table};
 use crate::pgwire::{self, Front, PgError, Reader};
 use crate::runtime::Loop;
+use crate::shards::{self, Msg, Shard};
 use crate::sql::{self, Statement};
-use crate::store::{self, Opened, Store};
+use crate::store::log::Value;
+use crate::store::{self, Opened, Store, Then};
 use crate::sys::cpu::thread_cpu;
 use crate::sys::memory::resident_kib;
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::io::{self, ErrorKind};
-use std::net::{SocketAddr, TcpListener, TcpStream};
+use std::net::{SocketAddr, SocketAddrV4, TcpListener, TcpStream};
+use std::ops::RangeInclusive;
 use std::os::fd::{AsRawFd, RawFd};
 use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::atomic::Ordering::Relaxed;
 use std::time::{Duration, Instant};
 
 #[derive(Clone, Debug)]
@@ -50,9 +57,86 @@ struct Counts {
     bad: u64,
 }
 
+/// Chapter 15: who keeps the rows for this loop's phones: chapter 11's
+/// one store, a shard of the rows (`shards.rs`), or Karan's one table
+/// behind a lock (`locked.rs`).
+#[derive(Clone)]
+pub enum Keeper {
+    One(Rc<Store>),
+    Shard(Rc<Shard>),
+    Locked(Rc<Table>, Arc<locked::Shared>),
+}
+
+impl Keeper {
+    fn put(&self, lp: &mut Loop, id: i64, v: Value, then: Then<()>) {
+        match self {
+            Keeper::One(s) => s.put(lp, id, v, then),
+            Keeper::Shard(s) => s.put(lp, id, v, then),
+            Keeper::Locked(t, _) => t.put(lp, id, v, then),
+        }
+    }
+
+    fn get(&self, lp: &mut Loop, id: i64, then: Then<Option<String>>) {
+        match self {
+            Keeper::One(s) => s.get(lp, id, then),
+            Keeper::Shard(s) => s.get(lp, id, then),
+            Keeper::Locked(t, _) => t.get(lp, id, then),
+        }
+    }
+
+    fn scan(
+        &self,
+        lp: &mut Loop,
+        ids: RangeInclusive<i64>,
+        then: Then<Vec<(i64, String)>>,
+    ) {
+        match self {
+            Keeper::One(s) => s.scan(lp, ids, then),
+            Keeper::Shard(s) => s.scan(lp, ids, then),
+            Keeper::Locked(t, _) => t.scan(lp, ids, then),
+        }
+    }
+
+    fn counts(&self) -> store::Counts {
+        match self {
+            Keeper::One(s) => s.counts(),
+            Keeper::Shard(s) => s.store.counts(),
+            Keeper::Locked(t, _) => store::Counts {
+                rows_in_memory: t.rows(),
+                ..t.counts()
+            },
+        }
+    }
+
+    /// For the report: what the shard sent away and answered for others,
+    /// or how often the shared table's lock was found taken.
+    fn more(&self) -> String {
+        match self {
+            Keeper::One(_) => String::new(),
+            Keeper::Shard(s) => {
+                let c = s.counts();
+                format!(
+                    "; sent to other shards: {}, answered for other shards: {}",
+                    c.sent_away, c.answered_for_others
+                )
+            }
+            Keeper::Locked(_, sh) => format!(
+                "; the table's lock (all loops): taken {}, found held by \
+                 another loop {}",
+                sh.takes.load(Relaxed),
+                sh.waits.load(Relaxed)
+            ),
+        }
+    }
+}
+
 struct Site {
     opts: Options,
-    store: Rc<Store>,
+    rows: Keeper,
+    /// Chapter 15: "shard 2: " before the report, and what the startup
+    /// answer tells a phone about the shards.
+    label: String,
+    extra: Vec<(String, String)>,
     counts: Cell<Counts>,
     next: Cell<u64>,
     /// The last report: when, the loop's CPU then, and the counts.
@@ -76,7 +160,7 @@ impl Site {
     /// writes a second, the writes each sync carried, the loop's own CPU
     /// and the server's memory.
     fn report(&self) {
-        let (c, s) = (self.counts.get(), self.store.counts());
+        let (c, s) = (self.counts.get(), self.rows.counts());
         let now = Instant::now();
         let cpu = thread_cpu().unwrap_or_default();
         let mut last = self.last.borrow_mut();
@@ -96,10 +180,11 @@ impl Site {
             format!("{:.1} writes a sync", w as f64 / syncs as f64)
         };
         say(&format!(
-            "phones on the line: {}, queries: {} ({:.0} a second), writes: \
+            "{}phones on the line: {}, queries: {} ({:.0} a second), writes: \
              {} ({:.0} a second), syncs: {} ({per_sync}); memtable rows: {}, \
              SSTables: {}, flushes: {}, compactions: {}; the loop's CPU: \
-             {:.1}% of a core; resident {} KiB",
+             {:.1}% of a core; resident {} KiB{}",
+            self.label,
             c.phones,
             c.queries,
             (c.queries - c0.queries) as f64 / secs,
@@ -111,7 +196,8 @@ impl Site {
             s.flushes,
             s.compactions,
             100.0 * (cpu - cpu0).as_secs_f64() / secs,
-            resident_kib().unwrap_or(0)
+            resident_kib().unwrap_or(0),
+            self.rows.more()
         ));
     }
 }
@@ -168,10 +254,28 @@ pub fn serve(listeners: Vec<TcpListener>, opts: Options) -> io::Result<()> {
     say_opened(&opened);
     let mut lp = Loop::new(opts.workers, opts.show)?;
     store.start(&mut lp);
+    let site = site(opts, Keeper::One(store), String::new(), Vec::new());
+    for l in listeners {
+        l.set_nonblocking(true)?;
+        lp.add_listener(l.as_raw_fd())?;
+        on_call(&mut lp, &site, Rc::new(l));
+    }
+    every_second(&mut lp, Rc::clone(&site));
+    lp.run()
+}
+
+fn site(
+    opts: Options,
+    rows: Keeper,
+    label: String,
+    extra: Vec<(String, String)>,
+) -> Rc<Site> {
     let c0 = Counts::default();
-    let site = Rc::new(Site {
+    Rc::new(Site {
         opts,
-        store,
+        rows,
+        label,
+        extra,
         counts: Cell::new(c0),
         next: Cell::new(0),
         last: RefCell::new((
@@ -183,14 +287,111 @@ pub fn serve(listeners: Vec<TcpListener>, opts: Options) -> io::Result<()> {
             },
             store::Counts::default(),
         )),
-    });
-    for l in listeners {
-        l.set_nonblocking(true)?;
-        lp.add_listener(l.as_raw_fd())?;
-        on_call(&mut lp, &site, Rc::new(l));
+    })
+}
+
+// --- Chapter 15: the database on every core ---
+
+/// How `serve_shards` shares the rows.
+#[derive(Clone, Debug)]
+pub struct Sharding {
+    /// Shard-aware phones call shard k on `port + k`, its own listener.
+    pub shard_port: Option<u16>,
+}
+
+/// One shard on each of `plan.loops` loops (`shards.rs`). Shard k keeps
+/// its rows in `opts.store.dir`/shard-k. Each says what its store found
+/// on the disk, and whether any replayed row belongs to another shard.
+pub fn serve_shards(plan: Plan, opts: Options, sh: Sharding) -> io::Result<()> {
+    let n = plan.loops;
+    let on_ports: Vec<SocketAddrV4> = plan.ports.clone();
+    cores::run(plan, move |lp: &mut Loop, here: &Here<Msg>| {
+        let k = here.me;
+        let mut o = opts.clone();
+        o.store.dir = opts.store.dir.join(format!("shard-{k}"));
+        let (store, opened) = Store::open(o.store.clone())?;
+        let label = format!("shard {k}: ");
+        let strays = store.in_memory_not(|id| shards::owner(id, n) == k);
+        say(&format!(
+            "{label}store in {}; {} SSTables ({} rows); commit log: {} \
+             segments replayed ({} writes), torn tail: {} bytes cut; rows in \
+             memory that belong to another shard: {strays}",
+            o.store.dir.display(),
+            opened.tables,
+            opened.table_rows,
+            opened.segments_replayed,
+            opened.rows_replayed,
+            opened.torn_bytes
+        ));
+        store.start(lp);
+        let shard = Shard::new(here.clone(), n, store);
+        let mut extra = vec![("mela_shards".to_string(), n.to_string())];
+        if let Some(p) = sh.shard_port {
+            extra.push(("mela_shard_port".to_string(), p.to_string()));
+        }
+        let site = site(o, Keeper::Shard(Rc::clone(&shard)), label, extra);
+        every_second(lp, Rc::clone(&site));
+        let s1 = Rc::clone(&site);
+        let welcome: Welcome =
+            Rc::new(move |lp: &mut Loop, line: TcpStream| take(lp, &s1, line));
+        if let Some(p) = sh.shard_port {
+            let ip =
+                on_ports.first().map_or([127, 0, 0, 1].into(), |a| *a.ip());
+            let port =
+                p.checked_add(k as u16).ok_or(ErrorKind::InvalidInput)?;
+            let l = TcpListener::bind(SocketAddrV4::new(ip, port))?;
+            cores::listen_here(lp, here, l, Rc::clone(&welcome))?;
+        }
+        let s2 = Rc::clone(&site);
+        Ok(Server {
+            welcome,
+            note: Rc::new(move |lp: &mut Loop, m: Msg| shard.note(lp, m)),
+            counts: Rc::new(move || {
+                let c = s2.counts.get();
+                (c.phones as u64, c.queries)
+            }),
+        })
+    })
+}
+
+/// Karan's version: `plan.loops` loops and one table behind one lock
+/// (`locked.rs`); each loop's commit log in `opts.store.dir`/loop-k.
+pub fn serve_locked(plan: Plan, opts: Options) -> io::Result<()> {
+    let (shared, replayed) = locked::Shared::open(&opts.store.dir, plan.loops)?;
+    say(&format!(
+        "one table behind one lock for {} loops; {replayed} writes read \
+         back from their commit logs",
+        plan.loops
+    ));
+    cores::run(plan, move |lp: &mut Loop, here: &Here<()>| {
+        let k = here.me;
+        let dir = opts.store.dir.join(format!("loop-{k}"));
+        let t = Table::new(Arc::clone(&shared), &dir, opts.store.sync);
+        let keeper = Keeper::Locked(t, Arc::clone(&shared));
+        let site =
+            site(opts.clone(), keeper, format!("loop {k}: "), Vec::new());
+        every_second(lp, Rc::clone(&site));
+        let (s1, s2) = (Rc::clone(&site), Rc::clone(&site));
+        Ok(Server {
+            welcome: Rc::new(move |lp: &mut Loop, line: TcpStream| {
+                take(lp, &s1, line)
+            }),
+            note: Rc::new(|_: &mut Loop, ()| {}),
+            counts: Rc::new(move || {
+                let c = s2.counts.get();
+                (c.phones as u64, c.queries)
+            }),
+        })
+    })
+}
+
+/// A phone given to this loop: its line, served like any other.
+fn take(lp: &mut Loop, site: &Rc<Site>, line: TcpStream) {
+    let from = line.peer_addr();
+    let r = from.and_then(|from| welcome(lp, site, line, from));
+    if let Err(e) = r {
+        say(&format!("{}a phone: {e}", site.label));
     }
-    every_second(&mut lp, Rc::clone(&site));
-    lp.run()
 }
 
 fn every_second(lp: &mut Loop, site: Rc<Site>) {
@@ -406,6 +607,10 @@ fn answer(lp: &mut Loop, site: &Rc<Site>, c: &Line, m: Front) {
             for (k, v) in PARAMETERS {
                 msgs.push(pgwire::parameter_status(k, v));
             }
+            // Chapter 15: how many shards, and where each listens alone.
+            for (k, v) in &site.extra {
+                msgs.push(pgwire::parameter_status(k, v));
+            }
             let key = (n as u32).wrapping_mul(2_654_435_761);
             msgs.push(pgwire::backend_key_data(n as u32, key));
             msgs.push(pgwire::ready_for_query());
@@ -478,7 +683,7 @@ fn run(
         c.borrow_mut().busy = false;
         return drive(lp, site, c);
     };
-    let store = Rc::clone(&site.store);
+    let store = site.rows.clone();
     let (site2, c2) = (Rc::clone(site), Rc::clone(c));
     // After a statement: its messages, then the next statement; after a
     // failure: an ErrorResponse and no more statements.
@@ -575,7 +780,7 @@ fn run(
         // A delete reads first, to answer DELETE 1 or DELETE 0 as
         // PostgreSQL does; then it writes a tombstone.
         Statement::Delete { id } => {
-            let store2 = Rc::clone(&store);
+            let store2 = store.clone();
             store.get(
                 lp,
                 id,
@@ -675,6 +880,105 @@ mod tests {
         p.write_all(&pgwire::message(b'X', &[])).unwrap();
         let mut b = [0u8; 16];
         assert_eq!(p.read(&mut b).unwrap(), 0); // the server hung up
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// Chapter 15: three shards, one phone on shard 0's port. Every id is
+    /// asked of the shard that owns it, through the lanes; a range and
+    /// count(*) are asked of all three and put together in id order.
+    #[test]
+    fn three_shards_answer_one_phone() {
+        let dir = std::env::temp_dir()
+            .join(format!("mela-db-{}-shards", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        // A free port, for the shards to listen on.
+        let at = TcpListener::bind("127.0.0.1:0").unwrap().local_addr();
+        let Ok(SocketAddr::V4(at)) = at else {
+            panic!("no port")
+        };
+        let opts = Options {
+            store: store::Options {
+                dir: dir.clone(),
+                commit: Commit::Group,
+                memtable_bytes: 1 << 20,
+                compact_at: 4,
+                sync: Sync::Plain,
+                witness: false,
+                show: false,
+            },
+            workers: 1,
+            show: false,
+        };
+        let plan = Plan {
+            loops: 3,
+            accept: cores::Accept::Hand,
+            ports: vec![at],
+            workers: 1,
+            report: false,
+        };
+        let sh = Sharding { shard_port: None };
+        std::thread::spawn(move || serve_shards(plan, opts, sh));
+        let mut p = loop {
+            if let Ok(p) = TcpStream::connect(at) {
+                break p;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        };
+        p.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+        let mut inb = InBuf::default();
+        let mut ask = |sent: Vec<u8>| -> Vec<(u8, String)> {
+            p.write_all(&sent).unwrap();
+            let mut got = Vec::new();
+            loop {
+                while let Some((k, body)) =
+                    pgwire::next_from_server(&mut inb).unwrap()
+                {
+                    got.push((k, String::from_utf8_lossy(&body).to_string()));
+                    if k == b'Z' {
+                        return got;
+                    }
+                }
+                let mut b = [0u8; 4096];
+                let n = p.read(&mut b).unwrap();
+                assert!(n > 0, "the server hung up");
+                inb.push(&b[..n]);
+            }
+        };
+        let hello = ask(pgwire::startup("khoya", "desk"));
+        let said: Vec<&String> = hello
+            .iter()
+            .filter(|(k, _)| *k == b'S')
+            .map(|(_, t)| t)
+            .collect();
+        assert!(said.iter().any(|t| t.starts_with("mela_shards\x003")));
+        for id in 1..=9 {
+            let q = format!("INSERT INTO notices VALUES ({id}, 'n{id}')");
+            let r = ask(pgwire::query(&q));
+            assert!(r[0].1.contains("INSERT 0 1"), "{r:?}");
+        }
+        for id in 1..=9 {
+            let q = format!("SELECT * FROM notices WHERE id = {id}");
+            let r = ask(pgwire::query(&q));
+            assert!(r[1].1.ends_with(&format!("n{id}")), "{id}: {r:?}");
+        }
+        let r = ask(pgwire::query("DELETE FROM notices WHERE id = 4"));
+        assert!(r[0].1.contains("DELETE 1"));
+        let q = "SELECT * FROM notices WHERE id BETWEEN 2 AND 6";
+        let rows: Vec<String> = ask(pgwire::query(q))
+            .into_iter()
+            .filter(|(k, _)| *k == b'D')
+            .map(|(_, t)| t)
+            .collect();
+        assert_eq!(rows.len(), 4);
+        for (row, id) in rows.iter().zip([2, 3, 5, 6]) {
+            assert!(row.ends_with(&format!("n{id}")), "{rows:?}");
+        }
+        let r = ask(pgwire::query("SELECT count(*) FROM notices"));
+        assert!(r[1].1.ends_with('8'), "{r:?}");
+        // Each shard's folder holds its own commit log.
+        for k in 0..3 {
+            assert!(dir.join(format!("shard-{k}")).is_dir());
+        }
         let _ = std::fs::remove_dir_all(dir);
     }
 }

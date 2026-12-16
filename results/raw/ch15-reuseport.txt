@@ -1,0 +1,4 @@
+# python3: four sockets with SO_REUSEPORT on 127.0.0.1:2300, 1,000 connections, each accepted at once; then the same on 0.0.0.0 (Python 3.15.2)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores (8 performance, 4 efficiency), 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+bound to 127.0.0.1: calls each listener took, in the order bound: [0, 0, 0, 1000]
+bound to 0.0.0.0: calls each listener took, in the order bound: [1000, 0, 0, 0]

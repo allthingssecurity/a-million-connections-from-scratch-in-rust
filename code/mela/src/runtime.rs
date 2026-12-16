@@ -28,11 +28,17 @@ pub type Callback = Box<dyn FnOnce(&mut Loop)>;
 /// What the loop calls when a back-room job is done, with its outcome.
 pub type AfterJob = Box<dyn FnOnce(&mut Loop, Outcome)>;
 
+/// Chapter 15: what the loop calls on every wake-up from another thread,
+/// for as long as the loop runs (the messages from the other loops).
+pub type OnWake = Box<dyn FnMut(&mut Loop)>;
+
 /// The two callbacks a line can be waiting with.
 #[derive(Default)]
 struct Line {
     on_read: Option<Callback>,
     on_write: Option<Callback>,
+    /// Chapter 15: the lamp lit while nobody waited to read.
+    missed: bool,
 }
 
 /// Things kept by number, with the numbers of empty places reused.
@@ -93,6 +99,8 @@ pub struct Loop {
     after: Slots<AfterJob>,
     /// Callbacks to call on this turn, in the order they became due.
     due: Vec<Callback>,
+    /// Chapter 15: called on every wake-up from another thread.
+    on_wake: Vec<OnWake>,
     fired: Vec<u64>,
     done: Vec<Done>,
     /// One buffer for every read: a phone's bytes are moved into its own
@@ -101,6 +109,10 @@ pub struct Loop {
     counts: Counts,
     show: bool,
 }
+
+/// The most one read takes: the size of the loop's one buffer. A read
+/// that returns less found the line empty for that moment (chapter 15).
+pub const READ_BYTES: usize = 64 * 1024;
 
 impl Loop {
     /// A loop with a back room of `workers` threads.
@@ -118,9 +130,10 @@ impl Loop {
             wake,
             after: Slots::new(),
             due: Vec::new(),
+            on_wake: Vec::new(),
             fired: Vec::new(),
             done: Vec::new(),
-            scratch: vec![0; 64 * 1024],
+            scratch: vec![0; READ_BYTES],
             counts: Counts::default(),
             show,
         })
@@ -160,6 +173,25 @@ impl Loop {
         Ok(())
     }
 
+    /// Chapter 15: puts a listening socket that other loops watch too on
+    /// this loop's list, so that the kernel wakes only one of the loops
+    /// that wait for a call (epoll's EPOLLEXCLUSIVE, Linux 4.5 and later).
+    #[cfg(target_os = "linux")]
+    pub fn add_listener_exclusive(&mut self, fd: RawFd) -> io::Result<()> {
+        self.poller.watch_exclusive(fd)?;
+        let at = fd as usize;
+        if self.lines.len() <= at {
+            self.lines.resize_with(at + 1, Line::default);
+        }
+        Ok(())
+    }
+
+    /// Chapter 15: calls `f` on every wake-up from another thread, after
+    /// the back room's finished jobs, for as long as the loop runs.
+    pub fn when_woken(&mut self, f: OnWake) {
+        self.on_wake.push(f);
+    }
+
     /// Forgets a line's callbacks, before its socket is closed (the kernel
     /// takes a closed socket off its list by itself).
     pub fn forget(&mut self, fd: RawFd) {
@@ -171,7 +203,21 @@ impl Loop {
     /// Calls `f` once, the next time `fd` has something to read. Ask only
     /// after a read said "not now".
     pub fn when_readable(&mut self, fd: RawFd, f: Callback) {
-        self.lines[fd as usize].on_read = Some(f);
+        let line = &mut self.lines[fd as usize];
+        line.missed = false;
+        line.on_read = Some(f);
+    }
+
+    /// Chapter 15: like `when_readable`, for a phone whose last read was
+    /// short and that has not read since: if the lamp lit in between, while
+    /// nobody waited, `f` is due on this turn; otherwise on the next lamp.
+    pub fn when_new_bytes(&mut self, fd: RawFd, f: Callback) {
+        let line = &mut self.lines[fd as usize];
+        if std::mem::take(&mut line.missed) {
+            self.due.push(f);
+        } else {
+            line.on_read = Some(f);
+        }
     }
 
     /// Calls `f` once, the next time the kernel has room on `fd` again.
@@ -262,7 +308,10 @@ impl Loop {
             }
             let line = &mut self.lines[lit.fd as usize];
             if lit.read {
-                self.due.extend(line.on_read.take());
+                match line.on_read.take() {
+                    Some(f) => self.due.push(f),
+                    None => line.missed = true,
+                }
             }
             if lit.write {
                 self.due.extend(line.on_write.take());
@@ -272,6 +321,7 @@ impl Loop {
         if jobs {
             self.wake.clear()?;
             self.back_from_the_room();
+            self.woken();
         }
         self.call_due();
         Ok(())
@@ -326,6 +376,17 @@ impl Loop {
                 then(self, d.outcome);
             }
         }
+    }
+
+    /// Chapter 15: the callbacks that want every wake-up. One may add
+    /// another while it runs; both stay.
+    fn woken(&mut self) {
+        let mut all = std::mem::take(&mut self.on_wake);
+        for f in &mut all {
+            f(self);
+        }
+        all.append(&mut self.on_wake);
+        self.on_wake = all;
     }
 
     /// Calls the due callbacks in order. One that asks for `soon` waits

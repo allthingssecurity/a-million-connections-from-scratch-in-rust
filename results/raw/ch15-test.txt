@@ -1,0 +1,12 @@
+# cargo test -q --lib (cores, mailbox, shards, locked, db) (in code/)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores (8 performance, 4 efficiency), 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+test mailbox::tests::three_messages_one_wake_up ... ok
+test shards::tests::six_shards_share_the_ids ... ok
+test sys::connect::tests::a_longer_waiting_room_still_answers ... ok
+test sys::connect::tests::a_call_from_a_chosen_address ... ok
+test mailbox::tests::four_loops_send_to_one_and_nothing_is_lost ... ok
+test sys::connect::tests::two_listeners_on_one_port ... ok
+test db::tests::a_session_from_startup_to_terminate ... ok
+test locked::tests::four_threads_one_table ... ok
+test db::tests::three_shards_answer_one_phone ... ok
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 130 filtered out; finished in 0.04s

@@ -72,6 +72,13 @@
 //! chapter 12 `mela load --echo`, Chetan's phones for any echo server,
 //! mela's or another runtime's (USAGE has their options).
 //!
+//! Chapter 15 adds `mela desk --loops N` (one loop on each of N cores, with
+//! `--accept shared|exclusive|reuseport|hand`, `--work`, extra work for
+//! each message, and `--short-reads`, no read to hear "not now" after a
+//! short one), `mela db --shards N` (with `--shard-port P`, where shard k
+//! also listens alone on P + k) and `mela db --locked N` (Karan's), and to
+//! Chetan's tools `load --db --shard-aware` and `load --echo --mixed`.
+//!
 //! Every server listens on 127.0.0.1 only, so nothing outside this
 //! machine can reach it.
 
@@ -119,6 +126,9 @@ const USAGE: &str =
        mela wake [--wake pipe|eventfd|user] [--times N]
        mela desk [--port P] [--ports N] [--async] [--register FILE
                  [--no-sync]] [--workers N] [--show]
+       mela desk --loops N [--accept shared|exclusive|reuseport|hand]
+                 [--work ROUNDS] [--short-reads] [--port P] [--ports N]
+                 [--workers N]
        mela http [--port P] [--ports N] [--root DIR] [--idle SECONDS]
                  [--header-time SECONDS] [--workers N] [--sndbuf BYTES]
                  [--show]
@@ -133,14 +143,16 @@ const USAGE: &str =
        mela db [--port P] [--ports N] [--dir DIR] [--commit each|group
                |periodic [--every MS]] [--memtable-kib N] [--compact-at N]
                [--workers N] [--sync full|plain] [--witness] [--show]
+               [--shards N [--shard-port P] | --locked N]
+               [--accept shared|exclusive|reuseport|hand]
        mela powercut --dir DIR
        mela load --db [--port P] [--ports N] [--phones N] [--for SECONDS]
                  [--every MS | --busy N] [--reads PERCENT] [--first-id N]
                  [--acked FILE] [--check FILE] [--pace N]
-                 [--threads N]
+                 [--threads N] [--shard-aware]
        mela load --echo [--port P] [--ports N] [--phones N] [--from-ips N]
                  [--pace N] [--quiet SECONDS] [--every MS] [--busy N]
-                 [--for SECONDS] [--threads N] [--watch PID]
+                 [--for SECONDS] [--threads N] [--watch PID] [--mixed]
        mela --version";
 
 fn main() -> ExitCode {
@@ -219,6 +231,10 @@ struct Opts {
     from_ips: usize,
     photos: Option<usize>,
     rcvbuf: Option<usize>,
+    loops: Option<usize>,
+    accept: Option<String>,
+    work: u32,
+    short_reads: bool,
 }
 
 fn parse(args: &[String]) -> Result<Opts, String> {
@@ -286,6 +302,10 @@ fn parse(args: &[String]) -> Result<Opts, String> {
         from_ips: 0,
         photos: None,
         rcvbuf: None,
+        loops: None,
+        accept: None,
+        work: 0,
+        short_reads: false,
     };
     let mut it = args.iter();
     while let Some(a) = it.next() {
@@ -310,6 +330,10 @@ fn parse(args: &[String]) -> Result<Opts, String> {
             "--from-ips" => o.from_ips = num(&value("--from-ips")?)?,
             "--photos" => o.photos = Some(num(&value("--photos")?)?),
             "--rcvbuf" => o.rcvbuf = Some(num(&value("--rcvbuf")?)?),
+            "--loops" => o.loops = Some(num(&value("--loops")?)?),
+            "--accept" => o.accept = Some(value("--accept")?),
+            "--work" => o.work = num(&value("--work")?)?,
+            "--short-reads" => o.short_reads = true,
             "--hold" => o.hold = num(&value("--hold")?)?,
             "--phones" => {
                 o.phones = num(&value("--phones")?)?;
@@ -734,7 +758,12 @@ fn desk(at: SocketAddr, o: &Opts) -> Result<(), String> {
         sync: !o.no_sync,
         workers: o.workers.unwrap_or(4),
         show: o.show,
+        work: o.work,
+        short_reads: o.short_reads,
     };
+    if let Some(loops) = o.loops {
+        return desk_on_loops(at, o, loops, listeners, opts);
+    }
     let ports = if o.ports == 1 {
         String::new()
     } else {
@@ -766,6 +795,58 @@ fn desk(at: SocketAddr, o: &Opts) -> Result<(), String> {
         desk::serve_with_callbacks(listeners, opts)
     };
     done.map_err(|e| e.to_string())
+}
+
+/// Chapter 15: `mela desk --loops N [--accept shared|exclusive|reuseport
+/// |hand] [--work ROUNDS]`: a desk on each of N loops, one thread each.
+fn desk_on_loops(
+    at: SocketAddr,
+    o: &Opts,
+    loops: usize,
+    listeners: Vec<TcpListener>,
+    opts: desk::Options,
+) -> Result<(), String> {
+    use mela::cores::{Accept, Plan};
+    if loops == 0 || o.tasks || opts.register.is_some() {
+        return Err("--loops from 1, with callbacks and no register".into());
+    }
+    let accept = match &o.accept {
+        Some(a) => Accept::parse(a)
+            .ok_or("--accept shared, exclusive, reuseport or hand")?,
+        None => Accept::best(),
+    };
+    // The loops open their own listeners.
+    let ports: Vec<_> = listeners
+        .iter()
+        .filter_map(|l| match l.local_addr() {
+            Ok(SocketAddr::V4(a)) => Some(a),
+            _ => None,
+        })
+        .collect();
+    drop(listeners);
+    let work = if opts.work == 0 {
+        "the receipt sent at once".to_string()
+    } else {
+        format!(
+            "each message's fingerprint worked out {} times in the loop, \
+             then the receipt",
+            opts.work
+        )
+    };
+    echo::say(&format!(
+        "desk on {at}, {} port(s), {loops} loops, one thread each, {KERNEL} \
+         underneath; accept: {}; {work}",
+        ports.len(),
+        accept.name()
+    ));
+    let plan = Plan {
+        loops,
+        accept,
+        ports,
+        workers: opts.workers,
+        report: true,
+    };
+    desk::serve_on_loops(plan, opts).map_err(|e| e.to_string())
 }
 
 /// `mela weak`: Chetan's phone on the weak network: it sends in pieces and
@@ -1706,6 +1787,10 @@ fn db(args: &[String]) -> Result<(), String> {
         "--compact-at",
         "--workers",
         "--sync",
+        "--shards",
+        "--locked",
+        "--accept",
+        "--shard-port",
     ])?;
     let every: u64 = o.num("--every", 10_000)?;
     let commit = match o.get("--commit").unwrap_or("group") {
@@ -1742,6 +1827,11 @@ fn db(args: &[String]) -> Result<(), String> {
         show: o.has("--show"),
     };
     let addrs = o.addrs()?;
+    let shards: usize = o.num("--shards", 0)?;
+    let locked: usize = o.num("--locked", 0)?;
+    if shards > 0 || locked > 0 {
+        return db_on_loops(&o, opts, &addrs, shards, locked, dir);
+    }
     let mut listeners = Vec::new();
     for a in &addrs {
         let l = TcpListener::bind(a).map_err(|e| format!("{a}: {e}"))?;
@@ -1778,6 +1868,83 @@ fn db(args: &[String]) -> Result<(), String> {
     mela::db::serve(listeners, opts).map_err(|e| e.to_string())
 }
 
+/// Chapter 15: `mela db --shards N` (one shard of the rows on each of N
+/// loops) or `mela db --locked N` (Karan's: N loops, one table behind one
+/// lock), with `--accept` and, for shard-aware phones, `--shard-port P`.
+fn db_on_loops(
+    o: &DbOpts,
+    opts: mela::db::Options,
+    addrs: &[SocketAddr],
+    shards: usize,
+    locked: usize,
+    dir: &str,
+) -> Result<(), String> {
+    use mela::cores::{Accept, Plan};
+    if shards > 0 && locked > 0 {
+        return Err("one of --shards N and --locked N".into());
+    }
+    let accept = match o.get("--accept") {
+        Some(a) => Accept::parse(a)
+            .ok_or("--accept shared, exclusive, reuseport or hand")?,
+        None => Accept::best(),
+    };
+    let ports: Vec<_> = addrs
+        .iter()
+        .filter_map(|a| match a {
+            SocketAddr::V4(v4) => Some(*v4),
+            _ => None,
+        })
+        .collect();
+    let plan = Plan {
+        loops: shards.max(locked),
+        accept,
+        ports,
+        workers: opts.workers,
+        report: true,
+    };
+    let last = addrs[addrs.len() - 1].port();
+    let at = if addrs.len() == 1 {
+        addrs[0].to_string()
+    } else {
+        format!("{} to {last}", addrs[0])
+    };
+    let how = match opts.store.commit {
+        mela::store::Commit::Group => "group commit",
+        mela::store::Commit::Each => "each write synced alone",
+        mela::store::Commit::Periodic(_) => "periodic sync",
+    };
+    if locked > 0 {
+        echo::say(&format!(
+            "db on {at}, {KERNEL} underneath; {locked} loops, one table for \
+             all of them behind one lock; each loop's commit log in \
+             {dir}/loop-N, {how}; accept: {}; {} workers a loop",
+            accept.name(),
+            opts.workers
+        ));
+        return mela::db::serve_locked(plan, opts).map_err(|e| e.to_string());
+    }
+    let shard_port: Option<u16> = o
+        .get("--shard-port")
+        .map(|_| o.num("--shard-port", 0))
+        .transpose()?;
+    let own = match shard_port {
+        Some(p) => format!(
+            "; shard k also alone on port {p} + k ({p} to {})",
+            p as usize + shards - 1
+        ),
+        None => String::new(),
+    };
+    echo::say(&format!(
+        "db on {at}, {KERNEL} underneath; {shards} shards, one loop each; id \
+         N belongs to shard N mod {shards}; shard k's store in \
+         {dir}/shard-k, {how}; accept: {}{own}; {} workers a shard",
+        accept.name(),
+        opts.workers
+    ));
+    let sh = mela::db::Sharding { shard_port };
+    mela::db::serve_shards(plan, opts, sh).map_err(|e| e.to_string())
+}
+
 /// `mela powercut --dir DIR`: the commit log cut back to what was synced.
 fn powercut(args: &[String]) -> Result<(), String> {
     let o = db_opts(args, &[])?;
@@ -1797,7 +1964,7 @@ fn powercut(args: &[String]) -> Result<(), String> {
 
 /// `mela load --db`: Chetan's phones speaking PostgreSQL's protocol.
 fn db_load(args: &[String]) -> Result<(), String> {
-    let o = db_opts(args, &["--db"])?;
+    let o = db_opts(args, &["--db", "--shard-aware"])?;
     o.check(&[
         "--port",
         "--ports",
@@ -1813,6 +1980,19 @@ fn db_load(args: &[String]) -> Result<(), String> {
         "--threads",
     ])?;
     let to = o.addrs()?;
+    // Chapter 15: shard-aware phones ask once where the shards are.
+    let shard_aware = if o.has("--shard-aware") {
+        let (n, port) =
+            mela::pgload::which_shards(to[0]).map_err(|e| e.to_string())?;
+        println!(
+            "Chetan's tool: {} says {n} shards, shard k alone on port \
+             {port} + k; each phone calls the shard that owns its ids",
+            to[0]
+        );
+        Some((n, port))
+    } else {
+        None
+    };
     if let Some(file) = o.get("--check") {
         return db_check(to[0], file);
     }
@@ -1845,6 +2025,7 @@ fn db_load(args: &[String]) -> Result<(), String> {
         keep_acked: acked.is_some(),
         pace: o.num("--pace", 0)?,
         threads: o.num("--threads", 1)?,
+        shard_aware,
     };
     let how = match every {
         Some(ms) => format!(
@@ -1958,7 +2139,7 @@ fn db_check(to: SocketAddr, file: &str) -> Result<(), String> {
 /// and wait for it back, from any echo server; with `--watch PID`, the
 /// server's memory and CPU between the parts of the run.
 fn echo_load(args: &[String]) -> Result<(), String> {
-    let o = db_opts(args, &["--echo"])?;
+    let o = db_opts(args, &["--echo", "--mixed"])?;
     o.check(&[
         "--port",
         "--ports",
@@ -1972,6 +2153,7 @@ fn echo_load(args: &[String]) -> Result<(), String> {
         "--threads",
         "--watch",
     ])?;
+    let mixed = o.has("--mixed");
     let port: u16 = o.num("--port", 2300)?;
     let to = DbOpts {
         pairs: vec![("--port".into(), port.to_string())]
@@ -2015,7 +2197,11 @@ fn echo_load(args: &[String]) -> Result<(), String> {
         secs,
         threads: o.num("--threads", 1)?,
         watch,
+        mixed,
     };
+    if mixed && (every.is_none() || busy == 0) {
+        return Err("--mixed goes with --every MS and --busy N".into());
+    }
     let c = mela::echoload::run(opts.clone()).map_err(|e| e.to_string())?;
     println!(
         "Chetan's count: {} phones connected, {} refused; {} answered their \
@@ -2045,7 +2231,17 @@ fn echo_load(args: &[String]) -> Result<(), String> {
     }
     for (name, part) in [("steady", &c.steady), ("busy", &c.busy)] {
         let Some(p) = part else { continue };
-        let how = if name == "steady" {
+        let how = if name == "steady" && mixed {
+            let ms = opts.every.unwrap_or(1);
+            let quiet = c.connected.saturating_sub(opts.busy);
+            format!(
+                "{} busy phones sending again as soon as answered, and {quiet} \
+                 steady phones each one message every {ms} ms (offered {:.0} \
+                 a second)",
+                opts.busy,
+                quiet as f64 * 1000.0 / ms as f64
+            )
+        } else if name == "steady" {
             let ms = opts.every.unwrap_or(1);
             format!(
                 "each phone one message every {ms} ms (offered {:.0} a \
@@ -2064,6 +2260,15 @@ fn echo_load(args: &[String]) -> Result<(), String> {
             p.answered as f64 / p.secs,
             p.late
         );
+        if mixed && name == "steady" {
+            println!(
+                "Chetan's count: busy phones: {} sent, {} answered ({:.1} a \
+                 second); the steady phones' times follow",
+                p.busy_sent,
+                p.busy_answered,
+                p.busy_answered as f64 / p.secs
+            );
+        }
         let mut t = p.took_us.clone();
         t.sort_unstable();
         if let Some(&top) = t.last() {

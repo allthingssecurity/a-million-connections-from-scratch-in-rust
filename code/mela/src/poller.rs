@@ -90,6 +90,13 @@ impl Poller {
         self.lists.watch(fd, trigger == Trigger::Edge)
     }
 
+    /// Chapter 15: a listening socket shared with other loops, lit in
+    /// only one of them for each call (Linux's EPOLLEXCLUSIVE).
+    #[cfg(target_os = "linux")]
+    pub fn watch_exclusive(&self, fd: RawFd) -> io::Result<()> {
+        self.lists.watch_exclusive(fd)
+    }
+
     /// Chapter 8: puts a line on the list for both, something to read and
     /// room to write, edge-triggered, once and for good.
     pub fn watch_both(&self, fd: RawFd) -> io::Result<()> {

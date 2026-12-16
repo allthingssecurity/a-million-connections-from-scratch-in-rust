@@ -1,0 +1,28 @@
+# mela desk [--loops L --accept hand]; mela load --echo --phones 600 --threads 4 --busy 600 --for 4 --quiet 1 --watch PID; top -l 2 -pid 0 (kernel_task) meanwhile (3 runs each)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores (8 performance, 4 efficiency), 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+1 loops, run 1: 79383.2 answers a second; the server's CPU 99.4% of a core; kernel_task 75.6% meanwhile
+1 loops, run 2: 79040.0 answers a second; the server's CPU 99.6% of a core; kernel_task 77.8% meanwhile
+1 loops, run 3: 77456.5 answers a second; the server's CPU 99.2% of a core; kernel_task 77.9% meanwhile
+1 loops, answers a second, all runs: the median of the runs 79040 a second (77456.5 to 79383.2)
+1 loops, the server's CPU, all runs: the median of the runs 99.4 % of a core (99.2 to 99.6)
+1 loops, kernel_task, all runs: the median of the runs 77.8 % of a core (75.6 to 77.9)
+2 loops, run 1: 120355.2 answers a second; the server's CPU 194.1% of a core; kernel_task 98.9% meanwhile
+2 loops, run 2: 123696.0 answers a second; the server's CPU 198.2% of a core; kernel_task 101.8% meanwhile
+2 loops, run 3: 123922.2 answers a second; the server's CPU 198.2% of a core; kernel_task 101.4% meanwhile
+2 loops, answers a second, all runs: the median of the runs 123696 a second (120355.2 to 123922.2)
+2 loops, the server's CPU, all runs: the median of the runs 198.2 % of a core (194.1 to 198.2)
+2 loops, kernel_task, all runs: the median of the runs 101.4 % of a core (98.9 to 101.8)
+4 loops, run 1: 115812.5 answers a second; the server's CPU 303.8% of a core; kernel_task 103.3% meanwhile
+4 loops, run 2: 115089.0 answers a second; the server's CPU 316.1% of a core; kernel_task 103.0% meanwhile
+4 loops, run 3: 116835.2 answers a second; the server's CPU 303.2% of a core; kernel_task 102.6% meanwhile
+4 loops, answers a second, all runs: the median of the runs 115812.5 a second (115089.0 to 116835.2)
+4 loops, the server's CPU, all runs: the median of the runs 303.8 % of a core (303.2 to 316.1)
+4 loops, kernel_task, all runs: the median of the runs 103 % of a core (102.6 to 103.3)
+8 loops, run 1: 106044.8 answers a second; the server's CPU 338.7% of a core; kernel_task 102.5% meanwhile
+8 loops, run 2: 111451.0 answers a second; the server's CPU 340.9% of a core; kernel_task 107.5% meanwhile
+8 loops, run 3: 106218.2 answers a second; the server's CPU 349.5% of a core; kernel_task 102.2% meanwhile
+8 loops, answers a second, all runs: the median of the runs 106218.2 a second (106044.8 to 111451.0)
+8 loops, the server's CPU, all runs: the median of the runs 340.9 % of a core (338.7 to 349.5)
+8 loops, kernel_task, all runs: the median of the runs 102.5 % of a core (102.2 to 107.5)
+== kernel_task with nothing running: 10.5% of a core

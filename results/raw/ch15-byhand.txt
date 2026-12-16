@@ -1,0 +1,39 @@
+# python3 code/ch15-every-core/byhand.py --answers (Python 3.15.2)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores (8 performance, 4 efficiency), 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+§15.1 one loop full (ch11-busy.txt, ch11-vm-busy.txt): the Mac 67,542.5, the VM 94,545.5 queries a second
+§15.1 100,000 phones, one query a second each: 100,000 / 94,545.5 = 1.06, so at least 2 loops
+§15.1 on 4 loops: 100,000 / 4 = 25,000 queries a second each, 26% of one full loop
+§15.1 chapter 11's one loop, 100,000 phones (ch11-vm-ladder.txt): 73,994.5 answered a second, 26,005.5 a second short
+§15.2 one call, 4 loops woken, 1 takes it: 3 wake-ups find nothing; 100 calls one at a time: 400 wake-ups, 300 for nothing
+§15.2 shared, 10,000 phones (ch15-herd.txt): 0.913 wake-ups a call, 0.273 for nothing; per 1,000 calls 913 and 273; the busiest loop 32.0% (even: 25%)
+§15.2 reuseport, 10,000 phones (ch15-herd.txt): 0.284 wake-ups a call, 0.000 for nothing; per 1,000 calls 284 and 0; the busiest loop 100.0% (even: 25%)
+§15.2 hand, 10,000 phones (ch15-herd.txt): 0.407 wake-ups a call, 0.000 for nothing; per 1,000 calls 407 and 0; the busiest loop 25.0% (even: 25%)
+§15.4 the Mac (ch15-more.txt): 2 loops / 1 loop = 123,696 / 79,040 = 1.56
+§15.4 chapter 14, CPU a message: 3.4 cores × 1,000,000 / 582,870.3 = 5.8 µs (Netty); 1.0 × 1,000,000 / 108,718.6 = 9.2 µs (mela, one loop)
+§15.4 hand (ch15-vm-like.txt): CPU-seconds / messages, each run: 5.8, 6.7, 6.8, 7.6, 7.6 µs; the middle one 6.8 µs
+§15.4 reuseport (ch15-vm-like.txt): CPU-seconds / messages, each run: 7.0, 7.9, 8.0, 28.7, 28.9 µs; the middle one 8.0 µs
+§15.4 short (ch15-vm-like.txt): CPU-seconds / messages, each run: 5.1, 7.6, 8.0, 8.2, 26.8 µs; the middle one 8.0 µs
+§15.4 netty (ch15-vm-like.txt): CPU-seconds / messages, each run: 5.8, 8.5, 9.4, 12.0, 30.8 µs; the middle one 9.4 µs
+§15.4 desk1 (ch15-vm-like-calls.txt): 196,495 calls / 74,020 messages = 2.655 a message
+§15.4 hand (ch15-vm-like-calls.txt): 415,948 calls / 153,740 messages = 2.706 a message
+§15.4 short (ch15-vm-like-calls.txt): 363,858 calls / 143,854 messages = 2.529 a message
+§15.4 netty (ch15-vm-like-calls.txt): 378,028 calls / 147,625 messages = 2.561 a message
+§15.5 4 busy phones, 4 loops, each phone's loop by chance: 4^4 = 256 ways; all apart in 4! = 24 of them: 24/256 = 9.4%; some loop has two or more: 90.6%
+§15.5 a loop with no busy phone: (3/4)^4 = 81/256 = 31.6%; on average 4 × that = 1.27 loops idle
+§15.5 two busy phones, one loop: each gets half; the pair together no more than one loop gives one phone
+§15.6 uneven (ch15-steal.txt): Tokio / mela shared = 13,728.2 / 8,843.3 = 1.55; the lucky run / the median = 15,199.0 / 8,843.3 = 1.72
+§15.11 the Mac, shards (ch15-busy.txt): 88,163.0 / 2 = 44,082 inserts a second / 148.65 a sync = 297 syncs a second
+§15.11 the Mac, aware (ch15-busy.txt): 76,426.5 / 2 = 38,213 inserts a second / 124.9 a sync = 306 syncs a second
+§15.11 the lab VM, shards (ch15-vm-busy.txt): 284,200.4 / 97,200.8 = 2.92 times one loop
+§15.11 the lab VM, aware (ch15-vm-busy.txt): 353,371.4 / 97,200.8 = 3.64 times one loop
+§15.11 the lab VM, locked (ch15-vm-busy.txt): 395,788.7 / 97,200.8 = 4.07 times one loop
+§15.11 the lock: 224,472 of 1,586,500 takes found it held, one in 7.1
+§15.7 id 4,117: 4,117 = 1,029 × 4 + 1, so shard 1
+§15.7 ids 1 to 8 on 4 shards: 1→1, 2→2, 3→3, 4→0, 5→1, 6→2, 7→3, 8→0
+§15.8 a phone on a shard chosen by the call, not by the id: 3 in 4 queries land on a shard that does not own the id (75%)
+§15.8 each of those: 2 messages through the lanes (the question and the answer); 40,000 queries a second: 30,000 sent on, 60,000 messages a second
+§15.9 shard-aware: phone k calls shard k mod 4 on port 2360 + k mod 4 and asks only for ids that shard owns: 0 sent on
+-- answers --
+1. 8 loops, 2 busy phones: the second lands on the first's loop in 1 of 8 ways: 12.5%; apart: 87.5%
+2. id 1,000,003 on 6 shards: 1,000,003 = 166,667 × 6 + 1: shard 1
+3. 6 shards, phones calling any shard, 60,000 queries a second: 5 in 6 sent on: 50,000 a second, 100,000 messages through the lanes a second; shard-aware: 0

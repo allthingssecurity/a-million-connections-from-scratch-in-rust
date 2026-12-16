@@ -152,7 +152,7 @@ pub struct Store {
 /// Hands `work` to the back room and calls `then` with its result on the
 /// loop's thread. The pool carries bytes; a result of any other kind waits
 /// in a one-place mailbox that the worker fills and the callback empties.
-fn job<T: Send + 'static>(
+pub(crate) fn job<T: Send + 'static>(
     lp: &mut Loop,
     work: impl FnOnce() -> io::Result<T> + Send + 'static,
     then: impl FnOnce(&mut Loop, io::Result<T>) + 'static,
@@ -280,6 +280,17 @@ impl Store {
             + i.frozen.iter().map(|f| f.rows.len()).sum::<usize>();
         c.tables = i.tables.len();
         c
+    }
+
+    /// Chapter 15: how many rows in memory (the memtable and the frozen
+    /// ones) have an id for which `mine` says no: after a shard replays
+    /// its commit log, rows that belong to another shard.
+    pub fn in_memory_not(&self, mine: impl Fn(i64) -> bool) -> usize {
+        let i = self.inner.borrow();
+        let all = i.frozen.iter().map(|f| &f.rows).chain([&i.memtable.rows]);
+        all.flat_map(|rows| rows.keys())
+            .filter(|id| !mine(**id))
+            .count()
     }
 
     fn show(&self, what: &str) {

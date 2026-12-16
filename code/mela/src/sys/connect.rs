@@ -14,6 +14,11 @@
 //! listen(2) again with a longer queue; the kernel caps it at its own
 //! limit (`net.core.somaxconn`, 65,535 in the lab VM; `kern.ipc.somaxconn`
 //! on the Mac).
+//!
+//! Chapter 15: `listen_reuseport`, a listener with `SO_REUSEPORT`, so that
+//! each loop can have its own on the same port. On Linux the kernel spreads
+//! the calls among them by a hash of the caller's address and port; the
+//! Mac gives every call to one of them (the chapter shows which).
 #![allow(unsafe_code)]
 
 use std::io;
@@ -28,6 +33,54 @@ pub fn waiting_room(l: &TcpListener, calls: i32) -> io::Result<()> {
         return Err(io::Error::last_os_error());
     }
     Ok(())
+}
+
+/// Chapter 15: a listening socket on `at` that other sockets may listen
+/// on too, each with this option (SO_REUSEPORT). Linux spreads the calls
+/// among them by a hash of each call's address and port (socket(7): "a
+/// distinct listener socket for each thread"); the Mac accepts the option
+/// but gives every call to one of them. Up to `calls` answered calls wait
+/// for `accept`, as in `waiting_room`.
+pub fn listen_reuseport(
+    at: SocketAddrV4,
+    calls: i32,
+) -> io::Result<TcpListener> {
+    // SAFETY: socket takes three integers and returns a new descriptor or
+    // -1; it touches no memory of ours.
+    let fd = unsafe { libc::socket(libc::AF_INET, libc::SOCK_STREAM, 0) };
+    if fd < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    // SAFETY: `fd` is a new socket that nothing else owns; the listener
+    // takes it over and closes it when dropped, also on the errors below.
+    let l = unsafe { TcpListener::from_raw_fd(fd) };
+    let one: libc::c_int = 1;
+    for opt in [libc::SO_REUSEADDR, libc::SO_REUSEPORT] {
+        // SAFETY: `one` is a live c_int and the length passed is its
+        // size; the kernel copies it during the call.
+        let r = unsafe {
+            libc::setsockopt(
+                fd,
+                libc::SOL_SOCKET,
+                opt,
+                (&one as *const libc::c_int).cast(),
+                size_of::<libc::c_int>() as libc::socklen_t,
+            )
+        };
+        if r < 0 {
+            return Err(io::Error::last_os_error());
+        }
+    }
+    let here = sockaddr(at);
+    let len = size_of::<libc::sockaddr_in>() as libc::socklen_t;
+    let p = (&here as *const libc::sockaddr_in).cast::<libc::sockaddr>();
+    // SAFETY: `here` is a live sockaddr_in and `len` its size; the kernel
+    // copies it during the call.
+    if unsafe { libc::bind(fd, p, len) } < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    waiting_room(&l, calls)?;
+    Ok(l)
 }
 
 /// A `sockaddr_in` for `a`: the family, the port and the address, both in
@@ -102,6 +155,32 @@ mod tests {
         let mut two = [0u8; 2];
         desk.read_exact(&mut two).unwrap();
         assert_eq!(&two, b"ok");
+    }
+
+    #[test]
+    fn two_listeners_on_one_port() {
+        let a = listen_reuseport(SocketAddrV4::new(Ipv4Addr::LOCALHOST, 0), 64)
+            .unwrap();
+        let std::net::SocketAddr::V4(at) = a.local_addr().unwrap() else {
+            panic!("not IPv4")
+        };
+        let b = listen_reuseport(at, 64).unwrap();
+        assert_eq!(b.local_addr().unwrap(), a.local_addr().unwrap());
+        // Without the option, the port is taken.
+        assert!(TcpListener::bind(at).is_err());
+        let _phone = TcpStream::connect(at).unwrap();
+        a.set_nonblocking(true).unwrap();
+        b.set_nonblocking(true).unwrap();
+        let mut took = 0;
+        for _ in 0..100 {
+            took += usize::from(a.accept().is_ok());
+            took += usize::from(b.accept().is_ok());
+            if took == 1 {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert_eq!(took, 1);
     }
 
     #[test]
