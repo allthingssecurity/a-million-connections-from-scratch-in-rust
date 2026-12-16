@@ -1,0 +1,114 @@
+# strace -f -tt -o FILE java ... NettyEcho epoll|nio 10000 (Netty 4.2.22.Final, and 4.1.142.Final); mela call --port 10000 --framed --times 2 --every 200 (one phone, three messages of 92 bytes: two at once, the third 200 ms later)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+== netty-epoll: 4.2.22.Final; its threads by name (ps -L), after one phone:
+  2 x java
+  2 x epollEventLoopG
+  1 x VM Thread
+  1 x VM Periodic Tas
+  1 x Signal Dispatch
+  1 x Service Thread
+  1 x Reference Handl
+  1 x Notification Th
+  1 x Monitor Deflati
+  1 x GC Thread#0
+  1 x G1 Service
+  1 x G1 Refine#0
+  1 x G1 Main Marker
+  1 x G1 Conc#0
+  1 x Finalizer
+  1 x Common-Cleaner
+  1 x C2 CompilerThre
+  1 x C1 CompilerThre
+-- from the accept to the close: the phone's calls, every epoll_ctl, and every epoll_pwait with a line lit (thread, time, call):
+26490 19:55:05.016012 accept4(64, {sa_family=AF_INET6, sin6_port=htons(14366), sin6_flowinfo=htonl(0), inet_pton(AF_INET6, "::ffff:127.0.0.1", &sin6_addr), sin6_scope_id=0}, [128 => 28], SOCK_CLOEXEC|SOCK_NONBLOCK) = 65
+26499 19:55:05.026708 epoll_ctl(16, EPOLL_CTL_ADD, 65, {events=EPOLLRDHUP, data=0x41}) = 0
+26499 19:55:05.026817 epoll_ctl(16, EPOLL_CTL_MOD, 65, {events=EPOLLIN|EPOLLRDHUP, data=0x41}) = 0
+26499 19:55:05.026897 epoll_pwait2(16, [{events=EPOLLIN, data=0x41}], 4096, {tv_sec=1, tv_nsec=0}, NULL, 8) = 1
+26499 19:55:05.034319 recvfrom(65, "\0\0\0XGudiya, 5 years, red frock, "..., 2048, 0, NULL, NULL) = 92
+26499 19:55:05.035600 sendto(65, "\0\0\0XGudiya, 5 years, red frock, "..., 92, 0, NULL, 0) = 92
+26499 19:55:05.036238 epoll_pwait2(16, [{events=EPOLLIN, data=0x41}], 4096, {tv_sec=1, tv_nsec=0}, NULL, 8) = 1
+26499 19:55:05.036328 recvfrom(65, "\0\0\0XGudiya, 5 years, red frock, "..., 2048, 0, NULL, NULL) = 92
+26499 19:55:05.036424 sendto(65, "\0\0\0XGudiya, 5 years, red frock, "..., 92, 0, NULL, 0) = 92
+26499 19:55:05.240859 epoll_pwait2(16, [{events=EPOLLIN, data=0x41}], 4096, {tv_sec=1, tv_nsec=0}, NULL, 8) = 1
+26499 19:55:05.241157 recvfrom(65, "\0\0\0XGudiya, 5 years, red frock, "..., 1024, 0, NULL, NULL) = 92
+26499 19:55:05.241294 sendto(65, "\0\0\0XGudiya, 5 years, red frock, "..., 92, 0, NULL, 0) = 92
+26499 19:55:05.241438 epoll_pwait2(16, [{events=EPOLLIN|EPOLLRDHUP, data=0x41}], 4096, {tv_sec=1, tv_nsec=0}, NULL, 8) = 1
+26499 19:55:05.241549 recvfrom(65, "", 1024, 0, NULL, NULL) = 0
+26499 19:55:05.242845 epoll_ctl(16, EPOLL_CTL_DEL, 65, 0xe16219a035f0) = 0
+26499 19:55:05.242924 close(65)         = 0
+
+== netty-old: 4.1.142.Final; its threads by name (ps -L), after one phone:
+  2 x java
+  2 x epollEventLoopG
+  1 x VM Thread
+  1 x VM Periodic Tas
+  1 x Signal Dispatch
+  1 x Service Thread
+  1 x Reference Handl
+  1 x Notification Th
+  1 x Monitor Deflati
+  1 x GC Thread#0
+  1 x G1 Service
+  1 x G1 Refine#0
+  1 x G1 Main Marker
+  1 x G1 Conc#0
+  1 x Finalizer
+  1 x Common-Cleaner
+  1 x C2 CompilerThre
+  1 x C1 CompilerThre
+-- from the accept to the close: the phone's calls, every epoll_ctl, and every epoll_pwait with a line lit (thread, time, call):
+26579 19:55:07.325648 accept4(64, {sa_family=AF_INET6, sin6_port=htons(14376), sin6_flowinfo=htonl(0), inet_pton(AF_INET6, "::ffff:127.0.0.1", &sin6_addr), sin6_scope_id=0}, [128 => 28], SOCK_CLOEXEC|SOCK_NONBLOCK) = 65
+26588 19:55:07.336877 epoll_ctl(16, EPOLL_CTL_ADD, 65, {events=EPOLLRDHUP|EPOLLET, data=0x41}) = 0
+26579 19:55:07.336923 accept4(64, 0xf0a7afb4dcf0, [128], SOCK_CLOEXEC|SOCK_NONBLOCK) = -1 EAGAIN (Resource temporarily unavailable)
+26588 19:55:07.337014 epoll_ctl(16, EPOLL_CTL_MOD, 65, {events=EPOLLIN|EPOLLRDHUP|EPOLLET, data=0x41}) = 0
+26588 19:55:07.337069 epoll_pwait(16, [{events=EPOLLIN, data=0x41}], 4096, -1, NULL, 8) = 1
+26588 19:55:07.354522 recvfrom(65, "\0\0\0XGudiya, 5 years, red frock, "..., 2048, 0, NULL, NULL) = 92
+26588 19:55:07.355624 sendto(65, "\0\0\0XGudiya, 5 years, red frock, "..., 92, 0, NULL, 0) = 92
+26588 19:55:07.356900 epoll_pwait(16, [{events=EPOLLIN, data=0x41}], 4096, -1, NULL, 8) = 1
+26588 19:55:07.357103 recvfrom(65, "\0\0\0XGudiya, 5 years, red frock, "..., 2048, 0, NULL, NULL) = 92
+26588 19:55:07.357207 sendto(65, "\0\0\0XGudiya, 5 years, red frock, "..., 92, 0, NULL, 0) = 92
+26588 19:55:07.558509 epoll_pwait(16, [{events=EPOLLIN, data=0x41}], 4096, -1, NULL, 8) = 1
+26588 19:55:07.558989 recvfrom(65, "\0\0\0XGudiya, 5 years, red frock, "..., 1024, 0, NULL, NULL) = 92
+26588 19:55:07.559115 sendto(65, "\0\0\0XGudiya, 5 years, red frock, "..., 92, 0, NULL, 0) = 92
+26588 19:55:07.559323 epoll_pwait(16, [{events=EPOLLIN|EPOLLRDHUP, data=0x41}], 4096, -1, NULL, 8) = 1
+26588 19:55:07.559499 recvfrom(65, "", 1024, 0, NULL, NULL) = 0
+26588 19:55:07.560937 epoll_ctl(16, EPOLL_CTL_DEL, 65, 0xf0a7af94f920) = 0
+26588 19:55:07.561021 close(65)         = 0
+
+== netty-nio: 4.2.22.Final; its threads by name (ps -L), after one phone:
+  2 x nioEventLoopGro
+  2 x java
+  1 x VM Thread
+  1 x VM Periodic Tas
+  1 x Signal Dispatch
+  1 x Service Thread
+  1 x Reference Handl
+  1 x Notification Th
+  1 x Monitor Deflati
+  1 x GC Thread#0
+  1 x G1 Service
+  1 x G1 Refine#0
+  1 x G1 Main Marker
+  1 x G1 Conc#0
+  1 x Finalizer
+  1 x Common-Cleaner
+  1 x C2 CompilerThre
+  1 x C1 CompilerThre
+-- from the accept to the close: the phone's calls, every epoll_ctl, and every epoll_pwait with a line lit (thread, time, call):
+26668 19:55:09.646872 accept(46, {sa_family=AF_INET6, sin6_port=htons(14388), sin6_flowinfo=htonl(0), inet_pton(AF_INET6, "::ffff:127.0.0.1", &sin6_addr), sin6_scope_id=0}, [28]) = 47
+26668 19:55:09.655278 accept(46, 0xf6a158a0d6e8, [28]) = -1 EAGAIN (Resource temporarily unavailable)
+26677 19:55:09.658046 epoll_ctl(13, EPOLL_CTL_ADD, 47, {events=EPOLLIN, data=0x70000002f}) = 0
+26677 19:55:09.658124 epoll_pwait(13, [{events=EPOLLIN, data=0x70000002f}], 1024, 1000, NULL, 8) = 1
+26677 19:55:09.707417 read(47, "\0\0\0XGudiya, 5 years, red frock, "..., 2048) = 92
+26677 19:55:09.708459 write(47, "\0\0\0XGudiya, 5 years, red frock, "..., 92) = 92
+26677 19:55:09.709122 epoll_pwait(13, [{events=EPOLLIN, data=0x70000002f}], 1024, 1000, NULL, 8) = 1
+26677 19:55:09.709249 read(47, "\0\0\0XGudiya, 5 years, red frock, "..., 2048) = 92
+26677 19:55:09.709348 write(47, "\0\0\0XGudiya, 5 years, red frock, "..., 92) = 92
+26677 19:55:09.913767 epoll_pwait(13, [{events=EPOLLIN, data=0x70000002f}], 1024, 1000, NULL, 8) = 1
+26677 19:55:09.914102 read(47, "\0\0\0XGudiya, 5 years, red frock, "..., 1024) = 92
+26677 19:55:09.914236 write(47, "\0\0\0XGudiya, 5 years, red frock, "..., 92) = 92
+26677 19:55:09.914382 epoll_pwait(13, [{events=EPOLLIN, data=0x70000002f}], 1024, 1000, NULL, 8) = 1
+26677 19:55:09.914539 read(47, "", 1024) = 0
+26677 19:55:09.915923 epoll_ctl(13, EPOLL_CTL_DEL, 47, 0xf6a15880f9b8) = 0
+26677 19:55:09.916158 close(47)         = 0
+

@@ -1,0 +1,131 @@
+# kafka-storage.sh format --standalone -t ID -c ch14-servers-you-know/kafka.properties; KAFKA_HEAP_OPTS='-Xmx1G -Xms1G' kafka-server-start.sh ch14-servers-you-know/kafka.properties; jcmd PID Thread.print; kafka-producer-perf-test.sh and kafka-consumer-perf-test.sh (100000 records of 88 bytes) under sudo strace -f -c -p PID; kafka-console-consumer.sh under sudo strace -f -e trace=sendfile; Kafka 4.4.0
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+the broker: 112 threads; resident 528248 KiB
+-- its threads by name (jcmd PID Thread.print), the network and the request handlers:
+  data-plane-kafka-network-thread-1-CONTROLLER-PLAINTEXT-0
+  data-plane-kafka-network-thread-1-CONTROLLER-PLAINTEXT-1
+  data-plane-kafka-network-thread-1-CONTROLLER-PLAINTEXT-2
+  data-plane-kafka-network-thread-1-PLAINTEXT-PLAINTEXT-0
+  data-plane-kafka-network-thread-1-PLAINTEXT-PLAINTEXT-1
+  data-plane-kafka-network-thread-1-PLAINTEXT-PLAINTEXT-2
+  data-plane-kafka-request-handler-0
+  data-plane-kafka-request-handler-0
+  data-plane-kafka-request-handler-1
+  data-plane-kafka-request-handler-1
+  data-plane-kafka-request-handler-2
+  data-plane-kafka-request-handler-2
+  data-plane-kafka-request-handler-3
+  data-plane-kafka-request-handler-3
+  data-plane-kafka-request-handler-4
+  data-plane-kafka-request-handler-4
+  data-plane-kafka-request-handler-5
+  data-plane-kafka-request-handler-5
+  data-plane-kafka-request-handler-6
+  data-plane-kafka-request-handler-6
+  data-plane-kafka-request-handler-7
+  data-plane-kafka-request-handler-7
+  data-plane-kafka-socket-acceptor-CONTROLLER-PLAINTEXT-10093
+  data-plane-kafka-socket-acceptor-PLAINTEXT-PLAINTEXT-10092
+-- every thread, by name with its numbers as N:
+  16 x data-plane-kafka-request-handler-N
+  10 x kafka-scheduler-N
+  8 x GC Thread#N
+  4 x group-coordinator-event-processor-N
+  3 x data-plane-kafka-network-thread-N-PLAINTEXT-PLAINTEXT-N
+  3 x data-plane-kafka-network-thread-N-CONTROLLER-PLAINTEXT-N
+  2 x metrics-meter-tick-thread-N
+  2 x GN Conc#N
+  2 x ExpirationReaper-N-AlterAcls
+  2 x CN CompilerThreadN
+  1 x transaction-log-manager-N
+  1 x share-group-reaper
+  1 x share-group-lock-timeout-reaper
+  1 x share-coordinator-reaper
+  1 x share-coordinator-event-processor-N
+  1 x raft-expiration-reaper
+  1 x quorum-controller-N-event-handler
+  1 x main
+  1 x kafka-log-cleaner-thread-N
+  1 x kafka-N-snapshot-generator-event-handler
+  1 x kafka-N-raft-schedulerN
+  1 x kafka-N-raft-outbound-request-thread
+  1 x kafka-N-raft-io-thread
+  1 x kafka-N-metadata-loader-event-handler
+  1 x group-coordinator-reaper
+  1 x data-plane-kafka-socket-acceptor-PLAINTEXT-PLAINTEXT-N
+  1 x data-plane-kafka-socket-acceptor-CONTROLLER-PLAINTEXT-N
+  1 x controller-N-to-controller-registration-channel-manager
+  1 x controller-N-registration-manager-event-handler
+  1 x controller-N-ThrottledChannelReaper-Request
+  1 x controller-N-ThrottledChannelReaper-Produce
+  1 x controller-N-ThrottledChannelReaper-Fetch
+  1 x controller-N-ThrottledChannelReaper-ControllerMutation
+  1 x client-metrics-reaper
+  1 x broker-N-to-controller-heartbeat-channel-manager
+  1 x broker-N-to-controller-forwarding-channel-manager
+  1 x broker-N-to-controller-directory-assignments-channel-manager
+  1 x broker-N-to-controller-alter-partition-channel-manager
+  1 x broker-N-lifecycle-manager-event-handler
+  1 x broker-N-directory-assignments-manager-event-handler
+  1 x broker-N-ThrottledChannelReaper-Request
+  1 x broker-N-ThrottledChannelReaper-Produce
+  1 x broker-N-ThrottledChannelReaper-Fetch
+  1 x broker-N-ThrottledChannelReaper-ControllerMutation
+  1 x VM Thread
+  1 x VM Periodic Task Thread
+  1 x TxnMarkerSenderThread-N
+  1 x Signal Dispatcher
+  1 x ShareGroupDLQSendThread
+  1 x Service Thread
+  1 x SensorExpiryThread
+  1 x Reference Handler
+  1 x RMI TCP Accept-N
+  1 x PersisterStateManager
+  1 x Notification Thread
+  1 x Monitor Deflation Thread
+  1 x LogDirFailureHandler
+  1 x GN Service
+  1 x GN Refine#N
+  1 x GN Main Marker
+  1 x Finalizer
+  1 x ExpirationReaper-N-ShareFetch
+  1 x ExpirationReaper-N-RemoteListOffsets
+  1 x ExpirationReaper-N-RemoteFetch
+  1 x ExpirationReaper-N-Produce
+  1 x ExpirationReaper-N-Fetch
+  1 x ExpirationReaper-N-DeleteRecords
+  1 x Common-Cleaner
+  1 x Attach Listener
+  1 x AddPartitionsToTxnSenderThread-N
+producer: 100000 records sent, 71428.571429 records/sec (5.99 MB/sec), 651.74 ms avg latency, 1067.00 ms max latency, 664 ms 50th, 1033 ms 95th, 1060 ms 99th, 1067 ms 99.9th.
+consumer: 100000 records, 93896.7136 a second
+-- the broker's calls while both ran (sudo strace -f -c), the ones the chapter names:
+ 82.34   33.489928        2001     16735      2912 futex
+ 14.77    6.007372        2740      2192           epoll_pwait
+  0.08    0.030747          14      2169           write
+  0.05    0.019824           8      2373           read
+  0.05    0.019638          80       243           fsync
+  0.04    0.015390           7      2006           epoll_ctl
+  0.02    0.008054          11       673           writev
+  0.00    0.000890          25        35           sendfile
+100.00   40.671102        1245     32656      3151 total
+-- the topic's folder (ls -l, sizes in bytes):
+  10485760 00000000000000000000.index
+  9798203 00000000000000000000.log
+  10485756 00000000000000000000.timeindex
+  8 leader-epoch-checkpoint
+  43 partition.metadata
+-- one consumer from the beginning, its first sendfile calls (thread, time, call):
+30891 20:01:56.178713 sendfile(227, 172, [0] => [254180], 1048576) = 254180
+30891 20:01:56.179520 sendfile(227, 172, [254180] => [489985], 794396) = 235805
+30891 20:01:56.181131 sendfile(227, 172, [489985] => [725790], 558591) = 235805
+30891 20:01:56.181829 sendfile(227, 172, [725790] => [961595], 322786) = 235805
+30891 20:01:56.182530 sendfile(227, 172, [961595] => [1048576], 86981) = 86981
+  thread 30891 is data-plane-kafka-network-thread-1-PLAINTEXT-PLAINTEXT-0
+-- 20000 more records under strace -f -y -e trace=fsync,fdatasync: the syncs, by file (from lab/out/ch14):
+  11 of kafka/__cluster_metadata-0/00000000000000000000.timeindex
+  11 of kafka/__cluster_metadata-0/00000000000000000000.log
+  11 of kafka/__cluster_metadata-0/00000000000000000000.index
+  1 of kafka/replication-offset-checkpoint.tmp
+  1 of kafka
+the broker's data before it was deleted: 12M

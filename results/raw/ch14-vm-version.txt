@@ -1,0 +1,14 @@
+# mela --version; nginx -v; redis-server --version; java -version; the Netty jars; kafka-topics.sh --version; strace -V; wrk -v
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+mela 0.14.0
+nginx version: nginx/1.28.3 (Ubuntu)
+Redis server v=8.0.5
+openjdk version "25.0.5.1" 2026-11-17
+netty 4.2.22.Final: netty-buffer-4.2.22.Final.jar netty-common-4.2.22.Final.jar netty-resolver-4.2.22.Final.jar netty-transport-4.2.22.Final.jar netty-transport-classes-epoll-4.2.22.Final.jar netty-transport-native-epoll-4.2.22.Final-linux-aarch_64.jar netty-transport-native-unix-common-4.2.22.Final.jar 
+netty 4.1.142.Final: netty-buffer-4.1.142.Final.jar netty-common-4.1.142.Final.jar netty-resolver-4.1.142.Final.jar netty-transport-4.1.142.Final.jar netty-transport-classes-epoll-4.1.142.Final.jar netty-transport-native-epoll-4.1.142.Final-linux-aarch_64.jar netty-transport-native-unix-common-4.1.142.Final.jar 
+kafka 4.4.0
+strace -- version 6.19
+wrk debian/4.1.0-4build3
+nginx 1.28.3-2ubuntu1.16
+openjdk-25-jdk-headless 25.0.5.1+2-1~26.04.1
+redis-server 5:8.0.5-1ubuntu0.1

@@ -1,0 +1,19 @@
+# redis-server --port 10379 --save '' --appendonly no [--io-threads 4]; redis-benchmark -p 10379 -t set,get -n 1000000 -c 100 --threads 4 -q; each thread's CPU seconds from /proc (5 runs each)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+io-threads 1, run 1: redis-server 9.60 s; SET: 147775.97 requests per second, p50=0.431 msec GET: 235238.77 requests per second, p50=0.391 msec 
+io-threads 1, run 2: redis-server 8.27 s; SET: 235238.77 requests per second, p50=0.383 msec GET: 235238.77 requests per second, p50=0.383 msec 
+io-threads 1, run 3: redis-server 8.15 s; SET: 235183.45 requests per second, p50=0.375 msec GET: 235183.45 requests per second, p50=0.375 msec 
+io-threads 1, run 4: redis-server 8.14 s; SET: 235183.45 requests per second, p50=0.391 msec GET: 249937.52 requests per second, p50=0.375 msec 
+io-threads 1, run 5: redis-server 8.16 s; SET: 235128.16 requests per second, p50=0.391 msec GET: 235128.16 requests per second, p50=0.367 msec 
+io-threads 1, SET, all runs: the median of the runs 235183.45 a second (147775.97 to 235238.77)
+io-threads 1, GET, all runs: the median of the runs 235238.77 a second (235128.16 to 249937.52)
+io-threads 1, the main thread's CPU, all runs: the median of the runs 8.16 s (8.14 to 9.60)
+io-threads 4, run 1: redis-server 2.63 s; io_thd_1 4.90 s; io_thd_2 4.89 s; io_thd_3 4.95 s; SET: 249812.66 requests per second, p50=0.287 msec GET: 333000.34 requests per second, p50=0.207 msec 
+io-threads 4, run 2: redis-server 2.66 s; io_thd_1 4.91 s; io_thd_2 4.83 s; io_thd_3 4.84 s; SET: 235072.86 requests per second, p50=0.311 msec GET: 363240.09 requests per second, p50=0.199 msec 
+io-threads 4, run 3: redis-server 2.75 s; io_thd_1 4.95 s; io_thd_2 4.90 s; io_thd_3 4.90 s; SET: 235017.62 requests per second, p50=0.303 msec GET: 363372.09 requests per second, p50=0.191 msec 
+io-threads 4, run 4: redis-server 2.44 s; io_thd_1 3.70 s; io_thd_2 3.68 s; io_thd_3 3.68 s; SET: 399840.06 requests per second, p50=0.183 msec GET: 444247.03 requests per second, p50=0.175 msec 
+io-threads 4, run 5: redis-server 2.42 s; io_thd_1 3.70 s; io_thd_2 3.68 s; io_thd_3 3.67 s; SET: 399840.06 requests per second, p50=0.183 msec GET: 399680.25 requests per second, p50=0.183 msec 
+io-threads 4, SET, all runs: the median of the runs 249812.66 a second (235017.62 to 399840.06)
+io-threads 4, GET, all runs: the median of the runs 363372.09 a second (333000.34 to 444247.03)
+io-threads 4, the main thread's CPU, all runs: the median of the runs 2.63 s (2.42 to 2.75)

@@ -1,0 +1,17 @@
+# wrk -t 4 -c 100 -d 10s http://127.0.0.1:10080/gudiya.photo; nginx -p ch14-servers-you-know/nginx/ -c nginx.conf (2 workers), and the same with worker_processes 1; wrk debian/4.1.0-4build3; nginx version: nginx/1.28.3 (Ubuntu) (5 runs each)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+1 worker(s), run 1: 89975.75 requests a second; 0 lines with errors; worker 1: 9.99 CPU-seconds, 101 of wrk's lines
+1 worker(s), run 2: 101125.40 requests a second; 0 lines with errors; worker 1: 10.10 CPU-seconds, 101 of wrk's lines
+1 worker(s), run 3: 104057.43 requests a second; 0 lines with errors; worker 1: 9.99 CPU-seconds, 101 of wrk's lines
+1 worker(s), run 4: 89914.64 requests a second; 0 lines with errors; worker 1: 9.95 CPU-seconds, 100 of wrk's lines
+1 worker(s), run 5: 90049.94 requests a second; 0 lines with errors; worker 1: 9.90 CPU-seconds, 101 of wrk's lines
+1 worker(s), requests a second, all runs: the median of the runs 90049.94 a second (89914.64 to 104057.43)
+1 worker(s), CPU-seconds of all workers in 10 s, all runs: the median of the runs 9.99 s (9.90 to 10.10)
+2 worker(s), run 1: 109324.55 requests a second; 0 lines with errors; worker 1: 8.27 CPU-seconds, 50 of wrk's lines; worker 2: 8.35 CPU-seconds, 50 of wrk's lines
+2 worker(s), run 2: 114745.52 requests a second; 0 lines with errors; worker 1: 8.33 CPU-seconds, 59 of wrk's lines; worker 2: 7.89 CPU-seconds, 42 of wrk's lines
+2 worker(s), run 3: 169101.27 requests a second; 0 lines with errors; worker 1: 9.99 CPU-seconds, 49 of wrk's lines; worker 2: 9.99 CPU-seconds, 53 of wrk's lines
+2 worker(s), run 4: 169458.49 requests a second; 0 lines with errors; worker 1: 9.99 CPU-seconds, 50 of wrk's lines; worker 2: 9.99 CPU-seconds, 51 of wrk's lines
+2 worker(s), run 5: 168556.12 requests a second; 0 lines with errors; worker 1: 9.99 CPU-seconds, 50 of wrk's lines; worker 2: 9.98 CPU-seconds, 52 of wrk's lines
+2 worker(s), requests a second, all runs: the median of the runs 168556.12 a second (109324.55 to 169458.49)
+2 worker(s), CPU-seconds of all workers in 10 s, all runs: the median of the runs 19.97 s (16.22 to 19.98)

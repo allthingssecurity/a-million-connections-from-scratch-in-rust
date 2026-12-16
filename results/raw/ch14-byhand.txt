@@ -1,0 +1,40 @@
+# python3 code/ch14-servers-you-know/byhand.py --answers (Python 3.15.2)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+§14.1 (ch14-vm-nginx-trace.txt) after accept4: epoll_ctl 0.10 ms; epoll_pwait 0.34 ms; recvfrom 0.42 ms; pread64 0.66 ms; writev 0.74 ms
+§14.1 writev: 256 + 30,720 = 30,976 bytes
+§14.2 nginx's rule: a worker stops taking new callers while 512 / 8 - free > 0, that is with fewer than 64 of its 512 connections free; a worker without the lock waits at most 500 ms
+§14.3 (ch14-vm-nginx-wrk.txt) 168,556.12 / 90,049.94 = 1.87 times the requests with two workers
+§14.3 (ch14-vm-nginx-wrk.txt) 1 worker(s): 9.99 CPU-s × 1,000,000 / (90,049.94 × 10) = 11.1 µs of CPU a request
+§14.3 (ch14-vm-nginx-wrk.txt) 2 worker(s): 19.97 CPU-s × 1,000,000 / (168,556.12 × 10) = 11.8 µs of CPU a request
+§14.3 (ch14-vm-nginx-wrk.txt) wrk's 100 lines, worker 1 and worker 2, run by run: 50 and 50; 59 and 42; 49 and 53; 50 and 51; 50 and 52
+§14.4 aio threads: 32 threads a worker, 1 + 32 = 33 in ps
+§14.5 (ch14-vm-redis-trace.txt) one SET: 121 bytes in, 5 out (+OK and \r\n)
+§14.5 hz 10: a time event every 1,000 / 10 = 100 ms, the longest wait
+§14.6 (ch14-vm-redis-io.txt) io-threads 1: 2,000,000 requests in 1,000,000 / 235,183.45 + 1,000,000 / 235,238.77 = 8.50 s; the main thread 8.16 CPU-s, 4.1 µs a request
+§14.6 (ch14-vm-redis-io.txt) io-threads 4: 2,000,000 requests in 1,000,000 / 249,812.66 + 1,000,000 / 363,372.09 = 6.75 s; the main thread 2.63 CPU-s, 1.3 µs a request
+§14.6 (ch14-vm-redis-io.txt) run 1 with io-threads 4: 2.63 + 4.90 + 4.89 + 4.95 = 17.37 CPU-s in all
+§14.7 (ch14-vm-redis-aof.txt) always 122,473.98 against mela's group 112,860.2 (ch11-vm-commit.txt): 1.09 times
+§14.7 (ch14-vm-redis-aof.txt) everysec 209,643.61 against mela's periodic 234,200.4 (ch11-vm-commit.txt): 0.90 times
+§14.7 everysec / always: 209,643.61 / 122,473.98 = 1.71 times
+§14.7 (ch14-vm-redis-aof.txt) always: 100,000 SETs / 1,001 fdatasync = 99.9 SETs a sync (100 lines)
+§14.7 (ch14-vm-redis-aof.txt) everysec: 11 fdatasync while 100,000 SETs ran
+§14.7 everysec, at most about a second: 1 × 209,644 = 209,644 answered SETs; chapter 11's periodic, 10 × 10,000 = 100,000
+§14.8 (ch14-vm-side.txt) Netty, run 1: (421,608 - 113,056) × 1,024 / 100,000 = 3,160 bytes a phone (the run said 3,160)
+§14.8 (ch14-vm-side.txt) desk: 428 bytes × 100,000 = 41 MiB; busy 1.0 cores for 108,718.6 a second: 9.2 µs of CPU a message
+§14.8 (ch14-vm-side.txt) netty-epoll: 3,160 bytes × 100,000 = 301 MiB; busy 3.4 cores for 582,870.3 a second: 5.8 µs of CPU a message
+§14.8 (ch14-vm-side.txt) netty-nio: 3,646 bytes × 100,000 = 348 MiB; busy 3.4 cores for 503,768.1 a second: 6.8 µs of CPU a message
+§14.8 (ch14-vm-side.txt) Netty / desk, busy: 582,870.3 / 108,718.6 = 5.4 times
+§14.8 the load tool's stack: 2,097,152 / 4,096 = 512 levels of a 4 KiB read buffer
+§14.8 Netty 4.1's pool: a chunk of 8,192 × 2^9 = 4,194,304 bytes, 4096 KiB
+§14.9 (ch14-vm-kafka.txt) the log: 9,798,203 bytes / 100,000 records = 98.0 bytes a record of 88
+§14.9 (ch14-vm-kafka.txt) the first sendfile calls: 254,180 + 235,805 + 235,805 + 235,805 + 86,981 = 1,048,576 bytes (1 MiB)
+§14.9 (ch14-vm-kafka.txt) syncs while 20,000 records went in: 35 in all, 33 of the metadata log, 0 of the topic's files
+§14.10 a task quota of 0.5 ms: 1,000 / 0.5 = 2,000 chances a second to stop and look
+§14.10 busy-polling before sleeping: 2,000 µs in a VM, 200 on bare metal, 10 times as long
+§14.10 port 19042, 8 shards: a phone from port 50,003 goes to shard 50,003 mod 8 = 3
+§14.10 ScyllaDB's periodic commit log: a sync every 10,000 ms, as chapter 11's periodic mode
+§14.11 loops: nginx 2 (a worker each); Redis 1 + 3 = 4 (--io-threads 4); Netty 1 + 8 × 2 = 17; Kafka 2 listeners × (1 + 3) = 8; ScyllaDB 8 (one a core, described); mela 1
+-- answers --
+Your turn 1: 200,000 × 1 = 200,000 answered SETs at most (everysec); with always, 0
+Your turn 2: 1,024 / 8 = 128: it stops taking new callers with fewer than 128 free
+Your turn 3: 50,005 mod 8 = 5 (50,005 - 50,000 = 5)

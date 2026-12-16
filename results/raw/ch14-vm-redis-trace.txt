@@ -1,0 +1,38 @@
+# strace -f -tt -o FILE redis-server --port 10379 --bind 127.0.0.1 --save '' --appendonly no; redis-cli -p 10379 SET notice-1 'Gudiya, ...' (88 bytes less its newline); ps -L; Redis server v=8.0.5
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+-- the server's threads (ps -L), as started:
+  thread 24741: redis-server
+  thread 24744: bio_close_file
+  thread 24745: bio_aof
+  thread 24746: bio_lazy_free
+  thread 24747: jemalloc_bg_thd
+  thread 24748: jemalloc_bg_thd
+OK
+-- the main thread, from the SET's accept4 to its line closing (its reads of /proc left out):
+24741 19:52:56.531570 accept4(8, {sa_family=AF_INET, sin_port=htons(63986), sin_addr=inet_addr("127.0.0.1")}, [128 => 16], SOCK_CLOEXEC|SOCK_NONBLOCK) = 11
+24741 19:52:56.531981 epoll_ctl(7, EPOLL_CTL_ADD, 11, {events=EPOLLIN, data=0xb}) = 0
+24741 19:52:56.532125 accept4(8, 0xffffca753f58, [128], SOCK_CLOEXEC|SOCK_NONBLOCK) = -1 EAGAIN (Resource temporarily unavailable)
+24741 19:52:56.532199 epoll_pwait(7, [{events=EPOLLIN, data=0xb}], 10128, 49, NULL, 8) = 1
+24741 19:52:56.532273 read(11, "*3\r\n$3\r\nSET\r\n$8\r\nnotice-1\r\n$87\r\n"..., 20474) = 121
+24741 19:52:56.532363 write(11, "+OK\r\n", 5) = 5
+24741 19:52:56.532435 epoll_pwait(7, [{events=EPOLLIN, data=0xb}], 10128, 49, NULL, 8) = 1
+24741 19:52:56.532584 read(11, "", 20474) = 0
+24741 19:52:56.532653 epoll_ctl(7, EPOLL_CTL_DEL, 11, 0xffffca753f68) = 0
+24741 19:52:56.532716 close(11)         = 0
+-- the main thread's epoll_pwait calls by their time limit (ms), all of the run:
+  16 calls with 100 ms
+  2 calls with 49 ms
+  2 calls with 24 ms
+  1 calls with 68 ms
+  1 calls with 48 ms
+  1 calls with 23 ms
+-- with --io-threads 4 (ps -L):
+  thread 24804: redis-server
+  thread 24808: bio_close_file
+  thread 24809: bio_aof
+  thread 24810: bio_lazy_free
+  thread 24811: io_thd_1
+  thread 24812: io_thd_2
+  thread 24813: io_thd_3
+  thread 24814: jemalloc_bg_thd
+  thread 24815: jemalloc_bg_thd

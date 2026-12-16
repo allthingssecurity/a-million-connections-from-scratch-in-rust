@@ -1,0 +1,107 @@
+# strace -f -tt -o FILE nginx -p ch14-servers-you-know/nginx/ -c CONF -e stderr; curl -s http://127.0.0.1:10080/gudiya.photo (one phone, one request); nginx version: nginx/1.28.3 (Ubuntu)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+== nginx.conf
+master: pid 23721, parent 23717, threads 1, nginx
+worker: pid 23723, parent 23721, threads 1, nginx
+worker: pid 23724, parent 23721, threads 1, nginx
+-- ss -Htlnp: the listening lines on port 10080, and who holds each
+LISTEN 127.0.0.1:10080 users:(("nginx",pid=23724,fd=3),("nginx",pid=23723,fd=3),("nginx",pid=23721,fd=3))
+curl: 200, 30720 bytes
+-- the workers put the listening line on their epoll sets:
+23723 19:50:53.944081 epoll_ctl(6, EPOLL_CTL_ADD, 3, {events=EPOLLIN|EPOLLEXCLUSIVE, data=0xbcdfc640ed30}) = 0
+23723 19:50:55.063576 epoll_ctl(6, EPOLL_CTL_ADD, 3, {events=EPOLLIN|EPOLLEXCLUSIVE, data=0xbcdfc640ed30}) = 0
+23724 19:50:53.944600 epoll_ctl(8, EPOLL_CTL_ADD, 3, {events=EPOLLIN|EPOLLEXCLUSIVE, data=0xbcdfc640ed30}) = 0
+-- one phone, from the accept to the close:
+23723 19:50:55.063304 accept4(3, {sa_family=AF_INET, sin_port=htons(54374), sin_addr=inet_addr("127.0.0.1")}, [112 => 16], SOCK_NONBLOCK) = 8
+23723 19:50:55.063408 epoll_ctl(6, EPOLL_CTL_ADD, 8, {events=EPOLLIN|EPOLLRDHUP|EPOLLET, data=0xbcdfc640ef20}) = 0
+23723 19:50:55.063506 epoll_ctl(6, EPOLL_CTL_DEL, 3, 0xffffdf44d868) = 0
+23723 19:50:55.063576 epoll_ctl(6, EPOLL_CTL_ADD, 3, {events=EPOLLIN|EPOLLEXCLUSIVE, data=0xbcdfc640ed30}) = 0
+23723 19:50:55.063648 epoll_pwait(6, [{events=EPOLLIN, data=0xbcdfc640ef20}], 512, 60000, NULL, 8) = 1
+23723 19:50:55.063720 recvfrom(8, "GET /gudiya.photo HTTP/1.1\r\nHost"..., 1024, 0, NULL, NULL) = 91
+23723 19:50:55.063813 openat(AT_FDCWD, "./ch14-servers-you-know/nginx/../../ch09-http/www/gudiya.photo", O_RDONLY|O_NONBLOCK) = 9
+23723 19:50:55.063969 pread64(9, "\0\1\2\3\4\5\6\7\10\t\n\v\f\r\16\17\20\21\22\23\24\25\26\27\30\31\32\33\34\35\36\37"..., 30720, 0) = 30720
+23723 19:50:55.064049 writev(8, [{iov_base="HTTP/1.1 200 OK\r\nServer: nginx/1"..., iov_len=256}, {iov_base="\0\1\2\3\4\5\6\7\10\t\n\v\f\r\16\17\20\21\22\23\24\25\26\27\30\31\32\33\34\35\36\37"..., iov_len=30720}], 2) = 30976
+23723 19:50:55.064144 close(9)          = 0
+23723 19:50:55.064287 epoll_pwait(6, [{events=EPOLLIN|EPOLLRDHUP, data=0xbcdfc640ef20}], 512, 75000, NULL, 8) = 1
+23723 19:50:55.064353 recvfrom(8, "", 1024, 0, NULL, NULL) = 0
+23723 19:50:55.064423 close(8)          = 0
+
+== nginx-lock.conf
+master: pid 23767, parent 23763, threads 1, nginx
+worker: pid 23769, parent 23767, threads 1, nginx
+worker: pid 23770, parent 23767, threads 1, nginx
+-- ss -Htlnp: the listening lines on port 10080, and who holds each
+LISTEN 127.0.0.1:10080 users:(("nginx",pid=23770,fd=3),("nginx",pid=23769,fd=3),("nginx",pid=23767,fd=3))
+curl: 200, 30720 bytes
+-- the workers put the listening line on their epoll sets:
+23769 19:50:56.408874 epoll_ctl(6, EPOLL_CTL_ADD, 3, {events=EPOLLIN|EPOLLRDHUP, data=0xc3f1baa97530}) = 0
+-- one phone, from the accept to the close:
+23769 19:50:57.528956 accept4(3, {sa_family=AF_INET, sin_port=htons(54388), sin_addr=inet_addr("127.0.0.1")}, [112 => 16], SOCK_NONBLOCK) = 8
+23769 19:50:57.529043 epoll_ctl(6, EPOLL_CTL_ADD, 8, {events=EPOLLIN|EPOLLRDHUP|EPOLLET, data=0xc3f1baa97720}) = 0
+23769 19:50:57.529181 epoll_pwait(6, [{events=EPOLLIN, data=0xc3f1baa97720}], 512, 60000, NULL, 8) = 1
+23769 19:50:57.529285 recvfrom(8, "GET /gudiya.photo HTTP/1.1\r\nHost"..., 1024, 0, NULL, NULL) = 91
+23769 19:50:57.529386 openat(AT_FDCWD, "./ch14-servers-you-know/nginx/../../ch09-http/www/gudiya.photo", O_RDONLY|O_NONBLOCK) = 9
+23769 19:50:57.529547 pread64(9, "\0\1\2\3\4\5\6\7\10\t\n\v\f\r\16\17\20\21\22\23\24\25\26\27\30\31\32\33\34\35\36\37"..., 30720, 0) = 30720
+23769 19:50:57.529623 writev(8, [{iov_base="HTTP/1.1 200 OK\r\nServer: nginx/1"..., iov_len=256}, {iov_base="\0\1\2\3\4\5\6\7\10\t\n\v\f\r\16\17\20\21\22\23\24\25\26\27\30\31\32\33\34\35\36\37"..., iov_len=30720}], 2) = 30976
+23769 19:50:57.529725 close(9)          = 0
+23769 19:50:57.529864 epoll_pwait(6, [{events=EPOLLIN|EPOLLRDHUP, data=0xc3f1baa97720}], 512, 75000, NULL, 8) = 1
+23769 19:50:57.529938 recvfrom(8, "", 1024, 0, NULL, NULL) = 0
+23769 19:50:57.530011 close(8)          = 0
+-- with the lock: each worker's epoll_pwait calls by their time limit (ms), and the listening line taken off and put back
+worker 23769: 3 calls with -1 ms; 1 calls with 5000 ms; 1 calls with 60000 ms; 1 calls with 75000 ms; 
+worker 23769: 1 EPOLL_CTL_ADD and 1 EPOLL_CTL_DEL of the listening line
+worker 23770: 5 calls with 500 ms; 1 calls with 5000 ms; 
+worker 23770: 0 EPOLL_CTL_ADD and 0 EPOLL_CTL_DEL of the listening line
+
+== nginx-reuseport.conf
+master: pid 23848, parent 23844, threads 1, nginx
+worker: pid 23850, parent 23848, threads 1, nginx
+worker: pid 23851, parent 23848, threads 1, nginx
+-- ss -Htlnp: the listening lines on port 10080, and who holds each
+LISTEN 127.0.0.1:10080 users:(("nginx",pid=23851,fd=4),("nginx",pid=23850,fd=4),("nginx",pid=23848,fd=4))
+LISTEN 127.0.0.1:10080 users:(("nginx",pid=23851,fd=3),("nginx",pid=23850,fd=3),("nginx",pid=23848,fd=3))
+curl: 200, 30720 bytes
+-- the workers put the listening line on their epoll sets:
+23850 19:50:58.774386 epoll_ctl(7, EPOLL_CTL_ADD, 3, {events=EPOLLIN|EPOLLRDHUP, data=0xba3177a4d530}) = 0
+23851 19:50:58.774922 epoll_ctl(9, EPOLL_CTL_ADD, 4, {events=EPOLLIN|EPOLLRDHUP, data=0xba3177a4d530}) = 0
+-- one phone, from the accept to the close:
+23850 19:50:59.891039 accept4(3, {sa_family=AF_INET, sin_port=htons(54400), sin_addr=inet_addr("127.0.0.1")}, [112 => 16], SOCK_NONBLOCK) = 9
+23850 19:50:59.891124 epoll_ctl(7, EPOLL_CTL_ADD, 9, {events=EPOLLIN|EPOLLRDHUP|EPOLLET, data=0xba3177a4d720}) = 0
+23850 19:50:59.891197 epoll_pwait(7, [{events=EPOLLIN, data=0xba3177a4d720}], 512, 60000, NULL, 8) = 1
+23850 19:50:59.891272 recvfrom(9, "GET /gudiya.photo HTTP/1.1\r\nHost"..., 1024, 0, NULL, NULL) = 91
+23850 19:50:59.891366 openat(AT_FDCWD, "./ch14-servers-you-know/nginx/../../ch09-http/www/gudiya.photo", O_RDONLY|O_NONBLOCK) = 10
+23850 19:50:59.891514 pread64(10, "\0\1\2\3\4\5\6\7\10\t\n\v\f\r\16\17\20\21\22\23\24\25\26\27\30\31\32\33\34\35\36\37"..., 30720, 0) = 30720
+23850 19:50:59.891592 writev(9, [{iov_base="HTTP/1.1 200 OK\r\nServer: nginx/1"..., iov_len=256}, {iov_base="\0\1\2\3\4\5\6\7\10\t\n\v\f\r\16\17\20\21\22\23\24\25\26\27\30\31\32\33\34\35\36\37"..., iov_len=30720}], 2) = 30976
+23850 19:50:59.891679 close(10)         = 0
+23850 19:50:59.891841 epoll_pwait(7, [{events=EPOLLIN|EPOLLRDHUP, data=0xba3177a4d720}], 512, 75000, NULL, 8) = 1
+23850 19:50:59.891924 recvfrom(9, "", 1024, 0, NULL, NULL) = 0
+23850 19:50:59.891990 close(9)          = 0
+
+== nginx-aio.conf
+master: pid 23894, parent 23890, threads 1, nginx
+worker: pid 23896, parent 23894, threads 33, nginx
+worker: pid 23897, parent 23894, threads 33, nginx
+-- ss -Htlnp: the listening lines on port 10080, and who holds each
+LISTEN 127.0.0.1:10080 users:(("nginx",pid=23897,fd=3),("nginx",pid=23896,fd=3),("nginx",pid=23894,fd=3))
+curl: 200, 30720 bytes
+-- the workers put the listening line on their epoll sets:
+23896 19:51:01.233502 epoll_ctl(6, EPOLL_CTL_ADD, 3, {events=EPOLLIN|EPOLLEXCLUSIVE, data=0xbf17aacdd530}) = 0
+23896 19:51:02.357821 epoll_ctl(6, EPOLL_CTL_ADD, 3, {events=EPOLLIN|EPOLLEXCLUSIVE, data=0xbf17aacdd530}) = 0
+23897 19:51:01.234183 epoll_ctl(8, EPOLL_CTL_ADD, 3, {events=EPOLLIN|EPOLLEXCLUSIVE, data=0xbf17aacdd530}) = 0
+-- one phone, from the accept to the close:
+23896 19:51:02.357534 accept4(3, {sa_family=AF_INET, sin_port=htons(54404), sin_addr=inet_addr("127.0.0.1")}, [112 => 16], SOCK_NONBLOCK) = 8
+23896 19:51:02.357641 epoll_ctl(6, EPOLL_CTL_ADD, 8, {events=EPOLLIN|EPOLLRDHUP|EPOLLET, data=0xbf17aacdd720}) = 0
+23896 19:51:02.357740 epoll_ctl(6, EPOLL_CTL_DEL, 3, 0xffffeff056a8) = 0
+23896 19:51:02.357821 epoll_ctl(6, EPOLL_CTL_ADD, 3, {events=EPOLLIN|EPOLLEXCLUSIVE, data=0xbf17aacdd530}) = 0
+23896 19:51:02.357900 epoll_pwait(6, [{events=EPOLLIN, data=0xbf17aacdd720}], 512, 60000, NULL, 8) = 1
+23896 19:51:02.358025 recvfrom(8, "GET /gudiya.photo HTTP/1.1\r\nHost"..., 1024, 0, NULL, NULL) = 91
+23896 19:51:02.358141 openat(AT_FDCWD, "./ch14-servers-you-know/nginx/../../ch09-http/www/gudiya.photo", O_RDONLY|O_NONBLOCK) = 9
+23898 19:51:02.358554 pread64(9, "\0\1\2\3\4\5\6\7\10\t\n\v\f\r\16\17\20\21\22\23\24\25\26\27\30\31\32\33\34\35\36\37"..., 30720, 0) = 30720
+23898 19:51:02.358676 write(7, "\1\0\0\0\0\0\0\0", 8) = 8
+23896 19:51:02.358731 epoll_pwait(6, [{events=EPOLLIN, data=0xbf179fa46df0}], 512, 60000, NULL, 8) = 1
+23896 19:51:02.358766 writev(8, [{iov_base="HTTP/1.1 200 OK\r\nServer: nginx/1"..., iov_len=256}, {iov_base="\0\1\2\3\4\5\6\7\10\t\n\v\f\r\16\17\20\21\22\23\24\25\26\27\30\31\32\33\34\35\36\37"..., iov_len=30720}], 2) = 30976
+23896 19:51:02.358867 close(9)          = 0
+23896 19:51:02.359031 epoll_pwait(6, [{events=EPOLLIN|EPOLLRDHUP, data=0xbf17aacdd720}], 512, 75000, NULL, 8) = 1
+23896 19:51:02.359138 recvfrom(8, "", 1024, 0, NULL, NULL) = 0
+23896 19:51:02.359218 close(8)          = 0
+

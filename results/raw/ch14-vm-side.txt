@@ -1,0 +1,186 @@
+# SERVER on port 10000; mela load --echo --port 10000 --phones 100000 --from-ips 64 --every 10000 --busy 10000 --for 10 --threads 4 --watch PID (5 runs each)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+desk, run 1: Chetan's count: 100000 phones connected, 0 refused; 100000 answered their first message (92 bytes), all in 0.997 s
+desk, run 1: The server held: 10832 KiB before the first call, 52600 KiB with 100000 quiet phones: 428 bytes a phone; 5 threads
+desk, run 1: Chetan's count: steady, for 10 s, each phone one message every 10000 ms (offered 10000 a second): 99992 sent, 99992 answered (9999.2 a second), 0 late
+desk, run 1: Chetan's count: steady: each back in: median 0.046 ms, 99th percentile 0.127 ms, highest 1.035 ms
+desk, run 1: The server, steady: 10.2% of one core (1.02 CPU-seconds in 10 s); 52600 KiB; 5 threads
+desk, run 1: Chetan's count: busy, for 10 s, 10000 phones sending again as soon as answered: 1092479 sent, 1092479 answered (109247.9 a second), 0 late
+desk, run 1: Chetan's count: busy: each back in: median 93.471 ms, 99th percentile 104.011 ms, highest 597.052 ms
+desk, run 1: The server, busy: 100.0% of one core (10.00 CPU-seconds in 10 s); 52600 KiB; 5 threads
+desk, run 1: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+desk, run 1: the server said at the end: mela desk: 25.132 s: desk: phones on the line: 94725, receipts: 1292471; resident 52600 KiB
+desk, run 1: its threads by name at the end: 5 x mela; 
+desk, run 2: Chetan's count: 100000 phones connected, 0 refused; 100000 answered their first message (92 bytes), all in 0.997 s
+desk, run 2: The server held: 10844 KiB before the first call, 53116 KiB with 100000 quiet phones: 433 bytes a phone; 5 threads
+desk, run 2: Chetan's count: steady, for 10 s, each phone one message every 10000 ms (offered 10000 a second): 99994 sent, 99994 answered (9999.4 a second), 0 late
+desk, run 2: Chetan's count: steady: each back in: median 0.046 ms, 99th percentile 0.130 ms, highest 2.176 ms
+desk, run 2: The server, steady: 10.3% of one core (1.03 CPU-seconds in 10 s); 53116 KiB; 5 threads
+desk, run 2: Chetan's count: busy, for 10 s, 10000 phones sending again as soon as answered: 1082234 sent, 1082234 answered (108223.4 a second), 0 late
+desk, run 2: Chetan's count: busy: each back in: median 95.898 ms, 99th percentile 103.398 ms, highest 535.789 ms
+desk, run 2: The server, busy: 99.9% of one core (9.99 CPU-seconds in 10 s); 53116 KiB; 5 threads
+desk, run 2: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+desk, run 2: the server said at the end: mela desk: 25.081 s: desk: phones on the line: 99468, receipts: 1282228; resident 53116 KiB
+desk, run 2: its threads by name at the end: 5 x mela; 
+desk, run 3: Chetan's count: 100000 phones connected, 0 refused; 100000 answered their first message (92 bytes), all in 1.002 s
+desk, run 3: The server held: 10852 KiB before the first call, 51920 KiB with 100000 quiet phones: 421 bytes a phone; 5 threads
+desk, run 3: Chetan's count: steady, for 10 s, each phone one message every 10000 ms (offered 10000 a second): 99993 sent, 99993 answered (9999.3 a second), 0 late
+desk, run 3: Chetan's count: steady: each back in: median 0.046 ms, 99th percentile 0.129 ms, highest 1.033 ms
+desk, run 3: The server, steady: 10.3% of one core (1.03 CPU-seconds in 10 s); 51920 KiB; 5 threads
+desk, run 3: Chetan's count: busy, for 10 s, 10000 phones sending again as soon as answered: 1087186 sent, 1087186 answered (108718.6 a second), 0 late
+desk, run 3: Chetan's count: busy: each back in: median 94.398 ms, 99th percentile 102.760 ms, highest 519.934 ms
+desk, run 3: The server, busy: 100.0% of one core (10.00 CPU-seconds in 10 s); 51920 KiB; 5 threads
+desk, run 3: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+desk, run 3: the server said at the end: mela desk: 25.071 s: desk: phones on the line: 100000, receipts: 1286755; resident 53968 KiB
+desk, run 3: its threads by name at the end: 5 x mela; 
+desk, run 4: Chetan's count: 100000 phones connected, 0 refused; 100000 answered their first message (92 bytes), all in 1.010 s
+desk, run 4: The server held: 10852 KiB before the first call, 51736 KiB with 100000 quiet phones: 419 bytes a phone; 5 threads
+desk, run 4: Chetan's count: steady, for 10 s, each phone one message every 10000 ms (offered 10000 a second): 99995 sent, 99995 answered (9999.5 a second), 0 late
+desk, run 4: Chetan's count: steady: each back in: median 0.046 ms, 99th percentile 0.126 ms, highest 0.946 ms
+desk, run 4: The server, steady: 10.1% of one core (1.01 CPU-seconds in 10 s); 51736 KiB; 5 threads
+desk, run 4: Chetan's count: busy, for 10 s, 10000 phones sending again as soon as answered: 1082246 sent, 1082246 answered (108224.6 a second), 0 late
+desk, run 4: Chetan's count: busy: each back in: median 94.156 ms, 99th percentile 104.345 ms, highest 518.670 ms
+desk, run 4: The server, busy: 100.0% of one core (10.00 CPU-seconds in 10 s); 53784 KiB; 5 threads
+desk, run 4: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+desk, run 4: the server said at the end: mela desk: 25.055 s: desk: phones on the line: 100000, receipts: 1277554; resident 53784 KiB
+desk, run 4: its threads by name at the end: 5 x mela; 
+desk, run 5: Chetan's count: 100000 phones connected, 0 refused; 100000 answered their first message (92 bytes), all in 0.969 s
+desk, run 5: The server held: 10852 KiB before the first call, 53020 KiB with 100000 quiet phones: 432 bytes a phone; 5 threads
+desk, run 5: Chetan's count: steady, for 10 s, each phone one message every 10000 ms (offered 10000 a second): 99994 sent, 99994 answered (9999.4 a second), 0 late
+desk, run 5: Chetan's count: steady: each back in: median 0.046 ms, 99th percentile 0.126 ms, highest 0.877 ms
+desk, run 5: The server, steady: 10.1% of one core (1.01 CPU-seconds in 10 s); 53020 KiB; 5 threads
+desk, run 5: Chetan's count: busy, for 10 s, 10000 phones sending again as soon as answered: 1096844 sent, 1096844 answered (109684.4 a second), 0 late
+desk, run 5: Chetan's count: busy: each back in: median 93.113 ms, 99th percentile 103.520 ms, highest 619.422 ms
+desk, run 5: The server, busy: 100.0% of one core (10.00 CPU-seconds in 10 s); 53020 KiB; 5 threads
+desk, run 5: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+desk, run 5: the server said at the end: mela desk: 25.035 s: desk: phones on the line: 100000, receipts: 1296838; resident 53020 KiB
+desk, run 5: its threads by name at the end: 5 x mela; 
+desk: all 100000 connected and answered once, in, all runs: the median of the runs 0.997 s (0.969 to 1.010)
+desk: the server's own memory a quiet phone, all runs: the median of the runs 428 bytes (419 to 433)
+desk: the server's threads, all runs: the median of the runs 5  (5 to 5)
+desk: steady, each back in, median, all runs: the median of the runs 0.046 ms (0.046 to 0.046)
+desk: busy, 10000 phones, messages a second, all runs: the median of the runs 108718.6 a second (108223.4 to 109684.4)
+desk: busy, the server's CPU, all runs: the median of the runs 100 % of one core (99.9 to 100.0)
+netty-epoll, run 1: Chetan's count: 100000 phones connected, 0 refused; 100000 answered their first message (92 bytes), all in 1.270 s
+netty-epoll, run 1: The server held: 113056 KiB before the first call, 421608 KiB with 100000 quiet phones: 3160 bytes a phone; 42 threads
+netty-epoll, run 1: Chetan's count: steady, for 10 s, each phone one message every 10000 ms (offered 10000 a second): 99989 sent, 99989 answered (9998.9 a second), 0 late
+netty-epoll, run 1: Chetan's count: steady: each back in: median 0.052 ms, 99th percentile 0.169 ms, highest 1.456 ms
+netty-epoll, run 1: The server, steady: 22.2% of one core (2.22 CPU-seconds in 10 s); 421712 KiB; 42 threads
+netty-epoll, run 1: Chetan's count: busy, for 10 s, 10000 phones sending again as soon as answered: 5693133 sent, 5693133 answered (569313.3 a second), 0 late
+netty-epoll, run 1: Chetan's count: busy: each back in: median 14.912 ms, 99th percentile 41.559 ms, highest 77.177 ms
+netty-epoll, run 1: The server, busy: 342.8% of one core (34.28 CPU-seconds in 10 s); 436344 KiB; 43 threads
+netty-epoll, run 1: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+netty-epoll, run 1: the server said at the end: netty epoll: phones 100000, threads 18; heap used 183671 KiB; buffers held: 10240 KiB outside the heap, 0 KiB in it
+netty-epoll, run 1: its threads by name at the end: 17 x epollEventLoopG; 3 x C2 CompilerThre; 2 x java; 
+netty-epoll, run 2: Chetan's count: 100000 phones connected, 0 refused; 100000 answered their first message (92 bytes), all in 1.126 s
+netty-epoll, run 2: The server held: 110256 KiB before the first call, 376204 KiB with 100000 quiet phones: 2723 bytes a phone; 42 threads
+netty-epoll, run 2: Chetan's count: steady, for 10 s, each phone one message every 10000 ms (offered 10000 a second): 99992 sent, 99992 answered (9999.2 a second), 0 late
+netty-epoll, run 2: Chetan's count: steady: each back in: median 0.050 ms, 99th percentile 0.160 ms, highest 17.828 ms
+netty-epoll, run 2: The server, steady: 21.6% of one core (2.16 CPU-seconds in 10 s); 421488 KiB; 42 threads
+netty-epoll, run 2: Chetan's count: busy, for 10 s, 10000 phones sending again as soon as answered: 5849444 sent, 5849444 answered (584944.4 a second), 0 late
+netty-epoll, run 2: Chetan's count: busy: each back in: median 14.622 ms, 99th percentile 41.411 ms, highest 89.482 ms
+netty-epoll, run 2: The server, busy: 338.3% of one core (33.83 CPU-seconds in 10 s); 435456 KiB; 43 threads
+netty-epoll, run 2: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+netty-epoll, run 2: the server said at the end: netty epoll: phones 100000, threads 18; heap used 193536 KiB; buffers held: 10240 KiB outside the heap, 0 KiB in it
+netty-epoll, run 2: its threads by name at the end: 17 x epollEventLoopG; 3 x C2 CompilerThre; 2 x java; 
+netty-epoll, run 3: Chetan's count: 100000 phones connected, 0 refused; 100000 answered their first message (92 bytes), all in 1.120 s
+netty-epoll, run 3: The server held: 112008 KiB before the first call, 420796 KiB with 100000 quiet phones: 3162 bytes a phone; 42 threads
+netty-epoll, run 3: Chetan's count: steady, for 10 s, each phone one message every 10000 ms (offered 10000 a second): 99992 sent, 99992 answered (9999.2 a second), 0 late
+netty-epoll, run 3: Chetan's count: steady: each back in: median 0.049 ms, 99th percentile 0.153 ms, highest 2.308 ms
+netty-epoll, run 3: The server, steady: 20.6% of one core (2.06 CPU-seconds in 10 s); 420892 KiB; 42 threads
+netty-epoll, run 3: Chetan's count: busy, for 10 s, 10000 phones sending again as soon as answered: 5884856 sent, 5884856 answered (588485.6 a second), 0 late
+netty-epoll, run 3: Chetan's count: busy: each back in: median 14.655 ms, 99th percentile 38.756 ms, highest 74.993 ms
+netty-epoll, run 3: The server, busy: 335.9% of one core (33.59 CPU-seconds in 10 s); 435452 KiB; 43 threads
+netty-epoll, run 3: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+netty-epoll, run 3: the server said at the end: netty epoll: phones 100000, threads 18; heap used 203629 KiB; buffers held: 10240 KiB outside the heap, 0 KiB in it
+netty-epoll, run 3: its threads by name at the end: 17 x epollEventLoopG; 3 x C2 CompilerThre; 2 x java; 
+netty-epoll, run 4: Chetan's count: 100000 phones connected, 0 refused; 100000 answered their first message (92 bytes), all in 1.131 s
+netty-epoll, run 4: The server held: 111140 KiB before the first call, 429020 KiB with 100000 quiet phones: 3255 bytes a phone; 42 threads
+netty-epoll, run 4: Chetan's count: steady, for 10 s, each phone one message every 10000 ms (offered 10000 a second): 99992 sent, 99992 answered (9999.2 a second), 0 late
+netty-epoll, run 4: Chetan's count: steady: each back in: median 0.049 ms, 99th percentile 0.144 ms, highest 1.405 ms
+netty-epoll, run 4: The server, steady: 19.9% of one core (1.99 CPU-seconds in 10 s); 429124 KiB; 42 threads
+netty-epoll, run 4: Chetan's count: busy, for 10 s, 10000 phones sending again as soon as answered: 5620642 sent, 5620642 answered (562064.2 a second), 0 late
+netty-epoll, run 4: Chetan's count: busy: each back in: median 15.212 ms, 99th percentile 42.497 ms, highest 72.718 ms
+netty-epoll, run 4: The server, busy: 335.4% of one core (33.54 CPU-seconds in 10 s); 444824 KiB; 43 threads
+netty-epoll, run 4: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+netty-epoll, run 4: the server said at the end: netty epoll: phones 100000, threads 18; heap used 181315 KiB; buffers held: 10240 KiB outside the heap, 0 KiB in it
+netty-epoll, run 4: its threads by name at the end: 17 x epollEventLoopG; 3 x C2 CompilerThre; 2 x java; 
+netty-epoll, run 5: Chetan's count: 100000 phones connected, 0 refused; 100000 answered their first message (92 bytes), all in 1.188 s
+netty-epoll, run 5: The server held: 110540 KiB before the first call, 386588 KiB with 100000 quiet phones: 2827 bytes a phone; 42 threads
+netty-epoll, run 5: Chetan's count: steady, for 10 s, each phone one message every 10000 ms (offered 10000 a second): 99988 sent, 99988 answered (9998.8 a second), 0 late
+netty-epoll, run 5: Chetan's count: steady: each back in: median 0.050 ms, 99th percentile 0.178 ms, highest 18.579 ms
+netty-epoll, run 5: The server, steady: 22.5% of one core (2.25 CPU-seconds in 10 s); 432444 KiB; 42 threads
+netty-epoll, run 5: Chetan's count: busy, for 10 s, 10000 phones sending again as soon as answered: 5828703 sent, 5828703 answered (582870.3 a second), 0 late
+netty-epoll, run 5: Chetan's count: busy: each back in: median 14.623 ms, 99th percentile 40.043 ms, highest 82.052 ms
+netty-epoll, run 5: The server, busy: 326.0% of one core (32.60 CPU-seconds in 10 s); 447620 KiB; 43 threads
+netty-epoll, run 5: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+netty-epoll, run 5: the server said at the end: netty epoll: phones 100000, threads 18; heap used 188197 KiB; buffers held: 10240 KiB outside the heap, 0 KiB in it
+netty-epoll, run 5: its threads by name at the end: 17 x epollEventLoopG; 3 x C2 CompilerThre; 2 x java; 
+netty-epoll: all 100000 connected and answered once, in, all runs: the median of the runs 1.131 s (1.120 to 1.270)
+netty-epoll: the server's own memory a quiet phone, all runs: the median of the runs 3160 bytes (2723 to 3255)
+netty-epoll: the server's threads, all runs: the median of the runs 42  (42 to 42)
+netty-epoll: steady, each back in, median, all runs: the median of the runs 0.05 ms (0.049 to 0.052)
+netty-epoll: busy, 10000 phones, messages a second, all runs: the median of the runs 582870.3 a second (562064.2 to 588485.6)
+netty-epoll: busy, the server's CPU, all runs: the median of the runs 335.9 % of one core (326.0 to 342.8)
+netty-nio, run 1: Chetan's count: 100000 phones connected, 0 refused; 100000 answered their first message (92 bytes), all in 1.420 s
+netty-nio, run 1: The server held: 103016 KiB before the first call, 474900 KiB with 100000 quiet phones: 3808 bytes a phone; 43 threads
+netty-nio, run 1: Chetan's count: steady, for 10 s, each phone one message every 10000 ms (offered 10000 a second): 99992 sent, 99992 answered (9999.2 a second), 0 late
+netty-nio, run 1: Chetan's count: steady: each back in: median 0.050 ms, 99th percentile 0.167 ms, highest 7.470 ms
+netty-nio, run 1: The server, steady: 22.3% of one core (2.23 CPU-seconds in 10 s); 488752 KiB; 43 threads
+netty-nio, run 1: Chetan's count: busy, for 10 s, 10000 phones sending again as soon as answered: 4357277 sent, 4357277 answered (435727.7 a second), 0 late
+netty-nio, run 1: Chetan's count: busy: each back in: median 24.131 ms, 99th percentile 69.269 ms, highest 198.952 ms
+netty-nio, run 1: The server, busy: 348.8% of one core (34.88 CPU-seconds in 10 s); 552284 KiB; 43 threads
+netty-nio, run 1: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+netty-nio, run 1: the server said at the end: netty nio: phones 33837, threads 18; heap used 218129 KiB; buffers held: 10240 KiB outside the heap, 0 KiB in it
+netty-nio, run 1: its threads by name at the end: 17 x nioEventLoopGro; 3 x C2 CompilerThre; 2 x java; 
+netty-nio, run 2: Chetan's count: 100000 phones connected, 0 refused; 100000 answered their first message (92 bytes), all in 1.397 s
+netty-nio, run 2: The server held: 102832 KiB before the first call, 458880 KiB with 100000 quiet phones: 3646 bytes a phone; 43 threads
+netty-nio, run 2: Chetan's count: steady, for 10 s, each phone one message every 10000 ms (offered 10000 a second): 99988 sent, 99988 answered (9998.8 a second), 0 late
+netty-nio, run 2: Chetan's count: steady: each back in: median 0.051 ms, 99th percentile 0.362 ms, highest 9.427 ms
+netty-nio, run 2: The server, steady: 23.5% of one core (2.35 CPU-seconds in 10 s); 475452 KiB; 43 threads
+netty-nio, run 2: Chetan's count: busy, for 10 s, 10000 phones sending again as soon as answered: 4995919 sent, 4995919 answered (499591.9 a second), 0 late
+netty-nio, run 2: Chetan's count: busy: each back in: median 21.120 ms, 99th percentile 50.414 ms, highest 116.572 ms
+netty-nio, run 2: The server, busy: 334.4% of one core (33.44 CPU-seconds in 10 s); 520552 KiB; 43 threads
+netty-nio, run 2: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+netty-nio, run 2: the server said at the end: netty nio: phones 16615, threads 18; heap used 241499 KiB; buffers held: 10240 KiB outside the heap, 0 KiB in it
+netty-nio, run 2: its threads by name at the end: 17 x nioEventLoopGro; 3 x C2 CompilerThre; 2 x java; 
+netty-nio, run 3: Chetan's count: 100000 phones connected, 0 refused; 100000 answered their first message (92 bytes), all in 1.524 s
+netty-nio, run 3: The server held: 105148 KiB before the first call, 461476 KiB with 100000 quiet phones: 3649 bytes a phone; 43 threads
+netty-nio, run 3: Chetan's count: steady, for 10 s, each phone one message every 10000 ms (offered 10000 a second): 99992 sent, 99992 answered (9999.2 a second), 0 late
+netty-nio, run 3: Chetan's count: steady: each back in: median 0.050 ms, 99th percentile 0.177 ms, highest 7.824 ms
+netty-nio, run 3: The server, steady: 22.0% of one core (2.20 CPU-seconds in 10 s); 478572 KiB; 43 threads
+netty-nio, run 3: Chetan's count: busy, for 10 s, 10000 phones sending again as soon as answered: 5167352 sent, 5167352 answered (516735.2 a second), 0 late
+netty-nio, run 3: Chetan's count: busy: each back in: median 17.396 ms, 99th percentile 45.400 ms, highest 87.347 ms
+netty-nio, run 3: The server, busy: 344.6% of one core (34.46 CPU-seconds in 10 s); 530892 KiB; 43 threads
+netty-nio, run 3: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+netty-nio, run 3: the server said at the end: netty nio: phones 45479, threads 18; heap used 250074 KiB; buffers held: 10240 KiB outside the heap, 0 KiB in it
+netty-nio, run 3: its threads by name at the end: 17 x nioEventLoopGro; 3 x C2 CompilerThre; 2 x java; 
+netty-nio, run 4: Chetan's count: 100000 phones connected, 0 refused; 100000 answered their first message (92 bytes), all in 1.376 s
+netty-nio, run 4: The server held: 105320 KiB before the first call, 443948 KiB with 100000 quiet phones: 3468 bytes a phone; 43 threads
+netty-nio, run 4: Chetan's count: steady, for 10 s, each phone one message every 10000 ms (offered 10000 a second): 99990 sent, 99990 answered (9999.0 a second), 0 late
+netty-nio, run 4: Chetan's count: steady: each back in: median 0.049 ms, 99th percentile 0.148 ms, highest 7.606 ms
+netty-nio, run 4: The server, steady: 21.2% of one core (2.12 CPU-seconds in 10 s); 462856 KiB; 43 threads
+netty-nio, run 4: Chetan's count: busy, for 10 s, 10000 phones sending again as soon as answered: 5315118 sent, 5315118 answered (531511.8 a second), 0 late
+netty-nio, run 4: Chetan's count: busy: each back in: median 17.746 ms, 99th percentile 40.550 ms, highest 83.829 ms
+netty-nio, run 4: The server, busy: 332.3% of one core (33.23 CPU-seconds in 10 s); 519892 KiB; 43 threads
+netty-nio, run 4: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+netty-nio, run 4: the server said at the end: netty nio: phones 100000, threads 18; heap used 230730 KiB; buffers held: 10240 KiB outside the heap, 0 KiB in it
+netty-nio, run 4: its threads by name at the end: 17 x nioEventLoopGro; 3 x C2 CompilerThre; 2 x java; 
+netty-nio, run 5: Chetan's count: 100000 phones connected, 0 refused; 100000 answered their first message (92 bytes), all in 1.370 s
+netty-nio, run 5: The server held: 105248 KiB before the first call, 456920 KiB with 100000 quiet phones: 3601 bytes a phone; 43 threads
+netty-nio, run 5: Chetan's count: steady, for 10 s, each phone one message every 10000 ms (offered 10000 a second): 99988 sent, 99988 answered (9998.8 a second), 0 late
+netty-nio, run 5: Chetan's count: steady: each back in: median 0.050 ms, 99th percentile 0.210 ms, highest 8.513 ms
+netty-nio, run 5: The server, steady: 22.8% of one core (2.28 CPU-seconds in 10 s); 473776 KiB; 43 threads
+netty-nio, run 5: Chetan's count: busy, for 10 s, 10000 phones sending again as soon as answered: 5037681 sent, 5037681 answered (503768.1 a second), 0 late
+netty-nio, run 5: Chetan's count: busy: each back in: median 19.037 ms, 99th percentile 48.855 ms, highest 104.090 ms
+netty-nio, run 5: The server, busy: 342.9% of one core (34.29 CPU-seconds in 10 s); 530912 KiB; 43 threads
+netty-nio, run 5: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+netty-nio, run 5: the server said at the end: netty nio: phones 26754, threads 18; heap used 219225 KiB; buffers held: 10240 KiB outside the heap, 0 KiB in it
+netty-nio, run 5: its threads by name at the end: 17 x nioEventLoopGro; 3 x C2 CompilerThre; 2 x java; 
+netty-nio: all 100000 connected and answered once, in, all runs: the median of the runs 1.397 s (1.370 to 1.524)
+netty-nio: the server's own memory a quiet phone, all runs: the median of the runs 3646 bytes (3468 to 3808)
+netty-nio: the server's threads, all runs: the median of the runs 43  (43 to 43)
+netty-nio: steady, each back in, median, all runs: the median of the runs 0.05 ms (0.049 to 0.051)
+netty-nio: busy, 10000 phones, messages a second, all runs: the median of the runs 503768.1 a second (435727.7 to 531511.8)
+netty-nio: busy, the server's CPU, all runs: the median of the runs 342.9 % of one core (332.3 to 348.8)

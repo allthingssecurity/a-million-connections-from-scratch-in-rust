@@ -1,0 +1,35 @@
+# redis-server --port 10379 --save '' --dir lab/out/ch14/aof --appendonly yes --appendfsync always|everysec|no; redis-benchmark -p 10379 -t set -n 200000 -c 100 -q (5 runs each); then one run of 100000 under sudo strace -f -c -p PID, and one under sudo strace -f -e trace=fdatasync
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+appendfsync always, run 1: SET: 125628.14 requests per second, p50=0.711 msec
+appendfsync always, run 2: SET: 117164.62 requests per second, p50=0.767 msec
+appendfsync always, run 3: SET: 118413.26 requests per second, p50=0.735 msec
+appendfsync always, run 4: SET: 122473.98 requests per second, p50=0.727 msec
+appendfsync always, run 5: SET: 125549.27 requests per second, p50=0.687 msec
+appendfsync always, SET, all runs: the median of the runs 122473.98 a second (117164.62 to 125628.14)
+appendfsync everysec, run 1: SET: 200400.80 requests per second, p50=0.239 msec
+appendfsync everysec, run 2: SET: 208550.58 requests per second, p50=0.223 msec
+appendfsync everysec, run 3: SET: 209643.61 requests per second, p50=0.223 msec
+appendfsync everysec, run 4: SET: 219538.97 requests per second, p50=0.223 msec
+appendfsync everysec, run 5: SET: 224215.23 requests per second, p50=0.215 msec
+appendfsync everysec, SET, all runs: the median of the runs 209643.61 a second (200400.80 to 224215.23)
+appendfsync no, run 1: SET: 235571.27 requests per second, p50=0.215 msec
+appendfsync no, run 2: SET: 233372.23 requests per second, p50=0.215 msec
+appendfsync no, run 3: SET: 201816.34 requests per second, p50=0.223 msec
+appendfsync no, run 4: SET: 232018.56 requests per second, p50=0.215 msec
+appendfsync no, run 5: SET: 221238.94 requests per second, p50=0.215 msec
+appendfsync no, SET, all runs: the median of the runs 232018.56 a second (201816.34 to 235571.27)
+== appendfsync always, 100000 SETs under strace -f -c (the server's calls, all threads):
+ 61.53    0.845954           8    101002           write
+ 30.89    0.424736           4    100119           read
+  1.81    0.024885          24      1001           fdatasync
+  0.77    0.010626          10      1023           epoll_pwait
+-- which thread called fdatasync (its name, its calls):
+  redis-server: 201
+== appendfsync everysec, 100000 SETs under strace -f -c (the server's calls, all threads):
+ 14.52    0.969845           9    101002           write
+  7.12    0.475283           4    100134           read
+  0.20    0.013566          13      1023           epoll_pwait
+  0.09    0.005749         522        11           fdatasync
+-- which thread called fdatasync (its name, its calls):
+  bio_aof: 4

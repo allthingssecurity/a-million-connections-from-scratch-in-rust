@@ -369,28 +369,42 @@ fn waiting(tool: &Shared) -> usize {
 
 /// Sends phone `k` the message again.
 fn ask(lp: &mut Loop, tool: &Shared, k: usize) {
-    {
-        let tl = &mut *tool.borrow_mut();
-        if tl.phones[k].state != State::Idle || !tl.sending {
-            return;
-        }
-        tl.part.sent += 1;
-        let p = &mut tl.phones[k];
-        p.out.push(message());
-        p.state = State::Waiting(Instant::now());
+    if queue(tool, k) {
+        serve(lp, tool, k);
     }
-    serve(lp, tool, k);
+}
+
+/// Queues the message for phone `k`, if it is idle and the tool is sending.
+fn queue(tool: &Shared, k: usize) -> bool {
+    let tl = &mut *tool.borrow_mut();
+    if tl.phones[k].state != State::Idle || !tl.sending {
+        return false;
+    }
+    tl.part.sent += 1;
+    let p = &mut tl.phones[k];
+    p.out.push(message());
+    p.state = State::Waiting(Instant::now());
+    true
+}
+
+/// Serves phone `k` until it has nothing more to do now. A busy phone whose
+/// answer is already back asks again here, in a loop: a server on other
+/// cores can answer before the tool reads (Netty, chapter 14), and calling
+/// ask from serve each time grew the stack until it overflowed.
+fn serve(lp: &mut Loop, tool: &Shared, k: usize) {
+    while serve_once(lp, tool, k) && queue(tool, k) {}
 }
 
 /// Writes what phone `k` has queued and reads what came back, until the
-/// kernel says "not now"; each whole message back is one answer.
-fn serve(lp: &mut Loop, tool: &Shared, k: usize) {
+/// kernel says "not now"; each whole message back is one answer. True when
+/// a busy phone got its answer and should ask again.
+fn serve_once(lp: &mut Loop, tool: &Shared, k: usize) -> bool {
     let mut again = false;
     {
         let tl = &mut *tool.borrow_mut();
         let p = &mut tl.phones[k];
         if p.state == State::Gone {
-            return;
+            return false;
         }
         let wrote = p.out.write_to(&mut p.line);
         let mut broken = wrote.is_err();
@@ -440,14 +454,12 @@ fn serve(lp: &mut Loop, tool: &Shared, k: usize) {
             lp.forget(p.fd);
             let _ = p.line.shutdown(std::net::Shutdown::Both);
             tl.gone += 1;
-            return;
+            return false;
         }
         let t2 = Rc::clone(tool);
         lp.when_readable(p.fd, Box::new(move |lp| serve(lp, &t2, k)));
     }
-    if again {
-        ask(lp, tool, k);
-    }
+    again
 }
 
 #[cfg(test)]
