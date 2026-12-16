@@ -1,0 +1,15 @@
+# cargo test -q --lib http (in code/)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+test http::tests::a_reply_with_a_length_and_one_in_chunks ... ok
+test http::tests::a_chunked_body_in_pieces ... ok
+test http::tests::a_header_split_mid_word ... ok
+test http::tests::a_request_split_across_three_reads ... ok
+test http::tests::no_target_climbs_out_of_the_root ... ok
+test http::tests::too_large_headers_are_431 ... ok
+test http::tests::pipelined_requests_come_out_in_order ... ok
+test http::tests::keep_alive_by_version_and_connection ... ok
+test http::tests::malformed_requests_say_what_and_where ... ok
+test http::tests::the_blank_line_split_between_reads ... ok
+test http::tests::a_bad_request_closes_only_its_own_line ... ok
+test http::tests::ten_thousand_random_inputs_never_panic ... ok
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.01s

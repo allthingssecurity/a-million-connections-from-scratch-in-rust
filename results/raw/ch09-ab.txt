@@ -1,0 +1,19 @@
+# mela http; ab -k -n 50000 -c 100 http://127.0.0.1:2380/gudiya.photo, and ab -n 5000 -c 100 (no -k) (This is ApacheBench, Version 2.3 <$Revision: 1923142 $>)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+ab -k, run 1: 47603.59 requests a second; median 2 ms, 99% within 3 ms; failed 0; kept alive: 50000
+ab -k, run 2: 52051.02 requests a second; median 2 ms, 99% within 2 ms; failed 0; kept alive: 50000
+ab -k, run 3: 51982.08 requests a second; median 2 ms, 99% within 2 ms; failed 0; kept alive: 50000
+ab -k, run 4: 51977.11 requests a second; median 2 ms, 99% within 2 ms; failed 0; kept alive: 50000
+ab -k, run 5: 52105.86 requests a second; median 2 ms, 99% within 2 ms; failed 0; kept alive: 50000
+ab -k, requests a second, all runs: the median of the runs 51982.08 a second (47603.59 to 52105.86)
+ab -k, median time, all runs: the median of the runs 2 ms (2 to 2)
+ab -k, 99% within, all runs: the median of the runs 2 ms (2 to 3)
+ab without -k, run 1: 15923.97 requests a second; median 6 ms, 99% within 7 ms; failed 0; kept alive: 0
+ab without -k, run 2: 14829.36 requests a second; median 6 ms, 99% within 16 ms; failed 0; kept alive: 0
+ab without -k, run 3: 14751.13 requests a second; median 6 ms, 99% within 10 ms; failed 0; kept alive: 0
+ab without -k, run 4: 14809.29 requests a second; median 6 ms, 99% within 18 ms; failed 0; kept alive: 0
+ab without -k, run 5: 15827.09 requests a second; median 6 ms, 99% within 7 ms; failed 0; kept alive: 0
+ab without -k, requests a second, all runs: the median of the runs 14829.36 a second (14751.13 to 15923.97)
+ab without -k, median time, all runs: the median of the runs 6 ms (6 to 6)
+ab without -k, 99% within, all runs: the median of the runs 10 ms (7 to 18)

@@ -24,8 +24,11 @@
 //! adds `runtime`, mela's loop as a library over both kernels, which calls
 //! back the functions it is handed; `executor`, futures and tasks on top of
 //! it (`async`/`await`); and `desk`, one server written on it twice, with
-//! callbacks and with tasks, and not one line that names a kernel. It is
-//! learning code: not audited, and not meant to carry real traffic.
+//! callbacks and with tasks, and not one line that names a kernel. Chapter 9
+//! adds `http`: an HTTP/1.1 server on the loop, its parser for requests
+//! that arrive in pieces, keep-alive and pipelining, two clocks against
+//! slow phones, and Chetan's HTTP phones. It is learning code: not audited,
+//! and not meant to carry real traffic.
 #![deny(unsafe_code)]
 
 pub mod buffer;
@@ -33,6 +36,7 @@ pub mod desk;
 pub mod echo;
 pub mod event_loop;
 pub mod executor;
+pub mod http;
 pub mod messages;
 pub mod nonblocking;
 pub mod poller;

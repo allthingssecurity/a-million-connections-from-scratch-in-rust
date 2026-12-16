@@ -1,0 +1,51 @@
+# mela http --sndbuf 8192 --show; three requests in one write with nc, the last with Connection: close
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+the three requests: 119 bytes
+came back: 31671 bytes; the status lines and lengths, in order:
+HTTP/1.1 200 OK
+Content-Length: 394
+HTTP/1.1 200 OK
+Transfer-Encoding: chunked
+HTTP/1.1 200 OK
+Content-Length: 30720
+Connection: close
+== the server's log
+mela http: 0.000 s: http on 127.0.0.1:2380, kqueue underneath; files from ch09-http/www, read in the back room (4 workers); idle timeout: none; head deadline: none
+mela http: 0.228 s: loop: wake-up 1, after 228.064 ms in kqueue: fd 3 (read) lit
+mela http: 0.228 s: loop: 1 callback due; calling them
+mela http: 0.228 s: phone 1: accepted from 127.0.0.1:PORT, fd 5
+mela http: 0.228 s: phone 1: read 119 bytes
+mela http: 0.228 s: phone 1: request 1: GET / HTTP/1.1, 1 headers, head 27 bytes
+mela http: 0.228 s: phone 1: to the back room: read ch09-http/www/index.html
+mela http: 0.228 s: loop: wake-up 2, after 0.001 ms in kqueue: fd 5 (read), fd 5 (write) lit
+mela http: 0.228 s: loop: wake-up 3, after 0.038 ms in kqueue: the back room's line lit
+mela http: 0.228 s: loop: a job back from worker 1 (0.036 ms); calling its callback
+mela http: 0.228 s: phone 1: back from the back room: 394 bytes
+mela http: 0.228 s: phone 1: reply 200 OK, 531 bytes queued
+mela http: 0.228 s: phone 1: write -> 531 bytes
+mela http: 0.228 s: phone 1: request 2: GET /notices HTTP/1.1, 1 headers, head 34 bytes
+mela http: 0.228 s: phone 1: reply 200 OK, 262 bytes queued
+mela http: 0.228 s: loop: 1 callback due; calling them
+mela http: 0.228 s: phone 1: write -> 262 bytes
+mela http: 0.228 s: phone 1: request 3: GET /gudiya.photo HTTP/1.1, 2 headers, head 58 bytes
+mela http: 0.228 s: phone 1: to the back room: read ch09-http/www/gudiya.photo
+mela http: 0.228 s: loop: wake-up 4, after 0.021 ms in kqueue: fd 5 (write) lit
+mela http: 0.228 s: loop: wake-up 5, after 0.001 ms in kqueue: fd 5 (write) lit
+mela http: 0.228 s: loop: wake-up 6, after 0.000 ms in kqueue: the back room's line lit
+mela http: 0.228 s: loop: a job back from worker 2 (0.031 ms); calling its callback
+mela http: 0.228 s: phone 1: back from the back room: 30720 bytes
+mela http: 0.228 s: phone 1: reply 200 OK, 30878 bytes queued; then hang up
+mela http: 0.228 s: phone 1: write -> 8192 bytes
+mela http: 0.228 s: phone 1: write -> not now; 22686 bytes queued
+mela http: 0.229 s: loop: wake-up 7, after 0.030 ms in kqueue: fd 5 (write) lit
+mela http: 0.229 s: loop: 1 callback due; calling them
+mela http: 0.229 s: phone 1: write -> 8192 bytes
+mela http: 0.229 s: phone 1: write -> not now; 14494 bytes queued
+mela http: 0.229 s: loop: wake-up 8, after 0.031 ms in kqueue: fd 5 (write) lit
+mela http: 0.229 s: loop: 1 callback due; calling them
+mela http: 0.229 s: phone 1: write -> 8192 bytes
+mela http: 0.229 s: phone 1: write -> not now; 6302 bytes queued
+mela http: 0.229 s: loop: wake-up 9, after 0.029 ms in kqueue: fd 5 (write) lit
+mela http: 0.229 s: loop: 1 callback due; calling them
+mela http: 0.229 s: phone 1: write -> 6302 bytes
+mela http: 0.229 s: phone 1: hung up: Connection: close, reply sent

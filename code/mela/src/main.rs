@@ -20,7 +20,10 @@
 //! wake` (the cost of one wake-up). Chapter 8 adds `mela desk`, the desk
 //! on mela's loop as a library: no `--kqueue` or `--epoll`, the same
 //! command on both kernels, with callbacks or, with `--async`, a task per
-//! phone:
+//! phone. Chapter 9 adds `mela http`, the HTTP/1.1 server (port 2380), with
+//! `--root`, `--idle` and `--header-time`; `mela load --http PATH`, Chetan's
+//! phones asking for a page again and again on one line each; and `mela
+//! drip`, phones that send a request one byte at a time:
 //!
 //!   mela echo [--port 2300] [--threads | --ask [--sleep MS] [--show]
 //!             | --select [--set-bits N] | --poll [--wait MS] [--show]
@@ -47,6 +50,11 @@
 //!   mela wake [--wake pipe|eventfd|user] [--times N]
 //!   mela desk [--port 2300] [--ports N] [--async] [--register FILE
 //!             [--no-sync]] [--workers N] [--show]
+//!   mela http [--port 2380] [--ports N] [--root DIR] [--idle SECONDS]
+//!             [--header-time SECONDS] [--workers N] [--sndbuf BYTES]
+//!             [--show]
+//!   mela load --http PATH [--port 2380] [--phones N] [--for SECONDS]
+//!   mela drip [--port 2380] [--phones N] [--every MS] [--for SECONDS]
 //!
 //! Every server listens on 127.0.0.1 only, so nothing outside this
 //! machine can reach it.
@@ -95,6 +103,11 @@ const USAGE: &str =
        mela wake [--wake pipe|eventfd|user] [--times N]
        mela desk [--port P] [--ports N] [--async] [--register FILE
                  [--no-sync]] [--workers N] [--show]
+       mela http [--port P] [--ports N] [--root DIR] [--idle SECONDS]
+                 [--header-time SECONDS] [--workers N] [--sndbuf BYTES]
+                 [--show]
+       mela load --http PATH [--port P] [--phones N] [--for SECONDS]
+       mela drip [--port P] [--phones N] [--every MS] [--for SECONDS]
        mela --version";
 
 fn main() -> ExitCode {
@@ -161,6 +174,10 @@ struct Opts {
     file: Option<String>,
     tasks: bool,
     no_sync: bool,
+    port_set: bool,
+    root: Option<String>,
+    header_time: Option<f64>,
+    http: Option<String>,
 }
 
 fn parse(args: &[String]) -> Result<Opts, String> {
@@ -216,6 +233,10 @@ fn parse(args: &[String]) -> Result<Opts, String> {
         file: None,
         tasks: false,
         no_sync: false,
+        port_set: false,
+        root: None,
+        header_time: None,
+        http: None,
     };
     let mut it = args.iter();
     while let Some(a) = it.next() {
@@ -223,7 +244,15 @@ fn parse(args: &[String]) -> Result<Opts, String> {
             it.next().ok_or(format!("{name} needs a value")).cloned()
         };
         match a.as_str() {
-            "--port" => o.port = num(&value("--port")?)?,
+            "--port" => {
+                o.port = num(&value("--port")?)?;
+                o.port_set = true;
+            }
+            "--root" => o.root = Some(value("--root")?),
+            "--header-time" => {
+                o.header_time = Some(num(&value("--header-time")?)?)
+            }
+            "--http" => o.http = Some(value("--http")?),
             "--hold" => o.hold = num(&value("--hold")?)?,
             "--phones" => {
                 o.phones = num(&value("--phones")?)?;
@@ -292,11 +321,17 @@ fn run(args: &[String]) -> Result<(), String> {
         println!("mela {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
     }
-    let o = parse(rest)?;
+    let mut o = parse(rest)?;
+    // Chapter 9: the HTTP server and its phones use port 2380 (env.sh).
+    let web = cmd == "http" || cmd == "drip" || o.http.is_some();
+    if web && !o.port_set {
+        o.port = 2380;
+    }
     let at = SocketAddr::from(([127, 0, 0, 1], o.port));
     match cmd.as_str() {
         "echo" => serve(at, &o),
         "call" => call(at, &o),
+        "load" if o.http.is_some() => hammer(at, &o),
         "load" => load(at, &o),
         "weak" => weak(at, &o),
         "timers" => timers(&o),
@@ -305,6 +340,8 @@ fn run(args: &[String]) -> Result<(), String> {
         "jobs" => jobs(&o),
         "wake" => wake(&o),
         "desk" => desk(at, &o),
+        "http" => http(at, &o),
+        "drip" => drip(at, &o),
         _ => Err(USAGE.into()),
     }
 }
@@ -1108,5 +1145,178 @@ fn wake(o: &Opts) -> Result<(), String> {
         med(&m.call),
         m.found
     );
+    Ok(())
+}
+
+/// `mela http`: the HTTP/1.1 server, on `--ports` ports from `--port` up.
+fn http(at: SocketAddr, o: &Opts) -> Result<(), String> {
+    echo::set_name("http");
+    if o.ports == 0 || o.workers == Some(0) {
+        return Err("--ports and --workers from 1".into());
+    }
+    let secs = |s: Option<f64>, name: &str| match s {
+        Some(s) if !(s > 0.0 && s < 1e6) => Err(format!("{name}: 0 to 1e6")),
+        Some(s) => Ok(Some((s * 1000.0).round() as u64)),
+        None => Ok(None),
+    };
+    let opts = mela::http::Options {
+        root: o.root.as_deref().unwrap_or("ch09-http/www").into(),
+        idle: secs(o.idle, "--idle")?,
+        header_time: secs(o.header_time, "--header-time")?,
+        workers: o.workers.unwrap_or(4),
+        sndbuf: o.sndbuf,
+        show: o.show,
+    };
+    if !opts.root.is_dir() {
+        return Err(format!(
+            "{}: no such folder (--root)",
+            opts.root.display()
+        ));
+    }
+    let mut listeners = Vec::new();
+    for k in 0..o.ports {
+        let port = at.port().checked_add(k).ok_or("--ports: past 65535")?;
+        let a = SocketAddr::new(at.ip(), port);
+        listeners.push(TcpListener::bind(a).map_err(|e| format!("{a}: {e}"))?);
+    }
+    let clock = |ms: Option<u64>| match ms {
+        Some(ms) => format!("{:.0} s", ms as f64 / 1000.0),
+        None => "none".to_string(),
+    };
+    let ports = if o.ports == 1 {
+        String::new()
+    } else {
+        format!(" to {}", at.port() + o.ports - 1)
+    };
+    echo::say(&format!(
+        "http on {at}{ports}, {KERNEL} underneath; files from {}, read in \
+         the back room ({} workers); idle timeout: {}; head deadline: {}",
+        opts.root.display(),
+        opts.workers,
+        clock(opts.idle),
+        clock(opts.header_time)
+    ));
+    mela::http::serve(listeners, opts).map_err(|e| e.to_string())
+}
+
+/// Times in ms: the median, the 99th percentile (nearest rank) and the
+/// highest, from a sorted list.
+fn spread(took: &[Duration]) -> (f64, f64, f64) {
+    let ms = |d: Duration| d.as_secs_f64() * 1000.0;
+    let n = took.len();
+    let median = (ms(took[(n - 1) / 2]) + ms(took[n / 2])) / 2.0;
+    let rank = (n * 99).div_ceil(100).max(1);
+    (median, ms(took[rank - 1]), ms(took[n - 1]))
+}
+
+/// `mela load --http PATH`: Chetan's HTTP phones, each asking for the
+/// page again as soon as its reply is whole, on the same line.
+fn hammer(at: SocketAddr, o: &Opts) -> Result<(), String> {
+    let path = o.http.as_deref().unwrap_or("/");
+    let phones = if o.phones_set { o.phones } else { 100 };
+    let secs = o.for_secs.unwrap_or(5) as f64;
+    if phones == 0 || !path.starts_with('/') {
+        return Err("--phones from 1, and a PATH that starts with /".into());
+    }
+    let mut h = mela::http::hammer(at, path, phones, secs);
+    h.took.sort();
+    println!(
+        "Chetan's count: {} phones connected, each asking GET {path} again \
+         as soon as its reply was whole, for {secs:.0} s",
+        phones - h.failed
+    );
+    if h.took.is_empty() {
+        return Err(format!(
+            "no replies: {}",
+            h.first_error.unwrap_or_default()
+        ));
+    }
+    let (median, p99, highest) = spread(&h.took);
+    println!(
+        "Chetan's count: {} replies, {} of them not 200 OK: {:.1} a second; \
+         each back in: median {median:.3} ms, 99th percentile {p99:.3} ms, \
+         highest {highest:.3} ms; {} phones failed",
+        h.took.len(),
+        h.not_ok,
+        h.took.len() as f64 / secs,
+        h.failed
+    );
+    if let Some(e) = &h.first_error {
+        println!("Chetan's count: first error: {e}");
+    }
+    if h.failed > 0 || h.not_ok > 0 {
+        return Err(format!("{} phones failed", h.failed));
+    }
+    Ok(())
+}
+
+/// `mela drip`: phones that send a request one byte every `--every` ms,
+/// and how long the server kept each one.
+fn drip(at: SocketAddr, o: &Opts) -> Result<(), String> {
+    use mela::http::Dripped;
+    let phones = if o.phones_set { o.phones } else { 1 };
+    let every = o.every_ms.unwrap_or(5000);
+    let secs = o.for_secs.unwrap_or(60) as f64;
+    if phones == 0 || every == 0 {
+        return Err("--phones and --every from 1".into());
+    }
+    println!(
+        "Chetan's count: {phones} phones, each sending a {}-byte request \
+         one byte every {every} ms, for {secs:.0} s",
+        mela::http::DRIP.len()
+    );
+    let ends = mela::http::drip(at, phones, Duration::from_millis(every), secs);
+    let mut gone = Vec::new();
+    let (mut held, mut refused, mut status) = (Vec::new(), 0, Vec::new());
+    for e in &ends {
+        match e {
+            Dripped::HungUp {
+                secs,
+                status: s,
+                sent,
+            } => {
+                gone.push((Duration::from_secs_f64(*secs), *sent));
+                status.extend(*s);
+            }
+            Dripped::Held { sent } => held.push(*sent),
+            Dripped::Refused(_) => refused += 1,
+        }
+    }
+    println!(
+        "Chetan's count: {} connected, {refused} refused; {} hung up on by \
+         the server ({} of them sent a reply first: {}); {} still on the \
+         line after {secs:.0} s",
+        phones - refused,
+        gone.len(),
+        status.len(),
+        status.first().map_or("none".to_string(), |s| {
+            format!("{s} {}", mela::http::reason(*s))
+        }),
+        held.len()
+    );
+    if !gone.is_empty() {
+        gone.sort();
+        let took: Vec<Duration> = gone.iter().map(|g| g.0).collect();
+        let (median, _, highest) = spread(&took);
+        let sent: Vec<usize> = gone.iter().map(|g| g.1).collect();
+        println!(
+            "Chetan's count: hung up on after: median {:.3} s, lowest {:.3} \
+             s, highest {:.3} s from the first byte; bytes sent before: \
+             {} to {}",
+            median / 1000.0,
+            took[0].as_secs_f64(),
+            highest / 1000.0,
+            sent.iter().min().unwrap_or(&0),
+            sent.iter().max().unwrap_or(&0)
+        );
+    }
+    if !held.is_empty() {
+        println!(
+            "Chetan's count: the phones still on the line had sent {} to {} \
+             bytes each",
+            held.iter().min().unwrap_or(&0),
+            held.iter().max().unwrap_or(&0)
+        );
+    }
     Ok(())
 }

@@ -1,0 +1,39 @@
+# wrk -t 4 -c N -d 10s --latency http://127.0.0.1:P/gudiya.photo; mela http --port 10000; nginx -p ch09-http/ -c nginx.conf -e stderr (port 10080); wrk debian/4.1.0-4build3; nginx version: nginx/1.28.3 (Ubuntu)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+mela, 100 connections, run 1: 76887.94 requests a second; median 1.29 ms, 99% within 1.72 ms; the server used 16.59 CPU-seconds in 10 s; error lines: 0
+mela, 100 connections, run 2: 76777.75 requests a second; median 1.28 ms, 99% within 1.89 ms; the server used 16.42 CPU-seconds in 10 s; error lines: 0
+mela, 100 connections, run 3: 76481.16 requests a second; median 1.29 ms, 99% within 1.81 ms; the server used 16.42 CPU-seconds in 10 s; error lines: 0
+mela, 100 connections, run 4: 78495.38 requests a second; median 1.26 ms, 99% within 1.67 ms; the server used 16.50 CPU-seconds in 10 s; error lines: 0
+mela, 100 connections, run 5: 75476.78 requests a second; median 1.30 ms, 99% within 1.90 ms; the server used 16.50 CPU-seconds in 10 s; error lines: 0
+mela, 100 connections, requests a second, all runs: the median of the runs 76777.75 a second (75476.78 to 78495.38)
+mela, 100 connections, median time, all runs: the median of the runs 1.29 ms (1.26 to 1.30)
+mela, 100 connections, 99% within, all runs: the median of the runs 1.81 ms (1.67 to 1.90)
+mela, 100 connections, CPU-seconds in 10 s, all runs: the median of the runs 16.5 s (16.42 to 16.59)
+nginx, 100 connections, run 1: 101886.47 requests a second; median 0.95 ms, 99% within 1.29 ms; the server used 10.09 CPU-seconds in 10 s; error lines: 0
+nginx, 100 connections, run 2: 103251.96 requests a second; median 0.94 ms, 99% within 1.24 ms; the server used 9.99 CPU-seconds in 10 s; error lines: 0
+nginx, 100 connections, run 3: 103294.31 requests a second; median 0.94 ms, 99% within 1.23 ms; the server used 10.09 CPU-seconds in 10 s; error lines: 0
+nginx, 100 connections, run 4: 101421.46 requests a second; median 0.95 ms, 99% within 1.28 ms; the server used 9.99 CPU-seconds in 10 s; error lines: 0
+nginx, 100 connections, run 5: 103319.14 requests a second; median 0.94 ms, 99% within 1.29 ms; the server used 9.98 CPU-seconds in 10 s; error lines: 0
+nginx, 100 connections, requests a second, all runs: the median of the runs 103251.96 a second (101421.46 to 103319.14)
+nginx, 100 connections, median time, all runs: the median of the runs 0.94 ms (0.94 to 0.95)
+nginx, 100 connections, 99% within, all runs: the median of the runs 1.28 ms (1.23 to 1.29)
+nginx, 100 connections, CPU-seconds in 10 s, all runs: the median of the runs 9.99 s (9.98 to 10.09)
+mela, 1000 connections, run 1: 72591.29 requests a second; median 13.70 ms, 99% within 16.23 ms; the server used 17.01 CPU-seconds in 10 s; error lines: 0
+mela, 1000 connections, run 2: 74453.91 requests a second; median 13.41 ms, 99% within 15.53 ms; the server used 17.14 CPU-seconds in 10 s; error lines: 0
+mela, 1000 connections, run 3: 74400.75 requests a second; median 13.32 ms, 99% within 16.42 ms; the server used 17.27 CPU-seconds in 10 s; error lines: 0
+mela, 1000 connections, run 4: 73389.02 requests a second; median 13.48 ms, 99% within 16.44 ms; the server used 17.05 CPU-seconds in 10 s; error lines: 0
+mela, 1000 connections, run 5: 72807.77 requests a second; median 13.72 ms, 99% within 16.01 ms; the server used 17.17 CPU-seconds in 10 s; error lines: 0
+mela, 1000 connections, requests a second, all runs: the median of the runs 73389.02 a second (72591.29 to 74453.91)
+mela, 1000 connections, median time, all runs: the median of the runs 13.48 ms (13.32 to 13.72)
+mela, 1000 connections, 99% within, all runs: the median of the runs 16.23 ms (15.53 to 16.44)
+mela, 1000 connections, CPU-seconds in 10 s, all runs: the median of the runs 17.14 s (17.01 to 17.27)
+nginx, 1000 connections, run 1: 95214.84 requests a second; median 10.16 ms, 99% within 13.77 ms; the server used 10.00 CPU-seconds in 10 s; error lines: 0
+nginx, 1000 connections, run 2: 98626.90 requests a second; median 9.74 ms, 99% within 13.62 ms; the server used 10.01 CPU-seconds in 10 s; error lines: 0
+nginx, 1000 connections, run 3: 92697.03 requests a second; median 10.35 ms, 99% within 18.63 ms; the server used 10.00 CPU-seconds in 10 s; error lines: 0
+nginx, 1000 connections, run 4: 93207.40 requests a second; median 10.37 ms, 99% within 17.68 ms; the server used 10.01 CPU-seconds in 10 s; error lines: 0
+nginx, 1000 connections, run 5: 95210.80 requests a second; median 10.03 ms, 99% within 20.11 ms; the server used 10.02 CPU-seconds in 10 s; error lines: 0
+nginx, 1000 connections, requests a second, all runs: the median of the runs 95210.8 a second (92697.03 to 98626.90)
+nginx, 1000 connections, median time, all runs: the median of the runs 10.16 ms (9.74 to 10.37)
+nginx, 1000 connections, 99% within, all runs: the median of the runs 17.68 ms (13.62 to 20.11)
+nginx, 1000 connections, CPU-seconds in 10 s, all runs: the median of the runs 10.01 s (10.00 to 10.02)

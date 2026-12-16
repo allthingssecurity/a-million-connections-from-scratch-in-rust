@@ -27,10 +27,15 @@
 #   defaults  undo `limits`: Ubuntu's own values again, for a chapter that
 #             meets each limit in turn (chapter 16). A new login then has
 #             Ubuntu's 1024 / 524288 open files again.
+#   web       chapter 9's referees: nginx (the web server) and wrk (a load
+#             tool for HTTP), from Ubuntu's packages. Ubuntu starts nginx as
+#             a service on port 80; this part stops it and keeps it from
+#             starting at boot: chapter 9 starts its own nginx, as the
+#             user, from a config file of its own
 #   versions  print the versions and limits the chapters' "Tested on"
 #             lists quote
 #
-#   sh inside-lab-vm-setup.sh [--dry-run] [base] [rust] [limits] [defaults] [versions]
+#   sh inside-lab-vm-setup.sh [--dry-run] [base] [rust] [limits] [defaults] [web] [versions]
 #   (no part: base rust limits versions)
 #
 # Every `sudo` here is inside the VM or on the reader's Linux machine, never
@@ -121,6 +126,13 @@ part_defaults() {
   say "defaults: ports $(sysctl -n net.ipv4.ip_local_port_range | tr '\t' ' '), somaxconn $(sysctl -n net.core.somaxconn); new logins get Ubuntu's open-file limits"
 }
 
+part_web() {
+  run sudo apt-get update -q
+  run sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends nginx wrk
+  run sudo systemctl disable --now nginx
+  [ -n "$DRY" ] || say "web: $(nginx -v 2>&1), $(wrk -v 2>&1 | head -n 1 | cut -d ' ' -f 1-2); the nginx service stopped and disabled"
+}
+
 part_versions() {
   [ -n "$DRY" ] && return
   [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
@@ -132,6 +144,8 @@ part_versions() {
   say "$(bpftrace --version 2>/dev/null || echo 'no bpftrace')"
   say "$(redis-cli --version 2>/dev/null || echo 'no redis-cli')"
   say "$(psql --version 2>/dev/null || echo 'no psql')"
+  say "$(nginx -v 2>&1 | grep nginx || echo 'no nginx')"
+  say "$(wrk -v 2>&1 | grep '^wrk' | cut -d ' ' -f 1-2 || echo 'no wrk')"
   say "open files: ulimit -n $(ulimit -n), -Hn $(ulimit -Hn); fs.nr_open $(cat /proc/sys/fs/nr_open)"
   say "ports $(sysctl -n net.ipv4.ip_local_port_range | tr '\t' ' '), somaxconn $(sysctl -n net.core.somaxconn), tcp_max_syn_backlog $(sysctl -n net.ipv4.tcp_max_syn_backlog)"
 }
@@ -152,7 +166,8 @@ for part in $PARTS; do
     rust) as_user rust ;;
     limits) part_limits ;;
     defaults) part_defaults ;;
+    web) part_web ;;
     versions) as_user versions ;;
-    *) echo "inside-lab-vm-setup: unknown part '$part' (base rust limits defaults versions)" >&2; exit 1 ;;
+    *) echo "inside-lab-vm-setup: unknown part '$part' (base rust limits defaults web versions)" >&2; exit 1 ;;
   esac
 done

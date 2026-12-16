@@ -1,0 +1,17 @@
+# mela http --idle 10 [--header-time 10]; mela drip --phones N --every MS --for S; the server's report
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+== mela http --idle 10; mela drip --every 60000 --for 30 (a byte a minute)
+Chetan's count: 1 phones, each sending a 30-byte request one byte every 60000 ms, for 30 s
+Chetan's count: 1 connected, 0 refused; 1 hung up on by the server (0 of them sent a reply first: none); 0 still on the line after 30 s
+Chetan's count: hung up on after: median 10.002 s, lowest 10.002 s, highest 10.002 s from the first byte; bytes sent before: 1 to 1
+== mela http --idle 10; mela drip --phones 1000 --every 5000 --for 40
+Chetan's count: 1000 phones, each sending a 30-byte request one byte every 5000 ms, for 40 s
+Chetan's count: 1000 connected, 0 refused; 0 hung up on by the server (0 of them sent a reply first: none); 1000 still on the line after 40 s
+Chetan's count: the phones still on the line had sent 9 to 9 bytes each
+mela http: 1.002 s: phones on the line: 1000, requests: 0, bad requests: 0, heads too slow: 0, idle lines closed: 0; resident 3120 KiB
+== mela http --idle 10 --header-time 10; mela drip --phones 1000 --every 5000 --for 40
+Chetan's count: 1000 phones, each sending a 30-byte request one byte every 5000 ms, for 40 s
+Chetan's count: 1000 connected, 0 refused; 1000 hung up on by the server (1000 of them sent a reply first: 408 Request Timeout); 0 still on the line after 40 s
+Chetan's count: hung up on after: median 10.026 s, lowest 10.001 s, highest 10.030 s from the first byte; bytes sent before: 2 to 3
+mela http: 11.011 s: phones on the line: 0, requests: 0, bad requests: 0, heads too slow: 1000, idle lines closed: 0; resident 3328 KiB

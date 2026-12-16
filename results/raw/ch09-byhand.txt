@@ -1,0 +1,30 @@
+# python3 code/ch09-http/byhand.py --answers (Python 3.15.2)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+§9 'GET ' is the bytes [71, 69, 84, 32]; as a length: 71 × 16,777,216 + 69 × 65,536 + 84 × 256 + 32 × 1 = 1,195,725,856
+§9 1,195,725,856 / 1,048,576 (chapter 5's largest message) = 1,140 times too large
+§9.1 curl's request, line by line with CRLF: 16 + 22 + 24 + 13 + 2 = 77 bytes (len: 77)
+§9.2 hexadecimal 1a = 1 × 16 + 10 × 1 = 26
+§9.2 hexadecimal 1b = 1 × 16 + 11 × 1 = 27
+§9.2 hexadecimal 7800 = 7 × 4,096 + 8 × 256 + 0 × 16 + 0 × 1 = 30,720
+§9.2 the test's chunked body: b'5\r\nghat \r\n1b\r\nboy in blue near the bridge\r\n0\r\n\r\n', 48 bytes on the wire for 32 bytes of notice
+§9.5 the photo's reply (ch09-slow.txt): 30,878 bytes = 158 of head + 30,720 of photo; written 8,192 + 8,192 + 8,192 + 6,302 = 30,878
+§9.5 the photo's file read in the back room (ch09-slow.txt): 0.031 ms
+§9.6 three requests in one write: 27 + 34 + 58 = 119 bytes (nc sent 119)
+§9.6 ab -k against ab without (ch09-ab.txt): 51,982 / 14,829 = 3.5 times as many requests a second
+§9.6 chapter 8's rule, 100 requests out at a time, each 2 ms (ab's median, in whole ms): 100 / 0.002 s = 50,000 a second; measured 51,982
+§9.7 a 30-byte request, a byte a minute: 30 minutes; a byte every 5 s: 30 × 5 = 150 s = 2.5 minutes; every 9 s: 270 s = 4.5 minutes
+§9.7 with the idle timeout alone, the clock restarts at every byte: 5 s < 10 s, so it never rings
+§9.7 the head's deadline: bytes at 0, 5 and 10 s; the deadline at 10 s: 2 or 3 bytes, depending on which comes first by a hair
+§9.7 1,000 slow phones and the deadline (ch09-drip.txt): median 10.026 s (10.001 to 10.030): 26 ms after the 10 s
+§9.7 nginx's home page: 10,000 idle lines in about 2.5 million bytes: 2,500,000 / 10,000 = 250 bytes a line
+§9.8 100 connections (ch09-vm-referee.txt): mela 76,778 / nginx 103,252 = 0.74; CPU-seconds in 10 s: mela 16.5, nginx 9.99; requests per CPU-second: mela 46,532, nginx 103,355
+§9.8 100 connections: nginx's 103,252 photos a second × about 30,920 bytes = 25.5 gigabits a second
+§9.8 1,000 connections (ch09-vm-referee.txt): mela 73,389 / nginx 95,211 = 0.77; CPU-seconds in 10 s: mela 17.14, nginx 10.01; requests per CPU-second: mela 42,817, nginx 95,116
+§9.8 1,000 connections: nginx's 95,211 photos a second × about 30,920 bytes = 23.6 gigabits a second
+§9.9 100,000 phones asking every 1 s: 100,000 / 1 = 100,000 requests a second; a new notice waits 0.5 s on average, 1 s at worst
+§9.9 100,000 phones asking every 5 s: 100,000 / 5 = 20,000 requests a second; a new notice waits 2.5 s on average, 5 s at worst
+§9.9 100,000 phones asking every 30 s: 100,000 / 30 = 3,333 requests a second; a new notice waits 15 s on average, 30 s at worst
+-- answers --
+Your turn 1: b'4\r\nGhat\r\n2\r\n 3\r\n0\r\n\r\n': 21 bytes for 6 of notice; with a length instead: Content-Length: 6 and the 6 bytes
+Your turn 2: 100,000 / 30 = 3,333 requests a second; 15 s late on average, 30 s at worst
+Your turn 3: 100 / 0.006 s = 16,667 a second; measured 14,829 (ch09-ab.txt)

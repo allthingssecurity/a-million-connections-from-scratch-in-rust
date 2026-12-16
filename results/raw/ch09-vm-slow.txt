@@ -1,0 +1,37 @@
+# mela http --sndbuf 8192 --show; three requests in one write with nc, the last with Connection: close
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+the three requests: 119 bytes
+came back: 31671 bytes; the status lines and lengths, in order:
+HTTP/1.1 200 OK
+Content-Length: 394
+HTTP/1.1 200 OK
+Transfer-Encoding: chunked
+HTTP/1.1 200 OK
+Content-Length: 30720
+Connection: close
+== the server's log
+mela http: 0.000 s: http on 127.0.0.1:10000, epoll underneath; files from ch09-http/www, read in the back room (4 workers); idle timeout: none; head deadline: none
+mela http: 0.125 s: loop: wake-up 1, after 125.116 ms in epoll: fd 3 (read) lit
+mela http: 0.125 s: loop: 1 callback due; calling them
+mela http: 0.125 s: phone 1: accepted from 127.0.0.1:PORT, fd 7
+mela http: 0.125 s: phone 1: read 119 bytes
+mela http: 0.125 s: phone 1: request 1: GET / HTTP/1.1, 1 headers, head 27 bytes
+mela http: 0.125 s: phone 1: to the back room: read ch09-http/www/index.html
+mela http: 0.125 s: loop: wake-up 2, after 0.001 ms in epoll: fd 7 (write) lit
+mela http: 0.126 s: loop: wake-up 3, after 0.036 ms in epoll: the back room's line lit
+mela http: 0.126 s: loop: a job back from worker 1 (0.011 ms); calling its callback
+mela http: 0.126 s: phone 1: back from the back room: 394 bytes
+mela http: 0.126 s: phone 1: reply 200 OK, 531 bytes queued
+mela http: 0.126 s: phone 1: write -> 531 bytes
+mela http: 0.126 s: phone 1: request 2: GET /notices HTTP/1.1, 1 headers, head 34 bytes
+mela http: 0.126 s: phone 1: reply 200 OK, 262 bytes queued
+mela http: 0.126 s: loop: 1 callback due; calling them
+mela http: 0.126 s: phone 1: write -> 262 bytes
+mela http: 0.126 s: phone 1: request 3: GET /gudiya.photo HTTP/1.1, 2 headers, head 58 bytes
+mela http: 0.126 s: phone 1: to the back room: read ch09-http/www/gudiya.photo
+mela http: 0.126 s: loop: wake-up 4, after 0.046 ms in epoll: the back room's line lit
+mela http: 0.126 s: loop: a job back from worker 2 (0.011 ms); calling its callback
+mela http: 0.126 s: phone 1: back from the back room: 30720 bytes
+mela http: 0.126 s: phone 1: reply 200 OK, 30878 bytes queued; then hang up
+mela http: 0.126 s: phone 1: write -> 30878 bytes
+mela http: 0.126 s: phone 1: hung up: Connection: close, reply sent

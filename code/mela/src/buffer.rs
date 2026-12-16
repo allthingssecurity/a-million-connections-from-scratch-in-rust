@@ -126,6 +126,17 @@ impl InBuf {
         &self.bytes[self.start..]
     }
 
+    /// Chapter 9: takes the first `n` waiting bytes (all of them, if fewer
+    /// are waiting), for a reader that finds its own ends (HTTP).
+    pub fn take(&mut self, n: usize) -> Vec<u8> {
+        let n = n.min(self.len());
+        let out = self.bytes[self.start..self.start + n].to_vec();
+        self.start += n;
+        self.taken += n as u64;
+        self.compact();
+        out
+    }
+
     /// Moves the waiting bytes to the front once the taken ones are more
     /// than half, so the vector does not grow with every message.
     fn compact(&mut self) {

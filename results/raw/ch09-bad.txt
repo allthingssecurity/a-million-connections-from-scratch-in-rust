@@ -1,0 +1,17 @@
+# mela http; nc with a bad request while curl's line stays open; curl -H 'Cookie: (9,000 bytes)'
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+a good phone, request 1: HTTP/1.1 200 OK
+a bad phone sent b'GET / HTTP/1.1\r\nHost : s': HTTP/1.1 400 Bad Request; then the server hung up
+a bad phone sent b'GET / HTTP/1.1\r\n\r\n': HTTP/1.1 400 Bad Request; then the server hung up
+a bad phone sent b'GET / HTTP/2.0\r\nHost: s\r': HTTP/1.1 505 HTTP Version Not Supported; then the server hung up
+a bad phone sent b'\x16\x03\x01\x02\x00\x01\x00\x01\xfc\x03\x03\r\n\r\n': HTTP/1.1 400 Bad Request; then the server hung up
+the good phone, request 2, on the same line: HTTP/1.1 200 OK
+== curl -s -o /dev/null -w '%{http_code}' -H 'Cookie: (9,000 bytes)' http://127.0.0.1:2380/
+431
+== the server's log
+mela http: 0.115 s: phone 2: 400 Bad Request: a header name that is not a word at byte 16 of the line; hanging up
+mela http: 0.116 s: phone 3: 400 Bad Request: an HTTP/1.1 request needs one Host at byte 0 of the line; hanging up
+mela http: 0.116 s: phone 4: 505 HTTP Version Not Supported: an HTTP version other than 1.0, 1.1 at byte 0 of the line; hanging up
+mela http: 0.116 s: phone 5: 400 Bad Request: a byte that is not text at byte 8 of the line; hanging up
+mela http: 0.358 s: phone 6: 431 Request Header Fields Too Large: a head longer than 8192 bytes at byte 0 of the line; hanging up
+mela http: 1.001 s: phones on the line: 0, requests: 2, bad requests: 5, heads too slow: 0, idle lines closed: 0; resident 2480 KiB

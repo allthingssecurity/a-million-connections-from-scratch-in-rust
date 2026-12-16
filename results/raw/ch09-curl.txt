@@ -1,0 +1,75 @@
+# mela http; curl -v http://127.0.0.1:2380/ (and /notices, and two POSTs)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+* Connected to 127.0.0.1 (127.0.0.1) port 2380
+> GET / HTTP/1.1
+> Host: 127.0.0.1:2380
+> User-Agent: curl/8.7.1
+> Accept: */*
+> 
+* Request completely sent off
+< HTTP/1.1 200 OK
+< Date: Wed, 16 Dec 2026 08:12:01 GMT
+< Server: mela/0.9.0
+< Content-Type: text/html; charset=utf-8
+< Content-Length: 394
+< 
+{ [394 bytes data]
+* Connection #0 to host 127.0.0.1 left intact
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>khoya-paaya: lost and found, Sangampur mela</title>
+</head>
+<body>
+<h1>khoya-paaya</h1>
+<p>Lost and found at the Sangampur mela. The tent is beside ghat 3.</p>
+<p><a href="/notices">The notices</a>, newest last, as JSON.</p>
+<p><a href="/gudiya.photo">Gudiya's photo</a> (mela's stand-in, 30,720 bytes).</p>
+</body>
+</html>
+== curl -v http://127.0.0.1:2380/notices
+* Connected to 127.0.0.1 (127.0.0.1) port 2380
+> GET /notices HTTP/1.1
+> Host: 127.0.0.1:2380
+> User-Agent: curl/8.7.1
+> Accept: */*
+> 
+* Request completely sent off
+< HTTP/1.1 200 OK
+< Date: Wed, 16 Dec 2026 08:12:01 GMT
+< Server: mela/0.9.0
+< Content-Type: application/json
+< Transfer-Encoding: chunked
+< 
+{ [126 bytes data]
+* Connection #0 to host 127.0.0.1 left intact
+[{"id":1,"notice":"Gudiya, 5 years, red frock, lost near ghat 3. Her mother waits at the khoya-paaya tent."}]
+== curl -d '...' http://127.0.0.1:2380/notices (a length)
+> POST /notices HTTP/1.1
+> Content-Length: 68
+< HTTP/1.1 200 OK
+{ [89 bytes data]
+{"id":2,"notice":"Boy, 8 years, blue shirt, near pontoon bridge 2. Father at sector 4."}
+== curl -H 'Transfer-Encoding: chunked' --data-binary '...' http://127.0.0.1:2380/notices (chunks)
+> POST /notices HTTP/1.1
+> Transfer-Encoding: chunked
+< HTTP/1.1 200 OK
+{ [63 bytes data]
+{"id":3,"notice":"Old man, white kurta, hearing aid, ghat 5."}
+== curl -s http://127.0.0.1:2380/notices
+[{"id":1,"notice":"Gudiya, 5 years, red frock, lost near ghat 3. Her mother waits at the khoya-paaya tent."},
+{"id":2,"notice":"Boy, 8 years, blue shirt, near pontoon bridge 2. Father at sector 4."},
+{"id":3,"notice":"Old man, white kurta, hearing aid, ghat 5."}]
+== curl -s http://127.0.0.1:2380/gudiya.photo | wc -c
+30720
+== curl -s http://127.0.0.1:2380/gudiya.photo | cmp - ch09-http/www/gudiya.photo
+the same 30720 bytes
+== curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:2380/../mela/Cargo.toml (curl leaves .. alone with --path-as-is)
+404
+== curl -s -X DELETE http://127.0.0.1:2380/notices
+HTTP/1.1 405 Method Not Allowed
+Allow: GET, HEAD, POST
+405 Method Not Allowed: this page takes GET, HEAD and POST
+== the server's last report
+mela http: 1.002 s: phones on the line: 0, requests: 9, bad requests: 0, heads too slow: 0, idle lines closed: 0; resident 2576 KiB

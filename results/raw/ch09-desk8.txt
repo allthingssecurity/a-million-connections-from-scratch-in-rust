@@ -1,0 +1,21 @@
+# mela desk --show (chapter 8); curl -v http://127.0.0.1:2300/
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0*   Trying 127.0.0.1:2300...
+* Connected to 127.0.0.1 (127.0.0.1) port 2300
+> GET / HTTP/1.1
+> Host: 127.0.0.1:2300
+> User-Agent: curl/8.7.1
+> Accept: */*
+> 
+* Request completely sent off
+* Empty reply from server
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+* Closing connection
+curl: (52) Empty reply from server
+== the desk's log
+mela desk: 0.000 s: desk on 127.0.0.1:2300, kqueue underneath; callbacks: 120 bytes of state per phone; the receipt sent at once
+mela desk: 0.112 s: loop: wake-up 1, after 111.339 ms in kqueue: fd 3 (read) lit
+mela desk: 0.112 s: loop: 1 callback due; calling them
+mela desk: 0.112 s: desk: 111.427 ms: the phone hung up
