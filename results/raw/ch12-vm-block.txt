@@ -1,0 +1,48 @@
+# node code/ch12-node-and-python/block.js; mela call --framed --ping --times 300 --every 10, with mela call --framed --times 12 --every 250 KIND (5 runs each)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# Node.js v22.22.1 (libuv 1.51.0), Python 3.14.4, uvloop 0.24.0 on Python 3.14.4
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+block.js: register 31888891 bytes of JSON
+none, run 1: pings: 300 more lines, each back in: median 0.111 ms, lowest 0.038 ms, highest 1.009 ms
+none, run 2: pings: 300 more lines, each back in: median 0.109 ms, lowest 0.036 ms, highest 0.379 ms
+none, run 3: pings: 300 more lines, each back in: median 0.141 ms, lowest 0.061 ms, highest 0.752 ms
+none, run 4: pings: 300 more lines, each back in: median 0.092 ms, lowest 0.045 ms, highest 9.098 ms
+none, run 5: pings: 300 more lines, each back in: median 0.122 ms, lowest 0.039 ms, highest 0.409 ms
+none: a ping's median, all runs: the median of the runs 0.111 ms (0.092 to 0.141)
+none: the slowest ping, all runs: the median of the runs 0.752 ms (0.379 to 9.098)
+hash, run 1: pings: 300 more lines, each back in: median 0.079 ms, lowest 0.029 ms, highest 28.523 ms
+hash, run 1: the asking phone: 12 more lines, each back in: median 30.286 ms, lowest 27.507 ms, highest 31.277 ms
+hash, run 2: pings: 300 more lines, each back in: median 0.112 ms, lowest 0.025 ms, highest 30.132 ms
+hash, run 2: the asking phone: 12 more lines, each back in: median 29.564 ms, lowest 27.805 ms, highest 30.765 ms
+hash, run 3: pings: 300 more lines, each back in: median 0.080 ms, lowest 0.031 ms, highest 51.130 ms
+hash, run 3: the asking phone: 12 more lines, each back in: median 29.549 ms, lowest 27.760 ms, highest 30.874 ms
+hash, run 4: pings: 300 more lines, each back in: median 0.082 ms, lowest 0.032 ms, highest 30.061 ms
+hash, run 4: the asking phone: 12 more lines, each back in: median 30.551 ms, lowest 29.227 ms, highest 31.120 ms
+hash, run 5: pings: 300 more lines, each back in: median 0.133 ms, lowest 0.028 ms, highest 29.182 ms
+hash, run 5: the asking phone: 12 more lines, each back in: median 29.648 ms, lowest 28.527 ms, highest 31.013 ms
+hash: a ping's median, all runs: the median of the runs 0.082 ms (0.079 to 0.133)
+hash: the slowest ping, all runs: the median of the runs 30.061 ms (28.523 to 51.130)
+json, run 1: pings: 300 more lines, each back in: median 0.077 ms, lowest 0.022 ms, highest 90.447 ms
+json, run 1: the asking phone: 12 more lines, each back in: median 65.472 ms, lowest 59.153 ms, highest 70.617 ms
+json, run 2: pings: 300 more lines, each back in: median 0.071 ms, lowest 0.025 ms, highest 99.787 ms
+json, run 2: the asking phone: 12 more lines, each back in: median 64.027 ms, lowest 61.705 ms, highest 69.674 ms
+json, run 3: pings: 300 more lines, each back in: median 0.089 ms, lowest 0.028 ms, highest 116.740 ms
+json, run 3: the asking phone: 12 more lines, each back in: median 64.157 ms, lowest 56.412 ms, highest 68.819 ms
+json, run 4: pings: 300 more lines, each back in: median 0.084 ms, lowest 0.018 ms, highest 83.845 ms
+json, run 4: the asking phone: 12 more lines, each back in: median 58.936 ms, lowest 56.046 ms, highest 86.821 ms
+json, run 5: pings: 300 more lines, each back in: median 0.063 ms, lowest 0.031 ms, highest 63.485 ms
+json, run 5: the asking phone: 12 more lines, each back in: median 57.199 ms, lowest 55.736 ms, highest 63.453 ms
+json: a ping's median, all runs: the median of the runs 0.077 ms (0.063 to 0.089)
+json: the slowest ping, all runs: the median of the runs 90.447 ms (63.485 to 116.740)
+pool, run 1: pings: 300 more lines, each back in: median 0.062 ms, lowest 0.040 ms, highest 0.179 ms
+pool, run 1: the asking phone: 12 more lines, each back in: median 26.791 ms, lowest 26.329 ms, highest 26.889 ms
+pool, run 2: pings: 300 more lines, each back in: median 0.078 ms, lowest 0.044 ms, highest 0.211 ms
+pool, run 2: the asking phone: 12 more lines, each back in: median 26.860 ms, lowest 26.385 ms, highest 27.325 ms
+pool, run 3: pings: 300 more lines, each back in: median 0.061 ms, lowest 0.040 ms, highest 0.299 ms
+pool, run 3: the asking phone: 12 more lines, each back in: median 26.683 ms, lowest 26.479 ms, highest 26.812 ms
+pool, run 4: pings: 300 more lines, each back in: median 0.062 ms, lowest 0.020 ms, highest 0.214 ms
+pool, run 4: the asking phone: 12 more lines, each back in: median 26.827 ms, lowest 26.357 ms, highest 27.245 ms
+pool, run 5: pings: 300 more lines, each back in: median 0.064 ms, lowest 0.043 ms, highest 0.284 ms
+pool, run 5: the asking phone: 12 more lines, each back in: median 26.756 ms, lowest 26.411 ms, highest 27.173 ms
+pool: a ping's median, all runs: the median of the runs 0.062 ms (0.061 to 0.078)
+pool: the slowest ping, all runs: the median of the runs 0.214 ms (0.179 to 0.299)

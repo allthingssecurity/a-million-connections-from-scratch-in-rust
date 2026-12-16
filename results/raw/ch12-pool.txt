@@ -1,0 +1,46 @@
+# node code/ch12-node-and-python/pool.js; UV_THREADPOOL_SIZE=8 node ...; UV_THREADPOOL_SIZE=10 node ...
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# Node.js v22.16.0 (libuv 1.49.2), Python 3.15.2, uvloop 0.24.0 on Python 3.15.2
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# one run each
+   3.8 ms  UV_THREADPOOL_SIZE=4 (not set): 8 hashes, a file read, a name lookup
+  34.2 ms  net: the ping came back in 0.54 ms (no pool)
+ 144.9 ms  crypto.pbkdf2 1 done
+ 163.8 ms  net: the ping came back in 0.22 ms (no pool)
+ 191.4 ms  crypto.pbkdf2 2 done
+ 197.9 ms  crypto.pbkdf2 4 done
+ 249.1 ms  crypto.pbkdf2 3 done
+ 298.4 ms  crypto.pbkdf2 5 done
+ 299.2 ms  dns.lookup('localhost') done
+ 299.5 ms  fs.readFile done
+ 365.3 ms  crypto.pbkdf2 7 done
+ 366.7 ms  crypto.pbkdf2 6 done
+ 408.1 ms  crypto.pbkdf2 8 done
+
+   3.7 ms  UV_THREADPOOL_SIZE=8: 8 hashes, a file read, a name lookup
+  36.0 ms  net: the ping came back in 1.09 ms (no pool)
+ 164.7 ms  net: the ping came back in 0.34 ms (no pool)
+ 183.2 ms  crypto.pbkdf2 2 done
+ 183.9 ms  dns.lookup('localhost') done
+ 184.6 ms  fs.readFile done
+ 196.0 ms  crypto.pbkdf2 4 done
+ 196.2 ms  crypto.pbkdf2 5 done
+ 218.4 ms  crypto.pbkdf2 6 done
+ 226.9 ms  crypto.pbkdf2 8 done
+ 227.7 ms  crypto.pbkdf2 1 done
+ 229.7 ms  crypto.pbkdf2 7 done
+ 262.5 ms  crypto.pbkdf2 3 done
+
+   3.7 ms  UV_THREADPOOL_SIZE=10: 8 hashes, a file read, a name lookup
+   6.2 ms  fs.readFile done
+   6.4 ms  dns.lookup('localhost') done
+  34.8 ms  net: the ping came back in 0.95 ms (no pool)
+ 161.7 ms  crypto.pbkdf2 8 done
+ 163.7 ms  net: the ping came back in 0.61 ms (no pool)
+ 169.7 ms  crypto.pbkdf2 1 done
+ 198.7 ms  crypto.pbkdf2 5 done
+ 205.7 ms  crypto.pbkdf2 4 done
+ 215.6 ms  crypto.pbkdf2 7 done
+ 218.6 ms  crypto.pbkdf2 2 done
+ 223.5 ms  crypto.pbkdf2 3 done
+ 243.5 ms  crypto.pbkdf2 6 done

@@ -1,0 +1,44 @@
+# strace -f -tt -o FILE SERVER; mela call --port 10000 --framed (one phone, one message)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# Node.js v22.22.1 (libuv 1.51.0), Python 3.14.4, uvloop 0.24.0 on Python 3.14.4
+== node: 6 threads started; the loop's calls from the accept to the close:
+17:45:20.942706 accept4(21, NULL, NULL, SOCK_CLOEXEC|SOCK_NONBLOCK) = 22
+17:45:20.944139 io_uring_enter(16, 1, 1, IORING_ENTER_GETEVENTS, NULL, 0) = 1
+17:45:20.944240 epoll_pwait(15, [{events=EPOLLIN, data=0x16}], 1024, 0, NULL, 8) = 1
+17:45:20.944343 read(22, "\0\0\0XGudiya, 5 years, red frock, "..., 65536) = 92
+17:45:20.944935 write(22, "\0\0\0XGudiya, 5 years, red frock, "..., 92) = 92
+17:45:20.945308 epoll_pwait(15, [{events=EPOLLIN, data=0x16}], 1024, 0, NULL, 8) = 1
+17:45:20.945405 read(22, "", 65536) = 0
+17:45:20.946849 epoll_ctl(15, EPOLL_CTL_DEL, 22, 0xfffff42fac68) = 0
+17:45:20.946920 close(22)         = 0
+
+== asyncio: 0 threads started; the loop's calls from the accept to the close:
+17:45:22.693743 accept4(6, {sa_family=AF_INET, sin_port=htons(12534), sin_addr=inet_addr("127.0.0.1")}, [16], SOCK_CLOEXEC) = 7
+17:45:22.694146 accept4(6, 0xffffc10c8e18, [16], SOCK_CLOEXEC) = -1 EAGAIN (Resource temporarily unavailable)
+17:45:22.694249 epoll_pwait(3, [], 2, 0, NULL, 8) = 0
+17:45:22.694785 epoll_pwait(3, [], 2, 0, NULL, 8) = 0
+17:45:22.694930 epoll_ctl(3, EPOLL_CTL_ADD, 7, {events=EPOLLIN, data=0x64000000000007}) = 0
+17:45:22.695032 epoll_pwait(3, [{events=EPOLLIN, data=0x64000000000007}], 3, 0, NULL, 8) = 1
+17:45:22.695168 recvfrom(7, "\0\0\0XGudiya, 5 years, red frock, "..., 262144, 0, NULL, NULL) = 92
+17:45:22.695358 epoll_pwait(3, [], 3, 0, NULL, 8) = 0
+17:45:22.695459 sendto(7, "\0\0\0XGudiya, 5 years, red frock, "..., 92, 0, NULL, 0) = 92
+17:45:22.695629 epoll_pwait(3, [{events=EPOLLIN, data=0x64000000000007}], 3, -1, NULL, 8) = 1
+17:45:22.695754 recvfrom(7, "", 262144, 0, NULL, NULL) = 0
+17:45:22.695853 epoll_ctl(3, EPOLL_CTL_DEL, 7, 0xffffc10c8e90) = 0
+17:45:22.695957 epoll_pwait(3, [], 2, 0, NULL, 8) = 0
+17:45:22.696059 epoll_pwait(3, [], 2, 0, NULL, 8) = 0
+17:45:22.696158 close(7)          = 0
+
+== uvloop: 4 threads started; the loop's calls from the accept to the close:
+17:45:24.444801 accept4(12, NULL, NULL, SOCK_CLOEXEC|SOCK_NONBLOCK) = 14
+17:45:24.445268 io_uring_enter(4, 1, 1, IORING_ENTER_GETEVENTS, NULL, 0) = 1
+17:45:24.445346 epoll_pwait(3, [{events=EPOLLIN, data=0xe}], 1024, 0, NULL, 8) = 1
+17:45:24.445415 read(14, "\0\0\0XGudiya, 5 years, red frock, "..., 256000) = 92
+17:45:24.445526 write(14, "\0\0\0XGudiya, 5 years, red frock, "..., 92) = 92
+17:45:24.445641 epoll_pwait(3, [{events=EPOLLIN, data=0xe}], 1024, -1, NULL, 8) = 1
+17:45:24.445711 read(14, "", 256000) = 0
+17:45:24.445813 epoll_pwait(3, [{events=EPOLLIN, data=0xe}], 1024, 0, NULL, 8) = 1
+17:45:24.445896 epoll_ctl(3, EPOLL_CTL_DEL, 14, 0xffffc5109760) = 0
+17:45:24.445966 epoll_ctl(3, EPOLL_CTL_DEL, 14, 0xffffc510d0d0) = -1 ENOENT (No such file or directory)
+17:45:24.446040 close(14)         = 0
+

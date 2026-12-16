@@ -1,0 +1,8 @@
+# node code/ch12-node-and-python/phases.js
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# Node.js v22.16.0 (libuv 1.49.2), Python 3.15.2, uvloop 0.24.0 on Python 3.15.2
+the script's own code, at 0.135 ms
+poll:   the file read's callback, at 1.472 ms
+(next tick, before any phase), at 1.569 ms
+check:  setImmediate, at 1.612 ms
+timers: setTimeout(0), at 1.650 ms

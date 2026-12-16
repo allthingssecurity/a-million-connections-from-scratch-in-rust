@@ -37,8 +37,11 @@
 //! ScyllaDB way of keeping rows on one loop (a commit log with group
 //! commit in the back room, a memtable, SSTables, compaction and replay);
 //! `db`, the server that `psql` talks to; and `pgload`, Chetan's phones
-//! that speak PostgreSQL's protocol, any number on one loop. It is
-//! learning code: not audited, and not meant to carry real traffic.
+//! that speak PostgreSQL's protocol, any number on one loop. Chapter 12
+//! adds `echoload`: Chetan's phones for any echo server, mela's or another
+//! runtime's, with the server's memory and CPU read between the parts of
+//! the run. It is learning code: not audited, and not meant to carry real
+//! traffic.
 #![deny(unsafe_code)]
 
 pub mod broker;
@@ -46,6 +49,7 @@ pub mod buffer;
 pub mod db;
 pub mod desk;
 pub mod echo;
+pub mod echoload;
 pub mod event_loop;
 pub mod executor;
 pub mod http;

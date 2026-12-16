@@ -1,0 +1,55 @@
+# SERVER; sudo strace -f -c -p PID while mela load --echo --phones 5000 --from-ips 8 --every 1000 --for 5 --quiet 0
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# Node.js v22.22.1 (libuv 1.51.0), Python 3.14.4, uvloop 0.24.0 on Python 3.14.4
+== mela: 24999 sent, 24999 answered
+% time     seconds  usecs/call     calls    errors syscall
+------ ----------- ----------- --------- --------- ----------------
+ 45.06    0.471369          15     29999           sendto
+ 41.21    0.431089           7     60113     29999 recvfrom
+  4.82    0.050399          10      5001         1 accept4
+  4.23    0.044292           8      5000           epoll_ctl
+  3.28    0.034326           6      5000           ioctl
+  1.14    0.011901          10      1184           epoll_pwait
+  0.22    0.002345          19       120           close
+  0.01    0.000108          21         5           write
+  0.01    0.000095           9        10           read
+100.00    1.046204           9    106446     30000 total
+== node: 24994 sent, 24994 answered
+% time     seconds  usecs/call     calls    errors syscall
+------ ----------- ----------- --------- --------- ----------------
+ 88.10    5.313323        6287       845       183 futex
+  6.13    0.369711          12     30010           write
+  2.91    0.175438           5     30168           read
+  1.69    0.101836           5     18299           epoll_pwait
+  0.57    0.034486           6      5000           accept4
+  0.53    0.031816           6      5000           io_uring_enter
+  0.00    0.000000           0         2           epoll_ctl
+  0.00    0.000000           0         1         1 ioctl
+  0.00    0.000000           0         2           close
+100.00    6.031204          67     89627       184 total
+== asyncio: 24999 sent, 24999 answered
+% time     seconds  usecs/call     calls    errors syscall
+------ ----------- ----------- --------- --------- ----------------
+ 44.14    0.371534          12     29999           sendto
+ 19.92    0.167668           5     30109           recvfrom
+ 15.79    0.132954           5     25893           epoll_pwait
+  5.77    0.048591           4     10000           getsockname
+  4.50    0.037865           7      5081        81 accept4
+  3.08    0.025949           5      5000           ioctl
+  2.64    0.022265           4      5110           epoll_ctl
+  2.47    0.020829           4      5000           setsockopt
+100.00    0.841792           7    117932        81 total
+== uvloop: 24995 sent, 24995 answered
+% time     seconds  usecs/call     calls    errors syscall
+------ ----------- ----------- --------- --------- ----------------
+ 46.17    0.406397          13     29995           write
+ 22.02    0.193870           6     30258           read
+ 13.07    0.115031           6     18368           epoll_pwait
+  4.41    0.038783           7      5000           accept4
+  4.25    0.037392           7      5000           io_uring_enter
+  3.42    0.030081           6      5000           getsockname
+  3.37    0.029681           5      5000           setsockopt
+  3.22    0.028325           5      5000           getpeername
+  0.04    0.000383           5        64         2 epoll_ctl
+  0.01    0.000050          25         2           close
+100.00    0.880286           8    103710         2 total

@@ -1,0 +1,22 @@
+# strace -f -tt -e trace=clone3,eventfd2,epoll_pwait,epoll_ctl,write,read -o FILE node code/ch12-node-and-python/one-job.js
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# Node.js v22.22.1 (libuv 1.51.0), Python 3.14.4, uvloop 0.24.0 on Python 3.14.4
+one job done: bc4224e3c09ccaaa...
+== 10 threads started in all; the loop's epoll is 15, its eventfd 19; the pool's threads: 15071 15072 15073 15074
+loop     17:45:25.212650 clone3(...) = thread 15071
+loop     17:45:25.213109 clone3(...) = thread 15072
+loop     17:45:25.213507 clone3(...) = thread 15073
+loop     17:45:25.213916 clone3(...) = thread 15074
+loop     17:45:25.214512 epoll_pwait(15, [{events=EPOLLIN, data=0x13}], 1024, 0, NULL, 8) = 1
+loop     17:45:25.214581 read(19, "\1\0\0\0\0\0\0\0", 1024) = 8
+loop     17:45:25.214663 epoll_pwait(15, [], 1024, 0, NULL, 8) = 0
+loop     17:45:25.214741 epoll_pwait(15 <unfinished ...>
+worker 1 17:45:25.310653 write(19, "\1\0\0\0\0\0\0\0", 8 <unfinished ...>
+loop     17:45:25.310758 <... epoll_pwait resumed>, [{events=EPOLLIN, data=0x13}], 1024, 8099, NULL, 8) = 1
+loop     17:45:25.310824 read(19, "\1\0\0\0\0\0\0\0", 1024) = 8
+loop     17:45:25.312195 write(1, "one job done: bc4224e3c09ccaaa.."..., 34) = 34
+== the loop's epoll and eventfd, made at the start:
+loop     17:45:25.125651 epoll_create1(EPOLL_CLOEXEC) = 3
+loop     17:45:25.126519 eventfd2(0, EFD_CLOEXEC|EFD_NONBLOCK) = 9
+loop     17:45:25.131346 epoll_create1(EPOLL_CLOEXEC) = 15
+loop     17:45:25.131678 eventfd2(0, EFD_CLOEXEC|EFD_NONBLOCK) = 19

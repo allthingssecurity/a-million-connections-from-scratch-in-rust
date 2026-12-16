@@ -68,6 +68,10 @@
 //!   mela slow [--port 2379] [--photos N] [--every MS] [--for SECONDS]
 //!             [--rcvbuf BYTES]
 //!
+//! Chapter 11 adds `mela db`, `mela powercut` and `mela load --db`, and
+//! chapter 12 `mela load --echo`, Chetan's phones for any echo server,
+//! mela's or another runtime's (USAGE has their options).
+//!
 //! Every server listens on 127.0.0.1 only, so nothing outside this
 //! machine can reach it.
 
@@ -134,6 +138,9 @@ const USAGE: &str =
                  [--every MS | --busy N] [--reads PERCENT] [--first-id N]
                  [--acked FILE] [--check FILE] [--pace N]
                  [--threads N]
+       mela load --echo [--port P] [--ports N] [--phones N] [--from-ips N]
+                 [--pace N] [--quiet SECONDS] [--every MS] [--busy N]
+                 [--for SECONDS] [--threads N] [--watch PID]
        mela --version";
 
 fn main() -> ExitCode {
@@ -395,6 +402,9 @@ fn run(args: &[String]) -> Result<(), String> {
         "db" => return db(rest),
         "powercut" => return powercut(rest),
         "load" if rest.iter().any(|a| a == "--db") => return db_load(rest),
+        "load" if rest.iter().any(|a| a == "--echo") => {
+            return echo_load(rest);
+        }
         _ => {}
     }
     let mut o = parse(rest)?;
@@ -1938,6 +1948,155 @@ fn db_check(to: SocketAddr, file: &str) -> Result<(), String> {
         acked.len() - found,
         ids.len(),
         ids.len().saturating_sub(found)
+    );
+    Ok(())
+}
+
+// --- Chapter 12: Chetan's phones for any echo server ---
+
+/// `mela load --echo`: phones that send Gudiya's announcement as a message
+/// and wait for it back, from any echo server; with `--watch PID`, the
+/// server's memory and CPU between the parts of the run.
+fn echo_load(args: &[String]) -> Result<(), String> {
+    let o = db_opts(args, &["--echo"])?;
+    o.check(&[
+        "--port",
+        "--ports",
+        "--phones",
+        "--from-ips",
+        "--pace",
+        "--quiet",
+        "--every",
+        "--busy",
+        "--for",
+        "--threads",
+        "--watch",
+    ])?;
+    let port: u16 = o.num("--port", 2300)?;
+    let to = DbOpts {
+        pairs: vec![("--port".into(), port.to_string())]
+            .into_iter()
+            .chain(o.get("--ports").map(|v| ("--ports".into(), v.into())))
+            .collect(),
+        flags: Vec::new(),
+    }
+    .addrs()?;
+    let phones: usize = o.num("--phones", 100)?;
+    let every: Option<u64> =
+        o.get("--every").map(|_| o.num("--every", 0)).transpose()?;
+    let busy: usize = o.num("--busy", 0)?;
+    let secs: f64 = o.num("--for", 10.0)?;
+    let quiet: f64 = o.num("--quiet", 3.0)?;
+    let from_ips: usize = o.num("--from-ips", 0)?;
+    if phones == 0
+        || every == Some(0)
+        || from_ips > 254
+        || !(secs > 0.0 && quiet >= 0.0)
+    {
+        return Err("--phones and --every from 1, --from-ips 0 to 254, \
+                    --for above 0"
+            .into());
+    }
+    if cfg!(target_os = "macos") && from_ips > 0 {
+        return Err(
+            "--from-ips: Linux only (the Mac has 127.0.0.1 alone)".into()
+        );
+    }
+    let watch: Option<u32> =
+        o.get("--watch").map(|_| o.num("--watch", 0)).transpose()?;
+    let opts = mela::echoload::Options {
+        to,
+        phones,
+        from_ips,
+        pace: o.num("--pace", 64)?,
+        quiet,
+        every,
+        busy: busy.min(phones),
+        secs,
+        threads: o.num("--threads", 1)?,
+        watch,
+    };
+    let c = mela::echoload::run(opts.clone()).map_err(|e| e.to_string())?;
+    println!(
+        "Chetan's count: {} phones connected, {} refused; {} answered their \
+         first message ({} bytes), all in {:.3} s",
+        c.connected,
+        c.refused,
+        c.answered_first,
+        mela::echoload::message().len(),
+        c.connect_secs
+    );
+    if let Some(e) = &c.first_error {
+        println!("Chetan's count: first error: {e}");
+    }
+    let kib = |k: u64| k as f64;
+    if let (Some(b), Some(q)) = (c.server_before, c.server_quiet) {
+        let per = (kib(q.resident_kib) - kib(b.resident_kib)) * 1024.0
+            / c.connected.max(1) as f64;
+        println!(
+            "The server held: {} KiB before the first call, {} KiB with {} \
+             quiet phones: {per:.0} bytes a phone; {} thread{}",
+            b.resident_kib,
+            q.resident_kib,
+            c.connected,
+            q.threads,
+            if q.threads == 1 { "" } else { "s" }
+        );
+    }
+    for (name, part) in [("steady", &c.steady), ("busy", &c.busy)] {
+        let Some(p) = part else { continue };
+        let how = if name == "steady" {
+            let ms = opts.every.unwrap_or(1);
+            format!(
+                "each phone one message every {ms} ms (offered {:.0} a \
+                 second)",
+                c.connected as f64 * 1000.0 / ms as f64
+            )
+        } else {
+            format!("{} phones sending again as soon as answered", opts.busy)
+        };
+        println!(
+            "Chetan's count: {name}, for {:.0} s, {how}: {} sent, {} answered \
+             ({:.1} a second), {} late",
+            p.secs,
+            p.sent,
+            p.answered,
+            p.answered as f64 / p.secs,
+            p.late
+        );
+        let mut t = p.took_us.clone();
+        t.sort_unstable();
+        if let Some(&top) = t.last() {
+            let n = t.len();
+            let ms = |us: u32| us as f64 / 1000.0;
+            println!(
+                "Chetan's count: {name}: each back in: median {:.3} ms, 99th \
+                 percentile {:.3} ms, highest {:.3} ms",
+                ms(t[(n - 1) / 2]),
+                ms(t[(n * 99).div_ceil(100).max(1) - 1]),
+                ms(top)
+            );
+        }
+        if let Some((a, b)) = p.server {
+            let cpu = (b.cpu - a.cpu).as_secs_f64();
+            println!(
+                "The server, {name}: {:.1}% of one core ({cpu:.2} CPU-seconds \
+                 in {:.0} s); {} KiB; {} thread{}",
+                100.0 * cpu / p.secs,
+                p.secs,
+                b.resident_kib,
+                b.threads,
+                if b.threads == 1 { "" } else { "s" }
+            );
+        }
+    }
+    println!(
+        "Chetan's count: {} wrong answers, {} lines lost; the tool: {} \
+         thread{}",
+        c.wrong,
+        c.lost_lines,
+        c.threads,
+        if c.threads == 1 { "" } else { "s" }
     );
     Ok(())
 }

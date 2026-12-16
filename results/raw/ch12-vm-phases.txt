@@ -1,0 +1,8 @@
+# node code/ch12-node-and-python/phases.js
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# Node.js v22.22.1 (libuv 1.51.0), Python 3.14.4, uvloop 0.24.0 on Python 3.14.4
+the script's own code, at 0.322 ms
+poll:   the file read's callback, at 5.315 ms
+(next tick, before any phase), at 5.577 ms
+check:  setImmediate, at 5.664 ms
+timers: setTimeout(0), at 5.916 ms

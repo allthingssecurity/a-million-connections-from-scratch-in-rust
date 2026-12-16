@@ -1,0 +1,5 @@
+# mela --version; node --version; python3 --version; uvloop.__version__
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# Node.js v22.16.0 (libuv 1.49.2), Python 3.15.2, uvloop 0.24.0 on Python 3.15.2
+mela 0.12.0
+Node.js v22.16.0 (libuv 1.49.2), Python 3.15.2, uvloop 0.24.0 on Python 3.15.2

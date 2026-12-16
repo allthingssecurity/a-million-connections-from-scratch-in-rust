@@ -1,0 +1,68 @@
+# python3 code/ch12-node-and-python/byhand.py --answers (Python 3.15.2)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# Node.js v22.16.0 (libuv 1.49.2), Python 3.15.2, uvloop 0.24.0 on Python 3.15.2
+§12.2 (ch12-phases.txt) the timer after setImmediate: 1.650 - 1.612 = 0.038 ms
+§12.3 8 hashes on 4 threads: 8 / 4 = 2, so 2 round(s); the file read and the name lookup wait behind 2 round(s) of hashes
+§12.3 8 hashes on 8 threads: 8 / 8 = 1, so 1 round(s); the file read and the name lookup wait behind 1 round(s) of hashes
+§12.3 8 hashes on 10 threads: 8 / 10 = 0.8, so 1 round(s); the file read and the name lookup wait behind 0 round(s) of hashes
+§12.3 (ch12-pool.txt) pool 4: the first hash done at 144.9 ms, the last at 408.1; the file read at 299.5 ms
+§12.3 (ch12-pool.txt) pool 8: the first hash done at 183.2 ms, the last at 262.5; the file read at 184.6 ms
+§12.3 (ch12-pool.txt) pool 10: the first hash done at 161.7 ms, the last at 243.5; the file read at 6.2 ms
+§12.4 Gudiya's message: 4 bytes of length + 88 of text (with its newline) = 92 bytes; the length 88 is 0x58, the letter 'X', so strace shows \0\0\0X
+§12.4 (ch12-vm-trace.txt) after the accept4: the batched add at 0.001433 - 0 = 1.43 ms; epoll_pwait, line 22 lit at 0.001534 - 0 = 1.53 ms; read 92 at 0.001637 - 0 = 1.64 ms; write 92 at 0.002229 - 0 = 2.23 ms
+§12.4 (ch12-vm-job.txt) four clone3 in 1.27 ms; the loop asleep from 25.214741, worker 1's write at 25.310653: 96 ms; the loop awake 0.105 ms after the write
+§12.5 (ch12-vm-trace.txt) asyncio: the sendto 1.72 ms after the accept4
+§12.7 (ch12-block.txt) a hash on the loop: the slowest ping 41.011 ms, against 0.306 with nothing asked: 134 times as long
+§12.7 one hash: the asking phone's median 40.214 ms, about 40 ms; 4 a second × 40 ms = 160 ms of each second, 16%; 40 / 10 ms between pings = 4 pings held each time
+§12.7 (ch12-block.txt) a parse of 31,888,891 bytes: the asking phone's median 47.623 ms, the slowest ping 69.555 ms: 22 ms more than the parse; 31,888,891 bytes / 47.623 ms = 670 MB a second
+§12.7 (ch12-block.txt) the same hash in the back room: slowest ping 0.231 ms
+§12.7 (ch12-block.txt) Karan's 64 threads: slowest ping 40.681 ms
+§12.7 (ch12-vm-block.txt) a hash on the loop: the slowest ping 30.061 ms, against 0.752 with nothing asked: 40 times as long
+§12.7 one hash: the asking phone's median 29.648 ms, about 30 ms; 4 a second × 30 ms = 120 ms of each second, 12%; 30 / 10 ms between pings = 3 pings held each time
+§12.7 (ch12-vm-block.txt) a parse of 31,888,891 bytes: the asking phone's median 64.027 ms, the slowest ping 90.447 ms: 26 ms more than the parse; 31,888,891 bytes / 64.027 ms = 498 MB a second
+§12.7 (ch12-vm-block.txt) the same hash in the back room: slowest ping 0.214 ms
+§12.8 (ch12-side.txt) mela: (6,496 - 2,560) KiB × 1,024 / 10,000 phones = 403 bytes a phone
+§12.8 mela: 403 bytes × 10,000 phones = 3.8 MiB; × a million = 0.38 GiB
+§12.8 (ch12-side.txt) node: (76,128 - 41,264) KiB × 1,024 / 10,000 phones = 3,570 bytes a phone
+§12.8 node: 3,570 bytes × 10,000 phones = 34.0 MiB; × a million = 3.32 GiB
+§12.8 (ch12-side.txt) asyncio: (87,664 - 24,368) KiB × 1,024 / 10,000 phones = 6,482 bytes a phone
+§12.8 asyncio: 6,482 bytes × 10,000 phones = 61.8 MiB; × a million = 6.04 GiB
+§12.8 (ch12-side.txt) uvloop: (77,472 - 27,232) KiB × 1,024 / 10,000 phones = 5,145 bytes a phone
+§12.8 uvloop: 5,145 bytes × 10,000 phones = 49.1 MiB; × a million = 4.79 GiB
+§12.8 node / mela: 3,570 / 403 = 8.9 times
+§12.8 asyncio / mela: 6,482 / 403 = 16.1 times
+§12.8 uvloop / mela: 5,145 / 403 = 12.8 times
+§12.8 uvloop against asyncio: 59,579.0 / 55,268.5 = 1.08 times the messages; 5,145 / 6,482 = 0.79 times the memory a phone
+§12.8 mela, steady: 16% of a core / 10,000 messages a second = 16.0 µs of the core a message
+§12.8 node, steady: 17.5% of a core / 10,000 messages a second = 17.5 µs of the core a message
+§12.8 asyncio, steady: 22.4% of a core / 10,000 messages a second = 22.4 µs of the core a message
+§12.8 uvloop, steady: 19.1% of a core / 10,000 messages a second = 19.1 µs of the core a message
+§12.8 mela, busy at 96.1% of a core: 1 second / 77,874.6 = 12.8 µs a message; chapter 8's rule: 1,000 phones / 77,874.6 a second = 12.8 ms (measured median 12.863 ms)
+§12.8 node, busy at 96.8% of a core: 1 second / 68,405.8 = 14.6 µs a message; chapter 8's rule: 1,000 phones / 68,405.8 a second = 14.6 ms (measured median 14.437 ms)
+§12.8 asyncio, busy at 96.8% of a core: 1 second / 55,268.5 = 18.1 µs a message; chapter 8's rule: 1,000 phones / 55,268.5 a second = 18.1 ms (measured median 17.74 ms)
+§12.8 uvloop, busy at 96.1% of a core: 1 second / 59,579.0 = 16.8 µs a message; chapter 8's rule: 1,000 phones / 59,579.0 a second = 16.8 ms (measured median 16.5 ms)
+§12.8 (ch12-vm-side.txt) mela: (53,188 - 10,788) KiB × 1,024 / 100,000 phones = 434 bytes a phone
+§12.8 mela: 434 bytes × 100,000 phones = 41.4 MiB; × a million = 0.40 GiB
+§12.8 (ch12-vm-side.txt) node: (240,256 - 69,396) KiB × 1,024 / 100,000 phones = 1,750 bytes a phone
+§12.8 node: 1,750 bytes × 100,000 phones = 166.9 MiB; × a million = 1.63 GiB
+§12.8 (ch12-vm-side.txt) asyncio: (634,132 - 21,168) KiB × 1,024 / 100,000 phones = 6,277 bytes a phone
+§12.8 asyncio: 6,277 bytes × 100,000 phones = 598.6 MiB; × a million = 5.85 GiB
+§12.8 (ch12-vm-side.txt) uvloop: (506,292 - 26,748) KiB × 1,024 / 100,000 phones = 4,911 bytes a phone
+§12.8 uvloop: 4,911 bytes × 100,000 phones = 468.3 MiB; × a million = 4.57 GiB
+§12.8 node / mela: 1,750 / 434 = 4.0 times
+§12.8 asyncio / mela: 6,277 / 434 = 14.5 times
+§12.8 uvloop / mela: 4,911 / 434 = 11.3 times
+§12.8 uvloop against asyncio: 91,587.9 / 88,088.2 = 1.04 times the messages; 4,911 / 6,277 = 0.78 times the memory a phone
+§12.8 mela, steady: 10.2% of a core / 10,000 messages a second = 10.2 µs of the core a message
+§12.8 node, steady: 19.3% of a core / 10,000 messages a second = 19.3 µs of the core a message
+§12.8 asyncio, steady: 16.4% of a core / 10,000 messages a second = 16.4 µs of the core a message
+§12.8 uvloop, steady: 14.5% of a core / 10,000 messages a second = 14.5 µs of the core a message
+§12.8 mela, busy at 100% of a core: 1 second / 110,004.2 = 9.1 µs a message; chapter 8's rule: 10,000 phones / 110,004.2 a second = 90.9 ms (measured median 93.502 ms)
+§12.8 node, busy at 101.6% of a core: 1 second / 75,933.5 = 13.2 µs a message; chapter 8's rule: 10,000 phones / 75,933.5 a second = 131.7 ms (measured median 133.568 ms)
+§12.8 asyncio, busy at 100% of a core: 1 second / 88,088.2 = 11.4 µs a message; chapter 8's rule: 10,000 phones / 88,088.2 a second = 113.5 ms (measured median 107.201 ms)
+§12.8 uvloop, busy at 100% of a core: 1 second / 91,587.9 = 10.9 µs a message; chapter 8's rule: 10,000 phones / 91,587.9 a second = 109.2 ms (measured median 111.713 ms)
+-- answers --
+Your turn 1: 12 file reads, 4 threads: 3 rounds × 30 ms = 90 ms for the last; with 12 threads, one round, 30 ms
+Your turn 2: Node: 50,000 × 1,750 bytes = 87,500,000 bytes = 83 MiB
+Your turn 2: asyncio: 50,000 × 6,277 bytes = 313,850,000 bytes = 299 MiB
+Your turn 3: 5 × 40 ms = 200 ms of each second, 20%; a ping waits at most 40 ms, behind one hash

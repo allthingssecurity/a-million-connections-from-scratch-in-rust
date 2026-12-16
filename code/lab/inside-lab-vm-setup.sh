@@ -42,10 +42,16 @@
 #             database and starts it as a service on port 5432; this part
 #             stops it and keeps it from starting at boot: chapter 11
 #             starts its own, as the user, in a new folder of its own
+#   node      chapter 12's runtime: Node.js, from Ubuntu's packages (the
+#             nodejs package, 22.22.1 in Ubuntu 26.04)
+#   uvloop    chapter 12's other runtime: uvloop $UVLOOP, the asyncio
+#             loop on libuv, from PyPI into a venv of its own, $UVLOOP_VENV
+#             (as the user, never into the system's Python); pip keeps no
+#             cache
 #   versions  print the versions and limits the chapters' "Tested on"
 #             lists quote
 #
-#   sh inside-lab-vm-setup.sh [--dry-run] [base] [rust] [limits] [defaults] [web] [broker] [postgresql] [versions]
+#   sh inside-lab-vm-setup.sh [--dry-run] [base] [rust] [limits] [defaults] [web] [broker] [postgresql] [node] [uvloop] [versions]
 #   (no part: base rust limits versions)
 #
 # Every `sudo` here is inside the VM or on the reader's Linux machine, never
@@ -58,6 +64,8 @@ RUST=${RUST:-1.100.1}
 BOX_NOFILE=${BOX_NOFILE:-2100000}
 BOX_PORT_RANGE=${BOX_PORT_RANGE:-1024 65535}
 BOX_SOMAXCONN=${BOX_SOMAXCONN:-65535}
+UVLOOP=${UVLOOP:-0.24.0}
+UVLOOP_VENV=${UVLOOP_VENV:-$HOME/venv-uvloop}
 DRY=
 [ "${1:-}" = "--dry-run" ] && { DRY=1; shift; }
 run() { if [ -n "$DRY" ]; then echo "would run: $*"; else "$@"; fi; }
@@ -161,6 +169,20 @@ part_postgresql() {
   say "postgresql: $("$pgbin/postgres" --version), in $pgbin; the postgresql service stopped and disabled"
 }
 
+part_node() {
+  run sudo apt-get update -q
+  run sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends nodejs
+  [ -n "$DRY" ] || say "node: Node.js $(node --version), libuv $(node -p process.versions.uv)"
+}
+
+part_uvloop() {
+  if [ ! -x "$UVLOOP_VENV/bin/python" ]; then
+    run python3 -m venv "$UVLOOP_VENV"
+  fi
+  run "$UVLOOP_VENV/bin/pip" install -q --no-cache-dir --disable-pip-version-check "uvloop==$UVLOOP"
+  [ -n "$DRY" ] || say "uvloop: $("$UVLOOP_VENV/bin/python" -c 'import sys, uvloop; print("uvloop", uvloop.__version__, "on Python", sys.version.split()[0])'), in $UVLOOP_VENV"
+}
+
 part_versions() {
   [ -n "$DRY" ] && return
   [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
@@ -175,6 +197,8 @@ part_versions() {
   say "$(nginx -v 2>&1 | grep nginx || echo 'no nginx')"
   say "$(wrk -v 2>&1 | grep '^wrk' | cut -d ' ' -f 1-2 || echo 'no wrk')"
   say "$(redis-server --version 2>/dev/null | cut -d ' ' -f 1-3 || echo 'no redis-server')"
+  say "$(node -p '"Node.js " + process.version + ", libuv " + process.versions.uv' 2>/dev/null || echo 'no node')"
+  say "$("$UVLOOP_VENV/bin/python" -c 'import uvloop; print("uvloop", uvloop.__version__)' 2>/dev/null || echo 'no uvloop venv')"
   say "open files: ulimit -n $(ulimit -n), -Hn $(ulimit -Hn); fs.nr_open $(cat /proc/sys/fs/nr_open)"
   say "ports $(sysctl -n net.ipv4.ip_local_port_range | tr '\t' ' '), somaxconn $(sysctl -n net.core.somaxconn), tcp_max_syn_backlog $(sysctl -n net.ipv4.tcp_max_syn_backlog)"
 }
@@ -182,7 +206,7 @@ part_versions() {
 # as_user PART: run PART as the user who typed sudo, when there is one.
 as_user() {
   if [ "$(id -u)" = 0 ] && [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then
-    sudo -u "$SUDO_USER" -H env RUST="$RUST" sh "$0" ${DRY:+--dry-run} "$1"
+    sudo -u "$SUDO_USER" -H env RUST="$RUST" UVLOOP="$UVLOOP" sh "$0" ${DRY:+--dry-run} "$1"
   else
     "part_$1"
   fi
@@ -198,7 +222,9 @@ for part in $PARTS; do
     web) part_web ;;
     broker) part_broker ;;
     postgresql) part_postgresql ;;
+    node) part_node ;;
+    uvloop) as_user uvloop ;;
     versions) as_user versions ;;
-    *) echo "inside-lab-vm-setup: unknown part '$part' (base rust limits defaults web broker postgresql versions)" >&2; exit 1 ;;
+    *) echo "inside-lab-vm-setup: unknown part '$part' (base rust limits defaults web broker postgresql node uvloop versions)" >&2; exit 1 ;;
   esac
 done

@@ -242,7 +242,13 @@ impl Loop {
             0
         };
         let slept = self.clock.now_f();
-        let n = self.poller.wait(timeout)?;
+        // A signal, or strace attaching, cuts the wait short (EINTR): a
+        // turn with nothing lit, not an error. (Chapter 12 found it.)
+        let n = match self.poller.wait(timeout) {
+            Ok(n) => n,
+            Err(e) if e.kind() == ErrorKind::Interrupted => 0,
+            Err(e) => return Err(e),
+        };
         self.counts.wakeups += 1;
         if self.show && n > 0 {
             self.say_lit(n, self.clock.now_f() - slept);
