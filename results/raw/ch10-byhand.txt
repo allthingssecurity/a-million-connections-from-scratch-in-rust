@@ -1,0 +1,73 @@
+# python3 code/ch10-broker/byhand.py --answers (Python 3.15.2)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+§10 100,000 phones asking every 5 s: 100,000 / 5 = 20,000 requests a second; a new notice waits 2.5 s on average, 5 s at worst
+§10.1 the desk tells instead: 1 PUBLISH, then 100,000 messages, once; a phone that subscribed asks nothing more
+§10.1 three phones on khoya-paaya, one PUBLISH: the broker sends 3 messages; the reply to the desk says 3
+§10.2 redis-cli's SUBSCRIBE khoya-paaya: 4 + 15 + 18 = 37 bytes
+§10.2 the answer, subscribe khoya-paaya 1: 4 + 15 + 18 + 4 = 41 bytes
+§10.2 PUBLISH khoya-paaya with Gudiya's 88-byte text: 4 + 13 + 18 + 5 + 88 + 2 = 130 bytes
+§10.2 the message each subscriber gets: 4 + 13 + 18 + 5 + 88 + 2 = 130 bytes
+§10.2 the same with the photo: 4 + 13 + 18 + 8 + 30720 + 2 = 30765 bytes; the photo is 99.85% of it
+§10.2 +PONG\r\n: 1 + 4 + 2 = 7 bytes; :1\r\n: 1 + 1 + 2 = 4 bytes
+§10.2 PING while subscribed: *2\r\n $4\r\npong\r\n $0\r\n\r\n: 4 + 10 + 6 = 20 bytes
+§10.3 after $30720\r\n the parser waits for 30,720 + 2 = 30722 bytes, counting, not searching
+§10.3 the photo's PUBLISH (30765 bytes) in reads of at most 8,192: 8,192 + 8,192 + 8,192 + 6,189 = 30,765
+§10.3 a bad length: $9999999 is 9.5 MiB, more than 1 MiB (1,048,576): refused
+§10.4 the session by hand (ch10-bytes.txt): 13 pieces, 488 bytes in all, the same from Redis's server: yes
+§10.4 UNSUBSCRIBE's answer: *3\r\n $11\r\nunsubscribe\r\n $11\r\nkhoya-paaya\r\n :0\r\n: 4 + 18 + 18 + 4 = 44 bytes
+§10.5 one photo to 10,000 phones: 10,000 × 30,765 = 307,650,000 bytes, about 308 million
+§10.5 one photo to 100,000 phones: 100,000 × 30,765 = 3,076,500,000 bytes, about 3.08 billion = 2.87 GiB
+§10.5 shared: one 30,765-byte message, and in each queue a pointer and a length (24 bytes with its tag): 100,000 × 24 = 2,400,000 bytes = 2.3 MiB
+§10.5 copied: 30,765 / 24 = about 1,282 times as much per phone
+§10.5 the Mac: mela, 10,000 phones (ch10-fanout.txt): the last phone after median 209.5 ms (141.0 to 224.1); the median phone 116.5 ms; the first 0.32 ms
+§10.5 the Mac: mela: a PING meanwhile: median 0.099 ms, the longest 223.4 ms
+§10.5 the Mac: mela: the most the server held: 11,408 KiB = 11.1 MiB = 1,168 bytes a phone
+§10.5 the Mac: mela --copy, 10,000 phones (ch10-fanout.txt): the last phone after median 153.4 ms (144.7 to 439.2); the median phone 95.4 ms; the first 14.46 ms
+§10.5 the Mac: mela --copy: a PING meanwhile: median 0.103 ms, the longest 264.1 ms
+§10.5 the Mac: mela --copy: the most the server held: 332,816 KiB = 325.0 MiB = 34,080 bytes a phone
+§10.5 the Mac: Redis, 10,000 phones (ch10-fanout.txt): the last phone after median 177.8 ms (164.4 to 286.8); the median phone 103.5 ms; the first 16.61 ms
+§10.5 the Mac: Redis: a PING meanwhile: median 0.083 ms, the longest 285.3 ms
+§10.5 the Mac: Redis: the most the server held: 463,072 KiB = 452.2 MiB = 47,419 bytes a phone
+§10.5 the Mac: mela: one PUBLISH: queued in median 0.107 ms, written in median 190.2 ms; 19.02 µs a phone; the queues held 11,312 KiB, 0 more than before
+§10.5 the Mac: mela --copy: one PUBLISH: queued in median 14.152 ms, written in median 145.8 ms; 14.58 µs a phone; the queues held 332,640 KiB, 16 more than before
+§10.5 the Mac: Redis: PUBLISH, inside the command (INFO commandstats): 17.0 ms a call = 1.70 µs a phone
+§10.5 the Mac: Redis: used_memory_peak 386,609,616 bytes = 368.7 MiB
+§10.5 the Mac: the copies: mela --copy held 321,408 KiB more than mela; 10,000 × 30,765 bytes = 300,439 KiB
+§10.5 the VM: mela, 100,000 phones (ch10-vm-fanout.txt): the last phone after median 1254.3 ms (1209.2 to 1296.9); the median phone 656.0 ms; the first 3.59 ms
+§10.5 the VM: mela: a PING meanwhile: median 0.046 ms, the longest 1296.3 ms
+§10.5 the VM: mela: the most the server held: 95,204 KiB = 93.0 MiB = 975 bytes a phone
+§10.5 the VM: mela --copy, 100,000 phones (ch10-vm-fanout.txt): the last phone after median 1340.2 ms (1291.9 to 2873.8); the median phone 705.9 ms; the first 75.91 ms
+§10.5 the VM: mela --copy: a PING meanwhile: median 0.045 ms, the longest 2873.4 ms
+§10.5 the VM: mela --copy: the most the server held: 3,099,604 KiB = 3,027.0 MiB = 31,740 bytes a phone
+§10.5 the VM: Redis, 100,000 phones (ch10-vm-fanout.txt): the last phone after median 1815.9 ms (1722.8 to 1944.8); the median phone 1045.7 ms; the first 336.73 ms
+§10.5 the VM: Redis: a PING meanwhile: median 0.047 ms, the longest 1944.5 ms
+§10.5 the VM: Redis: the most the server held: 4,024,332 KiB = 3,930.0 MiB = 41,209 bytes a phone
+§10.5 the VM: mela: one PUBLISH: queued in median 2.157 ms, written in median 1250.2 ms; 12.50 µs a phone; the queues held 95,204 KiB, 0 more than before
+§10.5 the VM: mela --copy: one PUBLISH: queued in median 73.934 ms, written in median 1264.4 ms; 12.64 µs a phone; the queues held 3,099,604 KiB, 0 more than before
+§10.5 the VM: Redis: PUBLISH, inside the command (INFO commandstats): 375.7 ms a call = 3.76 µs a phone
+§10.5 the VM: Redis: used_memory_peak 3,770,524,008 bytes = 3,595.9 MiB
+§10.5 the VM: the copies: mela --copy held 3,004,400 KiB more than mela; 100,000 × 30,765 bytes = 3,004,395 KiB
+§10.6 the VM: Redis's last phone / mela's: 1815.9 / 1254.3 = 1.45
+§10.6 the VM: the longest PONG 1296.3 ms, against one publish's writing, 1250.2 ms
+§10.6 strace, mela (ch10-vm-strace.txt): 2 threads, 1 of them wrote to the phones' lines
+§10.6 strace, redis (ch10-vm-strace.txt): 6 threads, 1 of them wrote to the phones' lines
+§10.6 redis-benchmark, mela, PING (ch10-vm-bench.txt): 185,357 a second
+§10.6 redis-benchmark, mela, PUBLISH (ch10-vm-bench.txt): 197,239 a second
+§10.6 redis-benchmark, redis, PING (ch10-vm-bench.txt): 193,611 a second
+§10.6 redis-benchmark, redis, PUBLISH (ch10-vm-bench.txt): 197,239 a second
+§10.7 32mb = 32 × 1,024 × 1,024 = 33,554,432 bytes; 8mb = 8,388,608 bytes
+§10.7 photos to fill them: 33,554,432 / 30,765 = 1,090.7; 8,388,608 / 30,765 = 272.7
+§10.7 330 photos: 330 × 30,765 = 10,152,450 bytes, over 8 MiB and under 32 MiB
+§10.7 the VM, 450 photos: 450 × 30,765 = 13,844,250 bytes; less the 2.6 MB its kernel keeps, still over 8 MiB
+§10.7 the VM, mela, --photos 450 (ch10-vm-slow.txt): 450 photos + 59 texts = 13,851,920 bytes; queued at the cut 11,267,254; 13,851,920 - 11,267,254 = 2,584,666, what the kernel kept in the hard run: 2,584,666
+§10.7 the Mac, mela, --photos 2000 (ch10-slow.txt): 1113 photos + 0 texts = 34,241,445 bytes; the kernel kept 669,993; so 33,571,452 waited in the queue (mela's log: 33,571,452); cut off 0.000 s after the last photo
+§10.7 the Mac, mela, --photos 330 (ch10-slow.txt): 330 photos + 59 texts = 10,160,120 bytes; the kernel kept 674,345; so 9,485,775 waited in the queue (mela's log: 9,485,775); cut off 60.499 s after the last photo
+§10.7 the Mac, redis, --photos 2000 (ch10-slow.txt): 1111 photos + 0 texts = 34,179,915 bytes; the kernel kept 669,993; so 33,509,922 waited in the queue (Redis's omem: 33,572,832); cut off 0.000 s after the last photo
+§10.7 the Mac, redis, --photos 330 (ch10-slow.txt): 330 photos + 60 texts = 10,160,250 bytes; the kernel kept 674,345; so 9,485,905 waited in the queue (Redis's omem: 9,526,640); cut off 61.309 s after the last photo
+§10.7 the VM, mela, --photos 2000 (ch10-vm-slow.txt): 1175 photos + 0 texts = 36,148,875 bytes; the kernel kept 2,584,666; so 33,564,209 waited in the queue (mela's log: 33,564,209); cut off 0.000 s after the last photo
+§10.7 the VM, redis, --photos 2000 (ch10-vm-slow.txt): 1174 photos + 0 texts = 36,118,110 bytes; the kernel kept 2,584,666; so 33,533,444 waited in the queue (Redis's omem: 33,564,568); cut off 0.000 s after the last photo
+§10.8 a phone that subscribes at 9:00 to a notice published at 7:10 receives 0 messages: PUBLISH said :0 for nobody listening
+-- answers --
+1. the message on ghat-3: 4 + 13 + 12 + 31 = 60 bytes; the PUBLISH that sends it: 60 bytes
+2. 1,000,000 phones × 30,765 = 30,765,000,000 bytes, about 30.8 billion; copies: 28.7 GiB; shared: 30,765 + 1,000,000 × 24 = 24,030,765 bytes
+3. 8 MiB / 130 bytes = 64,528 texts to reach the soft limit; 32 MiB / 130 = 258,111 for the hard one

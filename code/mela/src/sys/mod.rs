@@ -3,6 +3,7 @@
 //! in mela allowed `unsafe` code, and every `unsafe` block says why it is
 //! sound in a `// SAFETY:` comment.
 
+pub mod connect;
 pub mod cpu;
 #[cfg(target_os = "linux")]
 pub mod epoll;

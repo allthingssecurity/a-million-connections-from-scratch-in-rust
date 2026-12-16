@@ -1,0 +1,27 @@
+# cargo test -q --lib resp broker buffer (in code/)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+test broker::tests::a_phone_that_hangs_up_leaves_its_channels ... ok
+test broker::tests::the_stream_is_checked_byte_by_byte ... ok
+test buffer::tests::a_length_past_one_mib_is_refused ... ok
+test buffer::tests::a_message_split_across_three_reads ... ok
+test buffer::tests::a_photo_is_not_a_line ... ok
+test buffer::tests::a_reply_that_does_not_fit_stays_queued ... ok
+test buffer::tests::a_shared_reply_is_sent_by_every_queue_and_kept_once ... ok
+test buffer::tests::replies_go_out_in_order ... ok
+test buffer::tests::the_photo_framed_is_30724_bytes ... ok
+test buffer::tests::two_messages_and_a_half_in_one_read ... ok
+test buffer::tests::a_line_split_across_three_reads ... ok
+test resp::tests::a_command_split_across_three_reads ... ok
+test resp::tests::a_photo_cut_mid_payload_waits_without_searching ... ok
+test resp::tests::an_oversized_length_is_refused ... ok
+test resp::tests::garbage_is_an_error_not_a_panic ... ok
+test resp::tests::inline_commands_from_a_person ... ok
+test resp::tests::the_sizes_on_the_wire ... ok
+test resp::tests::two_commands_and_a_half_in_one_read ... ok
+test resp::tests::values_read_back ... ok
+test broker::tests::garbage_closes_only_its_own_line ... ok
+test broker::tests::subscribe_publish_and_ping ... ok
+test broker::tests::a_slow_phone_is_cut_off_at_the_hard_limit ... ok
+test broker::tests::a_slow_phone_is_cut_off_after_the_soft_time ... ok
+test broker::tests::a_hundred_subscribers_share_one_message ... ok
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 81 filtered out; finished in 2.13s

@@ -23,7 +23,13 @@
 //! phone. Chapter 9 adds `mela http`, the HTTP/1.1 server (port 2380), with
 //! `--root`, `--idle` and `--header-time`; `mela load --http PATH`, Chetan's
 //! phones asking for a page again and again on one line each; and `mela
-//! drip`, phones that send a request one byte at a time:
+//! drip`, phones that send a request one byte at a time. Chapter 10 adds
+//! `mela broker`, publish and subscribe in Redis's protocol (port 2379),
+//! with the limits for a subscriber that does not read (`--hard`, `--soft`,
+//! `--soft-for`, sizes as redis.conf writes them: 32mb is 32 × 1024 × 1024
+//! bytes) and `--copy`; `mela fanout`, Chetan's subscribers, who time one
+//! announcement (`--readers` threads, `--from-ips` 127.1.0.x addresses on
+//! Linux); and `mela slow`, the phone that never reads:
 //!
 //!   mela echo [--port 2300] [--threads | --ask [--sleep MS] [--show]
 //!             | --select [--set-bits N] | --poll [--wait MS] [--show]
@@ -55,6 +61,12 @@
 //!             [--show]
 //!   mela load --http PATH [--port 2380] [--phones N] [--for SECONDS]
 //!   mela drip [--port 2380] [--phones N] [--every MS] [--for SECONDS]
+//!   mela broker [--port 2379] [--ports N] [--hard SIZE] [--soft SIZE]
+//!             [--soft-for SECONDS] [--copy] [--sndbuf BYTES] [--show]
+//!   mela fanout [--port 2379] [--phones N] [--readers N] [--times N]
+//!             [--from-ips N] [TEXT]
+//!   mela slow [--port 2379] [--photos N] [--every MS] [--for SECONDS]
+//!             [--rcvbuf BYTES]
 //!
 //! Every server listens on 127.0.0.1 only, so nothing outside this
 //! machine can reach it.
@@ -108,6 +120,12 @@ const USAGE: &str =
                  [--show]
        mela load --http PATH [--port P] [--phones N] [--for SECONDS]
        mela drip [--port P] [--phones N] [--every MS] [--for SECONDS]
+       mela broker [--port P] [--ports N] [--hard SIZE] [--soft SIZE]
+                 [--soft-for SECONDS] [--copy] [--sndbuf BYTES] [--show]
+       mela fanout [--port P] [--phones N] [--readers N] [--times N]
+                 [--from-ips N] [TEXT]
+       mela slow [--port P] [--photos N] [--every MS] [--for SECONDS]
+                 [--rcvbuf BYTES]
        mela --version";
 
 fn main() -> ExitCode {
@@ -178,6 +196,14 @@ struct Opts {
     root: Option<String>,
     header_time: Option<f64>,
     http: Option<String>,
+    hard: Option<usize>,
+    soft: Option<usize>,
+    soft_for: Option<f64>,
+    copy: bool,
+    readers: Option<usize>,
+    from_ips: usize,
+    photos: Option<usize>,
+    rcvbuf: Option<usize>,
 }
 
 fn parse(args: &[String]) -> Result<Opts, String> {
@@ -237,6 +263,14 @@ fn parse(args: &[String]) -> Result<Opts, String> {
         root: None,
         header_time: None,
         http: None,
+        hard: None,
+        soft: None,
+        soft_for: None,
+        copy: false,
+        readers: None,
+        from_ips: 0,
+        photos: None,
+        rcvbuf: None,
     };
     let mut it = args.iter();
     while let Some(a) = it.next() {
@@ -253,6 +287,14 @@ fn parse(args: &[String]) -> Result<Opts, String> {
                 o.header_time = Some(num(&value("--header-time")?)?)
             }
             "--http" => o.http = Some(value("--http")?),
+            "--hard" => o.hard = Some(size(&value("--hard")?)?),
+            "--soft" => o.soft = Some(size(&value("--soft")?)?),
+            "--soft-for" => o.soft_for = Some(num(&value("--soft-for")?)?),
+            "--copy" => o.copy = true,
+            "--readers" => o.readers = Some(num(&value("--readers")?)?),
+            "--from-ips" => o.from_ips = num(&value("--from-ips")?)?,
+            "--photos" => o.photos = Some(num(&value("--photos")?)?),
+            "--rcvbuf" => o.rcvbuf = Some(num(&value("--rcvbuf")?)?),
             "--hold" => o.hold = num(&value("--hold")?)?,
             "--phones" => {
                 o.phones = num(&value("--phones")?)?;
@@ -315,6 +357,25 @@ fn num<T: std::str::FromStr>(s: &str) -> Result<T, String> {
     s.parse().map_err(|_| format!("not a number: {s}"))
 }
 
+/// Chapter 10: a size as redis.conf writes one: bytes, or a number and
+/// kb, mb or gb (1024, 1024 × 1024, 1024 × 1024 × 1024 bytes).
+fn size(s: &str) -> Result<usize, String> {
+    let low = s.to_ascii_lowercase();
+    let (digits, unit) = match low.len().checked_sub(2) {
+        Some(i) if low.is_char_boundary(i) && low[i..].ends_with('b') => {
+            match &low[i..] {
+                "kb" => (&low[..i], 1usize << 10),
+                "mb" => (&low[..i], 1 << 20),
+                "gb" => (&low[..i], 1 << 30),
+                _ => (&low[..], 1),
+            }
+        }
+        _ => (&low[..], 1),
+    };
+    let n: usize = num(digits)?;
+    n.checked_mul(unit).ok_or(format!("too big: {s}"))
+}
+
 fn run(args: &[String]) -> Result<(), String> {
     let (cmd, rest) = args.split_first().ok_or(USAGE)?;
     if cmd == "--version" {
@@ -326,6 +387,10 @@ fn run(args: &[String]) -> Result<(), String> {
     let web = cmd == "http" || cmd == "drip" || o.http.is_some();
     if web && !o.port_set {
         o.port = 2380;
+    }
+    // Chapter 10: the broker and its phones use port 2379 (env.sh).
+    if matches!(cmd.as_str(), "broker" | "fanout" | "slow") && !o.port_set {
+        o.port = 2379;
     }
     let at = SocketAddr::from(([127, 0, 0, 1], o.port));
     match cmd.as_str() {
@@ -342,6 +407,9 @@ fn run(args: &[String]) -> Result<(), String> {
         "desk" => desk(at, &o),
         "http" => http(at, &o),
         "drip" => drip(at, &o),
+        "broker" => broker(at, &o),
+        "fanout" => fanout(at, &o),
+        "slow" => slow(at, &o),
         _ => Err(USAGE.into()),
     }
 }
@@ -1318,5 +1386,204 @@ fn drip(at: SocketAddr, o: &Opts) -> Result<(), String> {
             held.iter().max().unwrap_or(&0)
         );
     }
+    Ok(())
+}
+
+/// `mela broker`: publish and subscribe, in Redis's protocol.
+fn broker(at: SocketAddr, o: &Opts) -> Result<(), String> {
+    use mela::broker::MB;
+    echo::set_name("broker");
+    if o.ports == 0 {
+        return Err("--ports from 1".into());
+    }
+    let soft_for = match o.soft_for {
+        Some(s) if !(s > 0.0 && s < 1e6) => {
+            return Err("--soft-for: 0 to 1e6 seconds".into());
+        }
+        Some(s) => (s * 1000.0).round() as u64,
+        None => 60_000,
+    };
+    let opts = mela::broker::Options {
+        hard: o.hard.unwrap_or(32 * MB),
+        soft: o.soft.unwrap_or(8 * MB),
+        soft_for,
+        copy: o.copy,
+        sndbuf: o.sndbuf,
+        show: o.show,
+    };
+    let mut listeners = Vec::new();
+    for k in 0..o.ports {
+        let port = at.port().checked_add(k).ok_or("--ports: past 65535")?;
+        let a = SocketAddr::new(at.ip(), port);
+        let l = TcpListener::bind(a).map_err(|e| format!("{a}: {e}"))?;
+        // 100,000 phones call at once: a queue of 65,535, as Redis's
+        // server gets with --tcp-backlog 65535 (sys/connect.rs).
+        mela::sys::connect::waiting_room(&l, 65535)
+            .map_err(|e| format!("{a}: listen: {e}"))?;
+        listeners.push(l);
+    }
+    let ports = if o.ports == 1 {
+        String::new()
+    } else {
+        format!(" to {}", at.port() + o.ports - 1)
+    };
+    let limit = |b: usize| match b {
+        0 => "none".to_string(),
+        b if b % MB == 0 => format!("{} MiB", b / MB),
+        b => format!("{b} bytes"),
+    };
+    echo::say(&format!(
+        "broker on {at}{ports}, {KERNEL} underneath; a message is {}; a \
+         subscriber's queue: hard limit {}, soft limit {} for {:.0} s",
+        if opts.copy {
+            "copied into each subscriber's queue"
+        } else {
+            "made once and shared by the queues"
+        },
+        limit(opts.hard),
+        limit(opts.soft),
+        soft_for as f64 / 1000.0
+    ));
+    mela::broker::serve(listeners, opts).map_err(|e| e.to_string())
+}
+
+/// The middle of a sorted list.
+fn middle(v: &[f64]) -> f64 {
+    let n = v.len();
+    (v[(n - 1) / 2] + v[n / 2]) / 2.0
+}
+
+/// `mela fanout`: Chetan's subscribers time one announcement.
+fn fanout(at: SocketAddr, o: &Opts) -> Result<(), String> {
+    let phones = if o.phones_set { o.phones } else { 1000 };
+    let readers = o.readers.unwrap_or(2);
+    let times = if o.times > 0 { o.times } else { 5 };
+    if phones == 0 || readers == 0 || o.from_ips > 254 {
+        return Err("--phones and --readers from 1; --from-ips 0 to 254".into());
+    }
+    let payload = match &o.text {
+        Some(t) => t.as_bytes().to_vec(),
+        None => echo::photo(),
+    };
+    let what = match &o.text {
+        Some(_) => format!("a {}-byte text", payload.len()),
+        None => format!("the photo, {} bytes", payload.len()),
+    };
+    let from = if o.from_ips > 0 {
+        format!(", calling from 127.1.0.1 to 127.1.0.{}", o.from_ips)
+    } else {
+        String::new()
+    };
+    println!(
+        "Chetan's count: {phones} phones subscribing to {} on {at}, read by \
+         {readers} threads{from}; then {what}, published {times} times",
+        mela::broker::CHANNEL
+    );
+    let f =
+        mela::broker::fanout(at, o.from_ips, phones, readers, times, &payload)
+            .map_err(|e| e.to_string())?;
+    println!(
+        "Chetan's count: {} subscribed, {} failed, in {:.1} s{}",
+        f.connected,
+        f.failed,
+        f.subscribe_secs,
+        f.first_error
+            .as_ref()
+            .map_or(String::new(), |e| format!("; first error: {e}"))
+    );
+    let mut lasts = Vec::new();
+    for (k, r) in f.runs.iter().enumerate() {
+        if r.ms.is_empty() {
+            println!("Chetan's count: publish {}: nobody had it", k + 1);
+            continue;
+        }
+        let last = r.ms[r.ms.len() - 1];
+        lasts.push(last);
+        println!(
+            "Chetan's count: publish {}: the reply said {}; {} phones had \
+             the whole message, {} did not; the first after {:.3} ms, the \
+             median phone after {:.3} ms, the last after {:.3} ms",
+            k + 1,
+            r.reply,
+            r.ms.len(),
+            r.missing,
+            r.ms[0],
+            middle(&r.ms),
+            last
+        );
+    }
+    if lasts.len() == f.runs.len() && !lasts.is_empty() {
+        let mut s = lasts.clone();
+        s.sort_by(f64::total_cmp);
+        println!(
+            "Chetan's count: the last phone, all runs: the median of the \
+             runs {:.3} ms ({:.3} to {:.3})",
+            middle(&s),
+            s[0],
+            s[s.len() - 1]
+        );
+    }
+    if !f.pings.is_empty() {
+        println!(
+            "Chetan's count: meanwhile one more phone asked PING every \
+             millisecond: {} PONGs, each back after median {:.3} ms, the \
+             longest {:.3} ms",
+            f.pings.len(),
+            middle(&f.pings),
+            f.pings[f.pings.len() - 1]
+        );
+    }
+    let short = f.runs.iter().any(|r| r.missing > 0) || f.failed > 0;
+    if short {
+        return Err("not every phone had every message".into());
+    }
+    Ok(())
+}
+
+/// `mela slow`: the phone that never reads, and how long it is kept.
+fn slow(at: SocketAddr, o: &Opts) -> Result<(), String> {
+    let photos = o.photos.unwrap_or(2000);
+    let every = o.every_ms.unwrap_or(1000);
+    let secs = o.for_secs.unwrap_or(90) as f64;
+    let rcvbuf = o.rcvbuf.unwrap_or(4096);
+    println!(
+        "Chetan's count: one phone subscribes to {} on {at} and never \
+         reads (its kernel's room: {rcvbuf} bytes); another publishes up to \
+         {photos} photos, then Gudiya's text every {every} ms, for at most \
+         {secs:.0} s, until a reply says 0",
+        mela::broker::CHANNEL
+    );
+    let s = mela::broker::slow(
+        at,
+        rcvbuf,
+        photos,
+        Duration::from_millis(every),
+        secs,
+        &echo::photo(),
+        echo::GUDIYA.as_bytes(),
+    )
+    .map_err(|e| e.to_string())?;
+    println!(
+        "Chetan's count: {} photos and {} texts reached the slow phone's \
+         queue",
+        s.photos, s.texts
+    );
+    match (s.cut_after, s.after_photos) {
+        (Some(c), Some(a)) => println!(
+            "Chetan's count: the reply said 0 after {c:.3} s: the slow phone \
+             was cut off, {a:.3} s after the last photo"
+        ),
+        _ => println!("Chetan's count: the slow phone was never cut off"),
+    }
+    println!(
+        "Chetan's count: reading at last, the slow phone found {} bytes; \
+         its line {}",
+        s.read_later,
+        if s.ended {
+            "had ended"
+        } else {
+            "was still open"
+        }
+    );
     Ok(())
 }

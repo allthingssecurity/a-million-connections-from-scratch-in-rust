@@ -1,0 +1,49 @@
+# mela fanout --phones 10000 --readers 2 --times 5, against mela broker, mela broker --copy and redis-server (v=8.6.2); the most memory each server held (/usr/bin/time -l)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+== mela
+Chetan's count: 10000 phones subscribing to khoya-paaya on 127.0.0.1:2379, read by 2 threads; then the photo, 30720 bytes, published 5 times
+Chetan's count: 10000 subscribed, 0 failed, in 0.6 s
+Chetan's count: publish 1: the reply said 10000; 10000 phones had the whole message, 0 did not; the first after 0.610 ms, the median phone after 138.426 ms, the last after 209.467 ms
+Chetan's count: publish 2: the reply said 10000; 10000 phones had the whole message, 0 did not; the first after 0.315 ms, the median phone after 124.942 ms, the last after 224.121 ms
+Chetan's count: publish 3: the reply said 10000; 10000 phones had the whole message, 0 did not; the first after 0.282 ms, the median phone after 116.509 ms, the last after 210.029 ms
+Chetan's count: publish 4: the reply said 10000; 10000 phones had the whole message, 0 did not; the first after 0.287 ms, the median phone after 86.932 ms, the last after 141.044 ms
+Chetan's count: publish 5: the reply said 10000; 10000 phones had the whole message, 0 did not; the first after 0.326 ms, the median phone after 81.274 ms, the last after 148.339 ms
+Chetan's count: the last phone, all runs: the median of the runs 209.467 ms (141.044 to 224.121)
+Chetan's count: meanwhile one more phone asked PING every millisecond: 1538 PONGs, each back after median 0.099 ms, the longest 223.360 ms
+mela broker: 1.471 s: PUBLISH khoya-paaya: 10000 subscribers; the message is 30765 bytes, made once and shared by every queue; queued in 0.157 ms, written in 208.956 ms; 0 queues not empty yet; resident 11152 KiB before, 11216 KiB with every queue full
+mela broker: 2.187 s: PUBLISH khoya-paaya: 10000 subscribers; the message is 30765 bytes, made once and shared by every queue; queued in 0.107 ms, written in 208.870 ms; 0 queues not empty yet; resident 11296 KiB before, 11296 KiB with every queue full
+mela broker: 2.903 s: PUBLISH khoya-paaya: 10000 subscribers; the message is 30765 bytes, made once and shared by every queue; queued in 0.098 ms, written in 190.222 ms; 0 queues not empty yet; resident 11312 KiB before, 11312 KiB with every queue full
+mela broker: 3.571 s: PUBLISH khoya-paaya: 10000 subscribers; the message is 30765 bytes, made once and shared by every queue; queued in 0.107 ms, written in 140.806 ms; 0 queues not empty yet; resident 11312 KiB before, 11312 KiB with every queue full
+mela broker: 4.230 s: PUBLISH khoya-paaya: 10000 subscribers; the message is 30765 bytes, made once and shared by every queue; queued in 0.105 ms, written in 148.055 ms; 0 queues not empty yet; resident 11328 KiB before, 11328 KiB with every queue full
+mela: the most the server held: 11408 KiB (time -l)
+== copy
+Chetan's count: 10000 phones subscribing to khoya-paaya on 127.0.0.1:2379, read by 2 threads; then the photo, 30720 bytes, published 5 times
+Chetan's count: 10000 subscribed, 0 failed, in 0.6 s
+Chetan's count: publish 1: the reply said 10000; 10000 phones had the whole message, 0 did not; the first after 18.895 ms, the median phone after 153.266 ms, the last after 265.243 ms
+Chetan's count: publish 2: the reply said 10000; 10000 phones had the whole message, 0 did not; the first after 14.465 ms, the median phone after 147.498 ms, the last after 439.206 ms
+Chetan's count: publish 3: the reply said 10000; 10000 phones had the whole message, 0 did not; the first after 18.747 ms, the median phone after 95.383 ms, the last after 153.426 ms
+Chetan's count: publish 4: the reply said 10000; 10000 phones had the whole message, 0 did not; the first after 4.363 ms, the median phone after 85.630 ms, the last after 150.327 ms
+Chetan's count: publish 5: the reply said 10000; 10000 phones had the whole message, 0 did not; the first after 4.360 ms, the median phone after 77.024 ms, the last after 144.717 ms
+Chetan's count: the last phone, all runs: the median of the runs 153.426 ms (144.717 to 439.206)
+Chetan's count: meanwhile one more phone asked PING every millisecond: 1635 PONGs, each back after median 0.103 ms, the longest 264.084 ms
+mela broker: 1.517 s: PUBLISH khoya-paaya: 10000 subscribers; the message is 30765 bytes, made once and copied into each queue; queued in 18.492 ms, written in 235.989 ms; 0 queues not empty yet; resident 11104 KiB before, 332384 KiB with every queue full
+mela broker: 2.283 s: PUBLISH khoya-paaya: 10000 subscribers; the message is 30765 bytes, made once and copied into each queue; queued in 14.152 ms, written in 231.317 ms; 0 queues not empty yet; resident 332416 KiB before, 332512 KiB with every queue full
+mela broker: 3.132 s: PUBLISH khoya-paaya: 10000 subscribers; the message is 30765 bytes, made once and copied into each queue; queued in 18.453 ms, written in 134.782 ms; 0 queues not empty yet; resident 332624 KiB before, 332640 KiB with every queue full
+mela broker: 3.783 s: PUBLISH khoya-paaya: 10000 subscribers; the message is 30765 bytes, made once and copied into each queue; queued in 4.120 ms, written in 145.837 ms; 0 queues not empty yet; resident 332640 KiB before, 332656 KiB with every queue full
+mela broker: 4.438 s: PUBLISH khoya-paaya: 10000 subscribers; the message is 30765 bytes, made once and copied into each queue; queued in 4.170 ms, written in 140.399 ms; 0 queues not empty yet; resident 332672 KiB before, 332672 KiB with every queue full
+copy: the most the server held: 332816 KiB (time -l)
+== redis
+Chetan's count: 10000 phones subscribing to khoya-paaya on 127.0.0.1:2390, read by 2 threads; then the photo, 30720 bytes, published 5 times
+Chetan's count: 10000 subscribed, 0 failed, in 0.7 s
+Chetan's count: publish 1: the reply said 10000; 10000 phones had the whole message, 0 did not; the first after 24.822 ms, the median phone after 139.625 ms, the last after 286.814 ms
+Chetan's count: publish 2: the reply said 10000; 10000 phones had the whole message, 0 did not; the first after 16.607 ms, the median phone after 103.477 ms, the last after 176.458 ms
+Chetan's count: publish 3: the reply said 10000; 10000 phones had the whole message, 0 did not; the first after 10.300 ms, the median phone after 99.950 ms, the last after 177.833 ms
+Chetan's count: publish 4: the reply said 10000; 10000 phones had the whole message, 0 did not; the first after 11.165 ms, the median phone after 89.391 ms, the last after 164.381 ms
+Chetan's count: publish 5: the reply said 10000; 10000 phones had the whole message, 0 did not; the first after 24.851 ms, the median phone after 109.907 ms, the last after 199.512 ms
+Chetan's count: the last phone, all runs: the median of the runs 177.833 ms (164.381 to 286.814)
+Chetan's count: meanwhile one more phone asked PING every millisecond: 1528 PONGs, each back after median 0.083 ms, the longest 285.251 ms
+cmdstat_publish:calls=5,usec=84806,usec_per_call=16961.20,rejected_calls=0,failed_calls=0
+used_memory_rss:474120192
+used_memory_peak:386609616
+redis: the most the server held: 463072 KiB (time -l)

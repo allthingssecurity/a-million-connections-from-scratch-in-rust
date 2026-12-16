@@ -1,0 +1,31 @@
+# mela broker (its limits: hard 32 MiB, soft 8 MiB for 60 s, Redis's); redis-server (client-output-buffer-limit pubsub 32mb 8mb 60, its default); mela slow [--photos 330]
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+== mela, mela slow --photos 2000
+Chetan's count: one phone subscribes to khoya-paaya on 127.0.0.1:2379 and never reads (its kernel's room: 4096 bytes); another publishes up to 2000 photos, then Gudiya's text every 1000 ms, for at most 90 s, until a reply says 0
+Chetan's count: 1113 photos and 0 texts reached the slow phone's queue
+Chetan's count: the reply said 0 after 0.083 s: the slow phone was cut off, 0.000 s after the last photo
+Chetan's count: reading at last, the slow phone found 669993 bytes; its line had ended
+phone 1: 33571452 bytes queued, at or over the hard limit of 33554432; cut off
+== mela, mela slow --photos 330
+Chetan's count: one phone subscribes to khoya-paaya on 127.0.0.1:2379 and never reads (its kernel's room: 4096 bytes); another publishes up to 330 photos, then Gudiya's text every 1000 ms, for at most 90 s, until a reply says 0
+Chetan's count: 330 photos and 59 texts reached the slow phone's queue
+Chetan's count: the reply said 0 after 60.533 s: the slow phone was cut off, 60.499 s after the last photo
+Chetan's count: reading at last, the slow phone found 674345 bytes; its line had ended
+phone 1: 9485775 bytes queued, over the soft limit of 8388608 for 60.002 s; cut off
+== redis, mela slow --photos 2000
+client-output-buffer-limit normal 0 0 0 slave 268435456 67108864 60 pubsub 33554432 8388608 60
+Chetan's count: one phone subscribes to khoya-paaya on 127.0.0.1:2390 and never reads (its kernel's room: 4096 bytes); another publishes up to 2000 photos, then Gudiya's text every 1000 ms, for at most 90 s, until a reply says 0
+Chetan's count: 1111 photos and 0 texts reached the slow phone's queue
+Chetan's count: the reply said 0 after 0.063 s: the slow phone was cut off, 0.000 s after the last photo
+Chetan's count: reading at last, the slow phone found 669993 bytes; its line had ended
+client_output_buffer_limit_disconnections:1
+redis-server: Client ... age=0 ... omem=33572832 tot-mem=33590552 ... scheduled to be closed ASAP for overcoming of output buffer limits.
+== redis, mela slow --photos 330
+client-output-buffer-limit normal 0 0 0 slave 268435456 67108864 60 pubsub 33554432 8388608 60
+Chetan's count: one phone subscribes to khoya-paaya on 127.0.0.1:2390 and never reads (its kernel's room: 4096 bytes); another publishes up to 330 photos, then Gudiya's text every 1000 ms, for at most 90 s, until a reply says 0
+Chetan's count: 330 photos and 60 texts reached the slow phone's queue
+Chetan's count: the reply said 0 after 61.337 s: the slow phone was cut off, 61.309 s after the last photo
+Chetan's count: reading at last, the slow phone found 674345 bytes; its line had ended
+client_output_buffer_limit_disconnections:1
+redis-server: Client ... age=61 ... omem=9526640 tot-mem=9529000 ... closed for overcoming of output buffer limits.

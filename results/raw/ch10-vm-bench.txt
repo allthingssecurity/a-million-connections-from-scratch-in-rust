@@ -1,0 +1,17 @@
+# redis-benchmark -p P -n 200000 -c 50 -q -t ping_mbulk; and ... PUBLISH khoya-paaya hello (no subscribers); redis-benchmark 8.0.5
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+mela, run 1: PING 183486.23 requests a second; PUBLISH (to nobody) 198807.16 requests a second
+mela, run 2: PING 194363.45 requests a second; PUBLISH (to nobody) 176834.66 requests a second
+mela, run 3: PING 185013.88 requests a second; PUBLISH (to nobody) 197238.64 requests a second
+mela, run 4: PING 189393.94 requests a second; PUBLISH (to nobody) 200000.00 requests a second
+mela, run 5: PING 185356.81 requests a second; PUBLISH (to nobody) 196270.84 requests a second
+mela, PING, requests a second, all runs: the median of the runs 185356.81 a second (183486.23 to 194363.45)
+mela, PUBLISH, requests a second, all runs: the median of the runs 197238.64 a second (176834.66 to 200000.00)
+redis, run 1: PING 195503.42 requests a second; PUBLISH (to nobody) 198019.80 requests a second
+redis, run 2: PING 193798.45 requests a second; PUBLISH (to nobody) 199401.80 requests a second
+redis, run 3: PING 193610.84 requests a second; PUBLISH (to nobody) 197238.64 requests a second
+redis, run 4: PING 176678.45 requests a second; PUBLISH (to nobody) 161290.33 requests a second
+redis, run 5: PING 186741.36 requests a second; PUBLISH (to nobody) 181159.42 requests a second
+redis, PING, requests a second, all runs: the median of the runs 193610.84 a second (176678.45 to 195503.42)
+redis, PUBLISH, requests a second, all runs: the median of the runs 197238.64 a second (161290.33 to 199401.80)

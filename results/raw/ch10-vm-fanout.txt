@@ -1,0 +1,52 @@
+# mela fanout --phones 100000 --readers 4 --times 5 --from-ips 64, against mela broker, mela broker --copy and redis-server (v=8.0.5); the most memory each server held (VmHWM in /proc/PID/status)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+== mela
+threads in the server: 2
+Chetan's count: 100000 phones subscribing to khoya-paaya on 127.0.0.1:10000, read by 4 threads, calling from 127.1.0.1 to 127.1.0.64; then the photo, 30720 bytes, published 5 times
+Chetan's count: 100000 subscribed, 0 failed, in 1.5 s
+Chetan's count: publish 1: the reply said 100000; 100000 phones had the whole message, 0 did not; the first after 4.262 ms, the median phone after 660.593 ms, the last after 1284.343 ms
+Chetan's count: publish 2: the reply said 100000; 100000 phones had the whole message, 0 did not; the first after 4.175 ms, the median phone after 655.955 ms, the last after 1254.326 ms
+Chetan's count: publish 3: the reply said 100000; 100000 phones had the whole message, 0 did not; the first after 3.368 ms, the median phone after 624.717 ms, the last after 1226.848 ms
+Chetan's count: publish 4: the reply said 100000; 100000 phones had the whole message, 0 did not; the first after 3.589 ms, the median phone after 702.598 ms, the last after 1296.895 ms
+Chetan's count: publish 5: the reply said 100000; 100000 phones had the whole message, 0 did not; the first after 3.591 ms, the median phone after 619.770 ms, the last after 1209.198 ms
+Chetan's count: the last phone, all runs: the median of the runs 1254.326 ms (1209.198 to 1296.895)
+Chetan's count: meanwhile one more phone asked PING every millisecond: 2063 PONGs, each back after median 0.046 ms, the longest 1296.282 ms
+mela broker: 3.332 s: PUBLISH khoya-paaya: 100000 subscribers; the message is 30765 bytes, made once and shared by every queue; queued in 2.248 ms, written in 1280.120 ms; 0 queues not empty yet; resident 95204 KiB before, 95204 KiB with every queue full
+mela broker: 5.090 s: PUBLISH khoya-paaya: 100000 subscribers; the message is 30765 bytes, made once and shared by every queue; queued in 2.018 ms, written in 1250.196 ms; 0 queues not empty yet; resident 95204 KiB before, 95204 KiB with every queue full
+mela broker: 6.819 s: PUBLISH khoya-paaya: 100000 subscribers; the message is 30765 bytes, made once and shared by every queue; queued in 1.944 ms, written in 1223.550 ms; 0 queues not empty yet; resident 95204 KiB before, 95204 KiB with every queue full
+mela broker: 8.619 s: PUBLISH khoya-paaya: 100000 subscribers; the message is 30765 bytes, made once and shared by every queue; queued in 2.157 ms, written in 1293.353 ms; 0 queues not empty yet; resident 95204 KiB before, 95204 KiB with every queue full
+mela broker: 10.330 s: PUBLISH khoya-paaya: 100000 subscribers; the message is 30765 bytes, made once and shared by every queue; queued in 2.182 ms, written in 1205.657 ms; 0 queues not empty yet; resident 95204 KiB before, 95204 KiB with every queue full
+mela: the most the server held: 95204 KiB (VmHWM)
+== copy
+threads in the server: 2
+Chetan's count: 100000 phones subscribing to khoya-paaya on 127.0.0.1:10000, read by 4 threads, calling from 127.1.0.1 to 127.1.0.64; then the photo, 30720 bytes, published 5 times
+Chetan's count: 100000 subscribed, 0 failed, in 1.3 s
+Chetan's count: publish 1: the reply said 100000; 100000 phones had the whole message, 0 did not; the first after 768.684 ms, the median phone after 1846.631 ms, the last after 2873.772 ms
+Chetan's count: publish 2: the reply said 100000; 100000 phones had the whole message, 0 did not; the first after 72.261 ms, the median phone after 698.122 ms, the last after 1298.482 ms
+Chetan's count: publish 3: the reply said 100000; 100000 phones had the whole message, 0 did not; the first after 75.905 ms, the median phone after 705.935 ms, the last after 1340.247 ms
+Chetan's count: publish 4: the reply said 100000; 100000 phones had the whole message, 0 did not; the first after 78.203 ms, the median phone after 698.419 ms, the last after 1291.891 ms
+Chetan's count: publish 5: the reply said 100000; 100000 phones had the whole message, 0 did not; the first after 71.095 ms, the median phone after 757.534 ms, the last after 1409.523 ms
+Chetan's count: the last phone, all runs: the median of the runs 1340.247 ms (1291.891 to 2873.772)
+Chetan's count: meanwhile one more phone asked PING every millisecond: 2064 PONGs, each back after median 0.045 ms, the longest 2873.415 ms
+mela broker: 4.699 s: PUBLISH khoya-paaya: 100000 subscribers; the message is 30765 bytes, made once and copied into each queue; queued in 764.846 ms, written in 2105.164 ms; 0 queues not empty yet; resident 95188 KiB before, 3099604 KiB with every queue full
+mela broker: 6.501 s: PUBLISH khoya-paaya: 100000 subscribers; the message is 30765 bytes, made once and copied into each queue; queued in 70.809 ms, written in 1226.269 ms; 0 queues not empty yet; resident 3099604 KiB before, 3099604 KiB with every queue full
+mela broker: 8.343 s: PUBLISH khoya-paaya: 100000 subscribers; the message is 30765 bytes, made once and copied into each queue; queued in 73.934 ms, written in 1264.403 ms; 0 queues not empty yet; resident 3099604 KiB before, 3099604 KiB with every queue full
+mela broker: 10.137 s: PUBLISH khoya-paaya: 100000 subscribers; the message is 30765 bytes, made once and copied into each queue; queued in 76.154 ms, written in 1213.733 ms; 0 queues not empty yet; resident 3099604 KiB before, 3099604 KiB with every queue full
+mela broker: 12.049 s: PUBLISH khoya-paaya: 100000 subscribers; the message is 30765 bytes, made once and copied into each queue; queued in 69.553 ms, written in 1338.481 ms; 0 queues not empty yet; resident 3099604 KiB before, 3099604 KiB with every queue full
+copy: the most the server held: 3099604 KiB (VmHWM)
+== redis
+threads in the server: 6
+Chetan's count: 100000 phones subscribing to khoya-paaya on 127.0.0.1:10001, read by 4 threads, calling from 127.1.0.1 to 127.1.0.64; then the photo, 30720 bytes, published 5 times
+Chetan's count: 100000 subscribed, 0 failed, in 1.5 s
+Chetan's count: publish 1: the reply said 100000; 100000 phones had the whole message, 0 did not; the first after 527.237 ms, the median phone after 1223.794 ms, the last after 1944.818 ms
+Chetan's count: publish 2: the reply said 100000; 100000 phones had the whole message, 0 did not; the first after 300.085 ms, the median phone after 996.851 ms, the last after 1722.799 ms
+Chetan's count: publish 3: the reply said 100000; 100000 phones had the whole message, 0 did not; the first after 401.447 ms, the median phone after 1090.187 ms, the last after 1824.079 ms
+Chetan's count: publish 4: the reply said 100000; 100000 phones had the whole message, 0 did not; the first after 313.811 ms, the median phone after 1002.486 ms, the last after 1723.582 ms
+Chetan's count: publish 5: the reply said 100000; 100000 phones had the whole message, 0 did not; the first after 336.733 ms, the median phone after 1045.708 ms, the last after 1815.924 ms
+Chetan's count: the last phone, all runs: the median of the runs 1815.924 ms (1722.799 to 1944.818)
+Chetan's count: meanwhile one more phone asked PING every millisecond: 2069 PONGs, each back after median 0.047 ms, the longest 1944.522 ms
+cmdstat_publish:calls=5,usec=1878385,usec_per_call=375677.00,rejected_calls=0,failed_calls=0
+used_memory_rss:1221316608
+used_memory_peak:3770524008
+redis: the most the server held: 4024332 KiB (VmHWM)

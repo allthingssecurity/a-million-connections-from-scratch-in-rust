@@ -1,0 +1,17 @@
+# a subscriber and a publisher by hand (python3, every byte), against mela broker and against Redis server v=8.0.5
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+subscriber sends 37 bytes: *2\r\n$9\r\nSUBSCRIBE\r\n$11\r\nkhoya-paaya\r\n
+subscriber gets 41 bytes: *3\r\n$9\r\nsubscribe\r\n$11\r\nkhoya-paaya\r\n:1\r\n
+publisher sends 130 bytes: *3\r\n$7\r\nPUBLISH\r\n$11\r\nkhoya-paaya\r\n$88\r\nGudiya, 5 years, red frock, lost near ghat 3. Her mother waits at the khoya-paaya tent.\n\r\n
+publisher gets 4 bytes: :1\r\n
+subscriber gets 130 bytes: *3\r\n$7\r\nmessage\r\n$11\r\nkhoya-paaya\r\n$88\r\nGudiya, 5 years, red frock, lost near ghat 3. Her mother waits at the khoya-paaya tent.\n\r\n
+subscriber sends 14 bytes: *1\r\n$4\r\nPING\r\n
+subscriber gets 20 bytes: *2\r\n$4\r\npong\r\n$0\r\n\r\n
+subscriber sends 22 bytes: *1\r\n$11\r\nUNSUBSCRIBE\r\n
+subscriber gets 44 bytes: *3\r\n$11\r\nunsubscribe\r\n$11\r\nkhoya-paaya\r\n:0\r\n
+publisher sends 6 bytes: PING\r\n
+publisher gets 7 bytes: +PONG\r\n
+publisher sends 29 bytes: PUBLISH khoya-paaya anyone?\r\n
+publisher gets 4 bytes: :0\r\n
+== against Redis's server
+every byte the same as mela's

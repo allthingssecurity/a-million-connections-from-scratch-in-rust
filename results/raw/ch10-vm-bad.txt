@@ -1,0 +1,14 @@
+# mela broker; python3: a good phone, then bad ones, then the good phone again
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+a good phone: PING -> b'+PONG\r\n'
+a bad phone sent b'*2\r\n$4\r\nPING\r\n+hello\r\n': '-ERR Protocol error: expected \'$\', got "+hello\\r\\n"'; then the broker hung up
+a bad phone sent b'*1\r\n$9999999\r\n': '-ERR Protocol error: a bulk string of 9999999 bytes; at most 1048576'; then the broker hung up
+a bad phone sent b'*3\r\n$7\r\nPUBLISH\r\n$11\r\nkh': '-ERR Protocol error: a bulk string of 5 bytes not followed by CRLF'; then the broker hung up
+a bad phone sent b'GET / HTTP/1.1\r\nHost: s\r': "-ERR unknown command 'GET'\r\n-ERR unknown command 'Host:'"; the line is still open
+the good phone, again, on the same line: PING -> b'+PONG\r\n'
+== the broker's log
+mela broker: 0.025 s: phone 2: protocol error: expected '$', got "+hello\r\n" at byte 14 of the line; hanging up
+mela broker: 0.025 s: phone 3: protocol error: a bulk string of 9999999 bytes; at most 1048576 at byte 4 of the line; hanging up
+mela broker: 0.025 s: phone 4: protocol error: a bulk string of 5 bytes not followed by CRLF at byte 39 of the line; hanging up
+mela broker: 1.007 s: phones on the line: 2, subscribed: 0, channels: 0, commands: 3, publishes: 0, protocol errors: 3, cut off as slow: 0; resident 4500 KiB, at the most 4340 KiB
+mela broker: 3.019 s: phones on the line: 0, subscribed: 0, channels: 0, commands: 4, publishes: 0, protocol errors: 3, cut off as slow: 0; resident 4500 KiB, at the most 4340 KiB

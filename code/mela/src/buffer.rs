@@ -4,11 +4,15 @@
 //! `InBuf` keeps the bytes that have come in and not yet made a whole
 //! message, and finds where each message ends (framing): a length in front
 //! of every message, or a newline at the end of a line. `WriteQueue` keeps
-//! the bytes of the replies that the kernel has not taken yet.
+//! the bytes of the replies that the kernel has not taken yet. Chapter 10
+//! lets a queue hold a reply it shares with other queues (`push_shared`):
+//! one announcement, made once, in the queue of every phone that waits
+//! for it.
 
 use std::collections::VecDeque;
 use std::fmt;
 use std::io::{self, ErrorKind, Write};
+use std::rc::Rc;
 
 /// The length in front of every message: 4 bytes, the biggest byte first.
 pub const PREFIX: usize = 4;
@@ -152,10 +156,26 @@ impl InBuf {
     }
 }
 
+/// One reply in a write queue: its own bytes, or (chapter 10) bytes it
+/// shares with the queues of other lines.
+enum Reply {
+    Own(Vec<u8>),
+    Shared(Rc<[u8]>),
+}
+
+impl Reply {
+    fn bytes(&self) -> &[u8] {
+        match self {
+            Reply::Own(v) => v,
+            Reply::Shared(r) => r,
+        }
+    }
+}
+
 /// The write queue: replies the kernel has not taken yet, oldest first.
 #[derive(Default)]
 pub struct WriteQueue {
-    replies: VecDeque<Vec<u8>>,
+    replies: VecDeque<Reply>,
     /// How much of the oldest reply the kernel has taken already.
     sent: usize,
     /// Bytes waiting, in all the replies together.
@@ -184,7 +204,15 @@ impl WriteQueue {
     /// Puts a reply at the back of the queue.
     pub fn push(&mut self, reply: Vec<u8>) {
         self.len += reply.len();
-        self.replies.push_back(reply);
+        self.replies.push_back(Reply::Own(reply));
+    }
+
+    /// Chapter 10: puts a reply that other queues hold too at the back.
+    /// Only a pointer and a count are stored here; the bytes stay where
+    /// they are, once, until the last queue has sent them.
+    pub fn push_shared(&mut self, reply: Rc<[u8]>) {
+        self.len += reply.len();
+        self.replies.push_back(Reply::Shared(reply));
     }
 
     /// Writes from the front of the queue until it is empty or the kernel
@@ -192,7 +220,7 @@ impl WriteQueue {
     /// (write(2): "may write fewer bytes than requested"); the rest stays.
     pub fn write_to(&mut self, line: &mut impl Write) -> io::Result<Wrote> {
         let mut did = Wrote::default();
-        while let Some(front) = self.replies.front() {
+        while let Some(front) = self.replies.front().map(Reply::bytes) {
             match line.write(&front[self.sent..]) {
                 Ok(0) => return Err(ErrorKind::WriteZero.into()),
                 Ok(n) => {
@@ -337,6 +365,31 @@ mod tests {
         assert_eq!(did.writes, vec![22_532]);
         assert!(!did.not_now && q.is_empty());
         assert_eq!(line.got, frame(&photo()));
+    }
+
+    #[test]
+    fn a_shared_reply_is_sent_by_every_queue_and_kept_once() {
+        let photo: Rc<[u8]> = photo().into();
+        let mut queues: Vec<WriteQueue> =
+            (0..3).map(|_| WriteQueue::default()).collect();
+        for q in &mut queues {
+            q.push_shared(Rc::clone(&photo));
+        }
+        // One copy of the bytes, held by four owners: us and three queues.
+        assert_eq!(Rc::strong_count(&photo), 4);
+        for (k, q) in queues.iter_mut().enumerate() {
+            let mut line = Narrow {
+                got: Vec::new(),
+                room: 10_000 * (k + 1),
+            };
+            q.write_to(&mut line).unwrap();
+            line.room = PHOTO;
+            q.write_to(&mut line).unwrap();
+            assert_eq!(line.got, &photo[..]);
+            assert!(q.is_empty());
+        }
+        // Each queue let go of its share once the kernel had all of it.
+        assert_eq!(Rc::strong_count(&photo), 1);
     }
 
     #[test]

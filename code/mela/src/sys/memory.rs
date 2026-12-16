@@ -1,7 +1,8 @@
 //! The program's own resident memory, read from the kernel without
 //! starting `ps` (which would cost the server a process start a second):
 //! proc_pidinfo(PROC_PIDTASKINFO) on the Mac, /proc/self/statm on Linux.
-//! Both give the same number `ps` prints as RSS.
+//! Both give the same number `ps` prints as RSS. Chapter 10 adds the most
+//! it has been since the program started, from getrusage(2).
 #![allow(unsafe_code)]
 
 use std::io;
@@ -46,6 +47,25 @@ pub fn resident_kib() -> io::Result<u64> {
     Ok(pages * page / 1024)
 }
 
+/// Chapter 10: the most resident memory this process has had, in KiB
+/// (getrusage's ru_maxrss: bytes on the Mac, KiB on Linux).
+pub fn peak_kib() -> io::Result<u64> {
+    // SAFETY: rusage is plain integers, for which all zeroes is a valid
+    // value.
+    let mut u: libc::rusage = unsafe { std::mem::zeroed() };
+    // SAFETY: `u` is a live, writable rusage for the length of the call;
+    // the kernel keeps no pointer to it.
+    if unsafe { libc::getrusage(libc::RUSAGE_SELF, &mut u) } != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let most = u.ru_maxrss as u64;
+    Ok(if cfg!(target_os = "macos") {
+        most / 1024
+    } else {
+        most
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -56,5 +76,11 @@ mod tests {
         let ps = crate::echo::own_memory_kib().unwrap().0;
         // The two readings are a moment apart: within a quarter.
         assert!(ours * 4 >= ps * 3 && ours * 3 <= ps * 4, "{ours} {ps}");
+    }
+
+    #[test]
+    fn the_peak_is_at_least_now() {
+        let now = resident_kib().unwrap();
+        assert!(peak_kib().unwrap() * 4 >= now * 3, "{now}");
     }
 }

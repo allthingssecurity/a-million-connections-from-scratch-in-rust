@@ -1,0 +1,51 @@
+# mela broker --show; redis-cli 8.0.5 --no-raw: PING, SUBSCRIBE khoya-paaya (in the background), PUBLISH, GET
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+== redis-cli -p 10000 PING
+PONG
+== redis-cli --no-raw -p 10000 SUBSCRIBE khoya-paaya (in the background, stopped after 1 s)
+== redis-cli --no-raw -p 10000 PUBLISH khoya-paaya 'Gudiya, 5 years, ...'
+(integer) 1
+== what the SUBSCRIBE terminal showed
+1) "subscribe"
+2) "khoya-paaya"
+3) (integer) 1
+1) "message"
+2) "khoya-paaya"
+3) "Gudiya, 5 years, red frock, lost near ghat 3. Her mother waits at the khoya-paaya tent."
+== redis-cli -p 10000 GET notice-1
+ERR unknown command 'GET'
+
+== printf 'PING\r\n' | nc 127.0.0.1 10000 (an inline command)
++PONG
+== the broker's log
+mela broker: 0.000 s: broker on 127.0.0.1:10000, epoll underneath; a message is made once and shared by the queues; a subscriber's queue: hard limit 32 MiB, soft limit 8 MiB for 60 s
+mela broker: 0.128 s: phone 1: accepted from 127.0.0.1:PORT, fd 7
+mela broker: 0.128 s: phone 1: read 14 bytes: *1\r\n$4\r\nPING\r\n
+mela broker: 0.128 s: phone 1: command PING 
+mela broker: 0.128 s: phone 1: write -> 7 bytes
+mela broker: 0.128 s: phone 1: hung up: the phone hung up
+mela broker: 0.129 s: phone 2: accepted from 127.0.0.1:PORT, fd 7
+mela broker: 0.129 s: phone 2: read 37 bytes: *2\r\n$9\r\nSUBSCRIBE\r\n$11\r\nkhoya-paaya\r\n
+mela broker: 0.129 s: phone 2: command SUBSCRIBE khoya-paaya
+mela broker: 0.129 s: phone 2: write -> 41 bytes
+mela broker: 0.636 s: phone 3: accepted from 127.0.0.1:PORT, fd 8
+mela broker: 0.636 s: phone 3: read 129 bytes: *3\r\n$7\r\nPUBLISH\r\n$11\r\nkhoya-paaya\r\n$87\r\nGudiya, 5 years, red frock, lost... (129 bytes)
+mela broker: 0.636 s: phone 3: command PUBLISH khoya-paaya Gudiya, 5 years, red fro... (87 bytes)
+mela broker: 0.636 s: phone 2: write -> 129 bytes
+mela broker: 0.636 s: PUBLISH khoya-paaya: 1 subscribers; the message is 129 bytes, made once and shared by every queue; queued in 0.001 ms, written in 0.046 ms; 0 queues not empty yet; resident 4484 KiB before, 4484 KiB with every queue full
+mela broker: 0.636 s: phone 3: write -> 4 bytes
+mela broker: 0.636 s: phone 3: hung up: the phone hung up
+mela broker: 1.003 s: phones on the line: 1, subscribed: 1, channels: 1, commands: 3, publishes: 1, protocol errors: 0, cut off as slow: 0; resident 4488 KiB, at the most 4324 KiB
+mela broker: 1.143 s: phone 2: hung up: the phone hung up
+mela broker: 1.145 s: phone 4: accepted from 127.0.0.1:PORT, fd 7
+mela broker: 1.145 s: phone 4: read 27 bytes: *2\r\n$3\r\nGET\r\n$8\r\nnotice-1\r\n
+mela broker: 1.145 s: phone 4: command GET notice-1
+mela broker: 1.145 s: phone 4: write -> 28 bytes
+mela broker: 1.145 s: phone 4: hung up: the phone hung up
+mela broker: 1.146 s: phone 5: accepted from 127.0.0.1:PORT, fd 7
+mela broker: 1.146 s: phone 5: read 6 bytes: PING\r\n
+mela broker: 1.146 s: phone 5: command PING 
+mela broker: 1.146 s: phone 5: write -> 7 bytes
+mela broker: 2.010 s: phones on the line: 1, subscribed: 0, channels: 0, commands: 5, publishes: 1, protocol errors: 0, cut off as slow: 0; resident 4488 KiB, at the most 4324 KiB
+mela broker: 2.151 s: phone 5: hung up: the phone hung up
+mela broker: 3.015 s: phones on the line: 0, subscribed: 0, channels: 0, commands: 5, publishes: 1, protocol errors: 0, cut off as slow: 0; resident 4488 KiB, at the most 4324 KiB

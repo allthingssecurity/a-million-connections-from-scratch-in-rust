@@ -1,0 +1,13 @@
+# strace -f -yy -e trace=epoll_wait,epoll_pwait,read,recvfrom,write,writev,sendto -o FILE, while mela fanout --phones 1000 --times 1 runs; strace -- version 6.19
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+== mela
+threads in the server: 2
+Chetan's count: publish 1: the reply said 1000; 1000 phones had the whole message, 0 did not
+a thread (mela): epoll_pwait 733, read 13, recvfrom 3729, sendto 2363, write 4
+threads that wrote to a TCP line: 1
+== redis
+threads in the server: 6
+Chetan's count: publish 1: the reply said 1000; 1000 phones had the whole message, 0 did not
+a thread (ended before the count): read 49, write 1
+a thread (redis-server): epoll_pwait 508, read 2445, write 1401, writev 1000
+threads that wrote to a TCP line: 1

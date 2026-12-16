@@ -32,10 +32,15 @@
 #             a service on port 80; this part stops it and keeps it from
 #             starting at boot: chapter 9 starts its own nginx, as the
 #             user, from a config file of its own
+#   broker    chapter 10's referee: Redis's server (redis-server, with
+#             redis-benchmark), from Ubuntu's packages. Ubuntu starts it as
+#             a service on port 6379; this part stops it and keeps it from
+#             starting at boot: chapter 10 starts its own, as the user, on
+#             a port of its own, saving nothing to disk
 #   versions  print the versions and limits the chapters' "Tested on"
 #             lists quote
 #
-#   sh inside-lab-vm-setup.sh [--dry-run] [base] [rust] [limits] [defaults] [web] [versions]
+#   sh inside-lab-vm-setup.sh [--dry-run] [base] [rust] [limits] [defaults] [web] [broker] [versions]
 #   (no part: base rust limits versions)
 #
 # Every `sudo` here is inside the VM or on the reader's Linux machine, never
@@ -133,6 +138,13 @@ part_web() {
   [ -n "$DRY" ] || say "web: $(nginx -v 2>&1), $(wrk -v 2>&1 | head -n 1 | cut -d ' ' -f 1-2); the nginx service stopped and disabled"
 }
 
+part_broker() {
+  run sudo apt-get update -q
+  run sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends redis-server
+  run sudo systemctl disable --now redis-server
+  [ -n "$DRY" ] || say "broker: $(redis-server --version | cut -d ' ' -f 1-3); the redis-server service stopped and disabled"
+}
+
 part_versions() {
   [ -n "$DRY" ] && return
   [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
@@ -146,6 +158,7 @@ part_versions() {
   say "$(psql --version 2>/dev/null || echo 'no psql')"
   say "$(nginx -v 2>&1 | grep nginx || echo 'no nginx')"
   say "$(wrk -v 2>&1 | grep '^wrk' | cut -d ' ' -f 1-2 || echo 'no wrk')"
+  say "$(redis-server --version 2>/dev/null | cut -d ' ' -f 1-3 || echo 'no redis-server')"
   say "open files: ulimit -n $(ulimit -n), -Hn $(ulimit -Hn); fs.nr_open $(cat /proc/sys/fs/nr_open)"
   say "ports $(sysctl -n net.ipv4.ip_local_port_range | tr '\t' ' '), somaxconn $(sysctl -n net.core.somaxconn), tcp_max_syn_backlog $(sysctl -n net.ipv4.tcp_max_syn_backlog)"
 }
@@ -167,7 +180,8 @@ for part in $PARTS; do
     limits) part_limits ;;
     defaults) part_defaults ;;
     web) part_web ;;
+    broker) part_broker ;;
     versions) as_user versions ;;
-    *) echo "inside-lab-vm-setup: unknown part '$part' (base rust limits defaults web versions)" >&2; exit 1 ;;
+    *) echo "inside-lab-vm-setup: unknown part '$part' (base rust limits defaults web broker versions)" >&2; exit 1 ;;
   esac
 done

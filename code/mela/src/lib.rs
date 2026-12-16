@@ -27,10 +27,15 @@
 //! callbacks and with tasks, and not one line that names a kernel. Chapter 9
 //! adds `http`: an HTTP/1.1 server on the loop, its parser for requests
 //! that arrive in pieces, keep-alive and pipelining, two clocks against
-//! slow phones, and Chetan's HTTP phones. It is learning code: not audited,
-//! and not meant to carry real traffic.
+//! slow phones, and Chetan's HTTP phones. Chapter 10 adds `resp`, the
+//! protocol Redis's clients speak, read as it arrives in pieces, and
+//! `broker`: publish and subscribe on the loop, one message made once and
+//! shared by every subscriber's write queue, the limits that cut off a
+//! subscriber that does not read, and Chetan's 100,000 subscribers. It is
+//! learning code: not audited, and not meant to carry real traffic.
 #![deny(unsafe_code)]
 
+pub mod broker;
 pub mod buffer;
 pub mod desk;
 pub mod echo;
@@ -42,6 +47,7 @@ pub mod nonblocking;
 pub mod poller;
 pub mod pool;
 pub mod readiness;
+pub mod resp;
 pub mod runtime;
 pub mod sys;
 pub mod timer;
