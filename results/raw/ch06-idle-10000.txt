@@ -1,0 +1,50 @@
+# mela echo --port 2300 --kqueue --messages --idle 10; mela load --port 2300 --ports 1 --framed --phones 9999 --hold 15
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# 5 runs, each with a fresh server
+run 1: Chetan's count: after 15 s, the server had hung up on 9999 of 9999 lines; server: 0 held; phones hung up on, silent for 10000 ms: 9999 (the timers fired late by 0.638 ms on average, at most 3.506 ms); wake-ups in all 21000, while every phone was on the line and silent 1; resident at the most 6512 KiB
+run 2: Chetan's count: after 15 s, the server had hung up on 9999 of 9999 lines; server: 0 held; phones hung up on, silent for 10000 ms: 9999 (the timers fired late by 0.639 ms on average, at most 4.298 ms); wake-ups in all 20972, while every phone was on the line and silent 1; resident at the most 6208 KiB
+run 3: Chetan's count: after 15 s, the server had hung up on 9999 of 9999 lines; server: 0 held; phones hung up on, silent for 10000 ms: 9999 (the timers fired late by 0.657 ms on average, at most 4.177 ms); wake-ups in all 20967, while every phone was on the line and silent 1; resident at the most 6528 KiB
+run 4: Chetan's count: after 15 s, the server had hung up on 9999 of 9999 lines; server: 0 held; phones hung up on, silent for 10000 ms: 9999 (the timers fired late by 0.684 ms on average, at most 3.976 ms); wake-ups in all 21008, while every phone was on the line and silent 1; resident at the most 6528 KiB
+run 5: Chetan's count: after 15 s, the server had hung up on 9999 of 9999 lines; server: 0 held; phones hung up on, silent for 10000 ms: 9999 (the timers fired late by 0.692 ms on average, at most 4.351 ms); wake-ups in all 21060, while every phone was on the line and silent 1; resident at the most 6432 KiB
+## the last run: Chetan's tool
+Chetan's count: 9999 phones connected, 9999 replied, 0 refused, in 1.543 s
+Gudiya's announcement: 92 bytes out and the same 92 back, on 9999 of 9999 phones
+Chetan's count: holding 9999 lines for 15 s
+Chetan's count: after 15 s, the server had hung up on 9999 of 9999 lines
+## the last run: the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, file descriptor 3, kqueue, whole messages with a 4-byte length; a write queue that grows without limit; asking for room to write only while the queue is not empty; a phone with nothing moving for 10000 ms is hung up on (timers: wheel)
+mela echo: 1.005 s: phones on the line: 6176, threads: 2; a second: 12290 wake-ups, 12290 lines looked at (0 for writing, 0 with nothing to write), 6145 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 4960 KiB; CPU 16.77% of one core (kernel 15.38%, mela 1.39%)
+mela echo: 1.005 s: timers: 6176 held; phones hung up on, silent for 10000 ms: 0
+mela echo: 2.010 s: phones on the line: 9999, threads: 2; a second: 7607 wake-ups, 7607 lines looked at (0 for writing, 0 with nothing to write), 3804 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6352 KiB; CPU 10.23% of one core (kernel 9.39%, mela 0.84%)
+mela echo: 2.010 s: timers: 9999 held; phones hung up on, silent for 10000 ms: 0
+mela echo: 3.015 s: phones on the line: 9999, threads: 2; a second: 0 wake-ups, 0 lines looked at (0 for writing, 0 with nothing to write), 0 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6352 KiB; CPU 0.01% of one core (kernel 0.01%, mela 0.00%)
+mela echo: 3.015 s: timers: 9999 held; phones hung up on, silent for 10000 ms: 0
+mela echo: 4.020 s: phones on the line: 9999, threads: 2; a second: 0 wake-ups, 0 lines looked at (0 for writing, 0 with nothing to write), 0 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6352 KiB; CPU 0.01% of one core (kernel 0.00%, mela 0.00%)
+mela echo: 4.020 s: timers: 9999 held; phones hung up on, silent for 10000 ms: 0
+mela echo: 5.025 s: phones on the line: 9999, threads: 2; a second: 0 wake-ups, 0 lines looked at (0 for writing, 0 with nothing to write), 0 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6352 KiB; CPU 0.01% of one core (kernel 0.00%, mela 0.00%)
+mela echo: 5.025 s: timers: 9999 held; phones hung up on, silent for 10000 ms: 0
+mela echo: 6.030 s: phones on the line: 9999, threads: 2; a second: 0 wake-ups, 0 lines looked at (0 for writing, 0 with nothing to write), 0 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6352 KiB; CPU 0.01% of one core (kernel 0.01%, mela 0.00%)
+mela echo: 6.031 s: timers: 9999 held; phones hung up on, silent for 10000 ms: 0
+mela echo: 7.036 s: phones on the line: 9999, threads: 2; a second: 0 wake-ups, 0 lines looked at (0 for writing, 0 with nothing to write), 0 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6352 KiB; CPU 0.01% of one core (kernel 0.01%, mela 0.00%)
+mela echo: 7.036 s: timers: 9999 held; phones hung up on, silent for 10000 ms: 0
+mela echo: 8.040 s: phones on the line: 9999, threads: 2; a second: 0 wake-ups, 0 lines looked at (0 for writing, 0 with nothing to write), 0 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6352 KiB; CPU 0.01% of one core (kernel 0.01%, mela 0.00%)
+mela echo: 8.040 s: timers: 9999 held; phones hung up on, silent for 10000 ms: 0
+mela echo: 9.045 s: phones on the line: 9999, threads: 2; a second: 1 wake-ups, 0 lines looked at (0 for writing, 0 with nothing to write), 0 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6368 KiB; CPU 0.01% of one core (kernel 0.01%, mela 0.00%)
+mela echo: 9.045 s: timers: 9999 held; phones hung up on, silent for 10000 ms: 0
+mela echo: 10.050 s: phones on the line: 9999, threads: 2; a second: 0 wake-ups, 0 lines looked at (0 for writing, 0 with nothing to write), 0 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6368 KiB; CPU 0.01% of one core (kernel 0.01%, mela 0.00%)
+mela echo: 10.050 s: timers: 9999 held; phones hung up on, silent for 10000 ms: 0
+mela echo: 11.051 s: phones on the line: 3561, threads: 2; a second: 747 wake-ups, 0 lines looked at (0 for writing, 0 with nothing to write), 0 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6368 KiB; CPU 2.07% of one core (kernel 1.87%, mela 0.19%)
+mela echo: 11.051 s: timers: 3554 held; phones hung up on, silent for 10000 ms: 6445 (the timers fired late by 0.697 ms on average, at most 4.351 ms)
+mela echo: 12.054 s: phones on the line: 0, threads: 2; a second: 415 wake-ups, 0 lines looked at (0 for writing, 0 with nothing to write), 0 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6416 KiB; CPU 1.42% of one core (kernel 1.29%, mela 0.13%)
+mela echo: 12.054 s: timers: 0 held; phones hung up on, silent for 10000 ms: 9999 (the timers fired late by 0.692 ms on average, at most 4.351 ms)
+mela echo: 13.055 s: phones on the line: 0, threads: 2; a second: 0 wake-ups, 0 lines looked at (0 for writing, 0 with nothing to write), 0 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6416 KiB; CPU 0.01% of one core (kernel 0.01%, mela 0.00%)
+mela echo: 13.055 s: timers: 0 held; phones hung up on, silent for 10000 ms: 9999 (the timers fired late by 0.692 ms on average, at most 4.351 ms)
+mela echo: 14.061 s: phones on the line: 0, threads: 2; a second: 0 wake-ups, 0 lines looked at (0 for writing, 0 with nothing to write), 0 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6416 KiB; CPU 0.01% of one core (kernel 0.00%, mela 0.00%)
+mela echo: 14.061 s: timers: 0 held; phones hung up on, silent for 10000 ms: 9999 (the timers fired late by 0.692 ms on average, at most 4.351 ms)
+mela echo: 15.066 s: phones on the line: 0, threads: 2; a second: 0 wake-ups, 0 lines looked at (0 for writing, 0 with nothing to write), 0 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6416 KiB; CPU 0.01% of one core (kernel 0.01%, mela 0.00%)
+mela echo: 15.066 s: timers: 0 held; phones hung up on, silent for 10000 ms: 9999 (the timers fired late by 0.692 ms on average, at most 4.351 ms)
+mela echo: 16.070 s: phones on the line: 0, threads: 2; a second: 0 wake-ups, 0 lines looked at (0 for writing, 0 with nothing to write), 0 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6432 KiB; CPU 0.01% of one core (kernel 0.01%, mela 0.00%)
+mela echo: 16.070 s: timers: 0 held; phones hung up on, silent for 10000 ms: 9999 (the timers fired late by 0.692 ms on average, at most 4.351 ms)
+mela echo: 17.075 s: phones on the line: 0, threads: 2; a second: 0 wake-ups, 0 lines looked at (0 for writing, 0 with nothing to write), 0 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 6432 KiB; CPU 0.01% of one core (kernel 0.00%, mela 0.00%)
+mela echo: 17.075 s: timers: 0 held; phones hung up on, silent for 10000 ms: 9999 (the timers fired late by 0.692 ms on average, at most 4.351 ms)

@@ -1,0 +1,153 @@
+# mela echo --port 2300 --kqueue --messages --cap 65536 --idle 5 --show; mela weak --port 2300 --gap 10 --read 4096 --read-gap 20000 --for 12
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## the server (its slow-motion lines from the last photo on)
+113:mela echo: 0.301 s: wake-up 20: kqueue waited 9.927 ms (timeout 3805 ms), 1 lit
+121:mela echo: 0.311 s: wake-up 21: kqueue waited 9.915 ms (timeout 3795 ms), 1 lit
+126:mela echo: 0.321 s: wake-up 22: kqueue waited 9.846 ms (timeout 3785 ms), 1 lit
+130:mela echo: 0.321 s:   phone 1: queue full: no longer reading
+132:mela echo: 4.097 s: wake-up 23: kqueue waited 3775.882 ms (timeout 3775 ms), 0 lit
+134:mela echo: 5.313 s: wake-up 24: kqueue waited 1216.011 ms (timeout 1215 ms), 0 lit
+136:mela echo: 5.322 s: wake-up 25: kqueue waited 9.004 ms (timeout 8 ms), 0 lit
+137:mela echo: 5.322 s:   phone 1: nothing moved for 5001.146 ms: the quiet timer fired, 1.146 ms after it was due: hanging up
+## the server, every line
+mela echo: 0.000 s: listening on 127.0.0.1:2300, file descriptor 3, kqueue, whole messages with a 4-byte length; a write queue of at most 65536 bytes, then stop reading; asking for room to write only while the queue is not empty; a phone with nothing moving for 5000 ms is hung up on (timers: wheel)
+mela echo: 0.119 s: wake-up 1: kqueue waited 119.000 ms, 1 lit
+mela echo: 0.119 s:   accept -> phone 1, 127.0.0.1:51389, file descriptor 5
+mela echo: 0.119 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 0.119 s: wake-up 2: kqueue waited 0.029 ms (timeout 3977 ms), 1 lit
+mela echo: 0.119 s:   lit: phone 1, file descriptor 5, 30724 bytes waiting
+mela echo: 0.119 s:   read phone 1 -> 30724 bytes; in its input buffer: 30724 bytes
+mela echo: 0.119 s:   message 1 from phone 1: 30720 bytes, whole; reply queued
+mela echo: 0.119 s:   write phone 1 -> 30724 bytes
+mela echo: 0.119 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 0.132 s: wake-up 3: kqueue waited 12.474 ms (timeout 3977 ms), 1 lit
+mela echo: 0.132 s:   lit: phone 1, file descriptor 5, 30724 bytes waiting
+mela echo: 0.132 s:   read phone 1 -> 30724 bytes; in its input buffer: 30724 bytes
+mela echo: 0.132 s:   message 2 from phone 1: 30720 bytes, whole; reply queued
+mela echo: 0.132 s:   write phone 1 -> 30724 bytes
+mela echo: 0.132 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 0.141 s: wake-up 4: kqueue waited 9.277 ms (timeout 3965 ms), 1 lit
+mela echo: 0.141 s:   lit: phone 1, file descriptor 5, 30724 bytes waiting
+mela echo: 0.141 s:   read phone 1 -> 30724 bytes; in its input buffer: 30724 bytes
+mela echo: 0.141 s:   message 3 from phone 1: 30720 bytes, whole; reply queued
+mela echo: 0.141 s:   write phone 1 -> 30724 bytes
+mela echo: 0.141 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 0.151 s: wake-up 5: kqueue waited 10.120 ms (timeout 3956 ms), 1 lit
+mela echo: 0.151 s:   lit: phone 1, file descriptor 5, 30724 bytes waiting
+mela echo: 0.151 s:   read phone 1 -> 30724 bytes; in its input buffer: 30724 bytes
+mela echo: 0.151 s:   message 4 from phone 1: 30720 bytes, whole; reply queued
+mela echo: 0.151 s:   write phone 1 -> 30724 bytes
+mela echo: 0.151 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 0.161 s: wake-up 6: kqueue waited 9.937 ms (timeout 3945 ms), 1 lit
+mela echo: 0.161 s:   lit: phone 1, file descriptor 5, 30724 bytes waiting
+mela echo: 0.161 s:   read phone 1 -> 30724 bytes; in its input buffer: 30724 bytes
+mela echo: 0.161 s:   message 5 from phone 1: 30720 bytes, whole; reply queued
+mela echo: 0.161 s:   write phone 1 -> 30724 bytes
+mela echo: 0.161 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 0.171 s: wake-up 7: kqueue waited 9.936 ms (timeout 3935 ms), 1 lit
+mela echo: 0.171 s:   lit: phone 1, file descriptor 5, 30724 bytes waiting
+mela echo: 0.171 s:   read phone 1 -> 30724 bytes; in its input buffer: 30724 bytes
+mela echo: 0.171 s:   message 6 from phone 1: 30720 bytes, whole; reply queued
+mela echo: 0.171 s:   write phone 1 -> 30724 bytes
+mela echo: 0.171 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 0.181 s: wake-up 8: kqueue waited 9.944 ms (timeout 3925 ms), 1 lit
+mela echo: 0.181 s:   lit: phone 1, file descriptor 5, 30724 bytes waiting
+mela echo: 0.181 s:   read phone 1 -> 30724 bytes; in its input buffer: 30724 bytes
+mela echo: 0.181 s:   message 7 from phone 1: 30720 bytes, whole; reply queued
+mela echo: 0.181 s:   write phone 1 -> 30724 bytes
+mela echo: 0.181 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 0.191 s: wake-up 9: kqueue waited 9.969 ms (timeout 3915 ms), 1 lit
+mela echo: 0.191 s:   lit: phone 1, file descriptor 5, 30724 bytes waiting
+mela echo: 0.191 s:   read phone 1 -> 30724 bytes; in its input buffer: 30724 bytes
+mela echo: 0.191 s:   message 8 from phone 1: 30720 bytes, whole; reply queued
+mela echo: 0.191 s:   write phone 1 -> 30724 bytes
+mela echo: 0.191 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 0.201 s: wake-up 10: kqueue waited 9.889 ms (timeout 3905 ms), 1 lit
+mela echo: 0.201 s:   lit: phone 1, file descriptor 5, 30724 bytes waiting
+mela echo: 0.201 s:   read phone 1 -> 30724 bytes; in its input buffer: 30724 bytes
+mela echo: 0.201 s:   message 9 from phone 1: 30720 bytes, whole; reply queued
+mela echo: 0.201 s:   write phone 1 -> 30724 bytes
+mela echo: 0.201 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 0.211 s: wake-up 11: kqueue waited 9.884 ms (timeout 3895 ms), 1 lit
+mela echo: 0.211 s:   lit: phone 1, file descriptor 5, 30724 bytes waiting
+mela echo: 0.211 s:   read phone 1 -> 30724 bytes; in its input buffer: 30724 bytes
+mela echo: 0.211 s:   message 10 from phone 1: 30720 bytes, whole; reply queued
+mela echo: 0.211 s:   write phone 1 -> 30724 bytes
+mela echo: 0.211 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 0.221 s: wake-up 12: kqueue waited 9.843 ms (timeout 3885 ms), 1 lit
+mela echo: 0.221 s:   lit: phone 1, file descriptor 5, 30724 bytes waiting
+mela echo: 0.221 s:   read phone 1 -> 30724 bytes; in its input buffer: 30724 bytes
+mela echo: 0.221 s:   message 11 from phone 1: 30720 bytes, whole; reply queued
+mela echo: 0.221 s:   write phone 1 -> 30724 bytes
+mela echo: 0.221 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 0.230 s: wake-up 13: kqueue waited 8.416 ms (timeout 3875 ms), 1 lit
+mela echo: 0.230 s:   lit: phone 1, file descriptor 5, 30724 bytes waiting
+mela echo: 0.230 s:   read phone 1 -> 30724 bytes; in its input buffer: 30724 bytes
+mela echo: 0.230 s:   message 12 from phone 1: 30720 bytes, whole; reply queued
+mela echo: 0.230 s:   write phone 1 -> 30724 bytes
+mela echo: 0.230 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 0.242 s: wake-up 14: kqueue waited 11.833 ms (timeout 3867 ms), 1 lit
+mela echo: 0.242 s:   lit: phone 1, file descriptor 5, 30724 bytes waiting
+mela echo: 0.242 s:   read phone 1 -> 30724 bytes; in its input buffer: 30724 bytes
+mela echo: 0.242 s:   message 13 from phone 1: 30720 bytes, whole; reply queued
+mela echo: 0.242 s:   write phone 1 -> 30724 bytes
+mela echo: 0.242 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 0.251 s: wake-up 15: kqueue waited 9.473 ms (timeout 3855 ms), 1 lit
+mela echo: 0.251 s:   lit: phone 1, file descriptor 5, 30724 bytes waiting
+mela echo: 0.251 s:   read phone 1 -> 30724 bytes; in its input buffer: 30724 bytes
+mela echo: 0.251 s:   message 14 from phone 1: 30720 bytes, whole; reply queued
+mela echo: 0.251 s:   write phone 1 -> 30724 bytes
+mela echo: 0.251 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 0.261 s: wake-up 16: kqueue waited 10.068 ms (timeout 3845 ms), 1 lit
+mela echo: 0.261 s:   lit: phone 1, file descriptor 5, 30724 bytes waiting
+mela echo: 0.261 s:   read phone 1 -> 30724 bytes; in its input buffer: 30724 bytes
+mela echo: 0.261 s:   message 15 from phone 1: 30720 bytes, whole; reply queued
+mela echo: 0.261 s:   write phone 1 -> 30724 bytes
+mela echo: 0.261 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 0.271 s: wake-up 17: kqueue waited 9.934 ms (timeout 3835 ms), 1 lit
+mela echo: 0.271 s:   lit: phone 1, file descriptor 5, 30724 bytes waiting
+mela echo: 0.271 s:   read phone 1 -> 30724 bytes; in its input buffer: 30724 bytes
+mela echo: 0.271 s:   message 16 from phone 1: 30720 bytes, whole; reply queued
+mela echo: 0.271 s:   write phone 1 -> 30724 bytes
+mela echo: 0.271 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 0.281 s: wake-up 18: kqueue waited 9.938 ms (timeout 3825 ms), 1 lit
+mela echo: 0.281 s:   lit: phone 1, file descriptor 5, 30724 bytes waiting
+mela echo: 0.281 s:   read phone 1 -> 30724 bytes; in its input buffer: 30724 bytes
+mela echo: 0.281 s:   message 17 from phone 1: 30720 bytes, whole; reply queued
+mela echo: 0.281 s:   write phone 1 -> 30724 bytes
+mela echo: 0.281 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 0.291 s: wake-up 19: kqueue waited 9.957 ms (timeout 3815 ms), 1 lit
+mela echo: 0.291 s:   lit: phone 1, file descriptor 5, 30724 bytes waiting
+mela echo: 0.291 s:   read phone 1 -> 30724 bytes; in its input buffer: 30724 bytes
+mela echo: 0.291 s:   message 18 from phone 1: 30720 bytes, whole; reply queued
+mela echo: 0.291 s:   write phone 1 -> 30724 bytes
+mela echo: 0.291 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 0.301 s: wake-up 20: kqueue waited 9.927 ms (timeout 3805 ms), 1 lit
+mela echo: 0.301 s:   lit: phone 1, file descriptor 5, 30724 bytes waiting
+mela echo: 0.301 s:   read phone 1 -> 30724 bytes; in its input buffer: 30724 bytes
+mela echo: 0.301 s:   message 19 from phone 1: 30720 bytes, whole; reply queued
+mela echo: 0.301 s:   write phone 1 -> 2968 bytes
+mela echo: 0.301 s:   write phone 1 -> not now; 27756 bytes queued
+mela echo: 0.301 s:   phone 1: asking for room to write
+mela echo: 0.301 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 0.311 s: wake-up 21: kqueue waited 9.915 ms (timeout 3795 ms), 1 lit
+mela echo: 0.311 s:   lit: phone 1, file descriptor 5, 30724 bytes waiting
+mela echo: 0.311 s:   read phone 1 -> 30724 bytes; in its input buffer: 30724 bytes
+mela echo: 0.311 s:   message 20 from phone 1: 30720 bytes, whole; reply queued
+mela echo: 0.311 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 0.321 s: wake-up 22: kqueue waited 9.846 ms (timeout 3785 ms), 1 lit
+mela echo: 0.321 s:   lit: phone 1, file descriptor 5, 30724 bytes waiting
+mela echo: 0.321 s:   read phone 1 -> 30724 bytes; in its input buffer: 30724 bytes
+mela echo: 0.321 s:   message 21 from phone 1: 30720 bytes, whole; reply queued
+mela echo: 0.321 s:   phone 1: queue full: no longer reading
+mela echo: 0.321 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 4.097 s: wake-up 23: kqueue waited 3775.882 ms (timeout 3775 ms), 0 lit
+mela echo: 4.097 s:   timers: none due; the wheel moved 1 down a level
+mela echo: 5.313 s: wake-up 24: kqueue waited 1216.011 ms (timeout 1215 ms), 0 lit
+mela echo: 5.313 s:   timers: none due; the wheel moved 1 down a level
+mela echo: 5.322 s: wake-up 25: kqueue waited 9.004 ms (timeout 8 ms), 0 lit
+mela echo: 5.322 s:   phone 1: nothing moved for 5001.146 ms: the quiet timer fired, 1.146 ms after it was due: hanging up
+## the phone
+phone 127.0.0.1:51389: 1 s: sent 43 photos (1321132 bytes), 4096 bytes back; the longest send waited 60 ms
+phone 127.0.0.1:51389: sent 43 photos, 1321132 bytes; 4096 bytes back, 0.1 photos

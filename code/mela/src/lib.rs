@@ -12,8 +12,12 @@
 //! thread that serves only the lines the kernel hands back as lit. Chapter
 //! 5 adds `buffer`, an input buffer that keeps the pieces of a message and
 //! a write queue that keeps the part of a reply the kernel has not taken,
-//! and `messages`, the event loop that serves whole messages with them. It
-//! is learning code: not audited, and not meant to carry real traffic.
+//! and `messages`, the event loop that serves whole messages with them.
+//! Chapter 6 adds `timer`: the loop's monotonic clock and three ways to
+//! keep timers (a sorted list, a binary heap and a hierarchical timing
+//! wheel), so that the loop sleeps only until the nearest one and hangs up
+//! on phones that have said nothing for too long. It is learning code: not
+//! audited, and not meant to carry real traffic.
 #![deny(unsafe_code)]
 
 pub mod buffer;
@@ -24,3 +28,4 @@ pub mod nonblocking;
 pub mod poller;
 pub mod readiness;
 pub mod sys;
+pub mod timer;

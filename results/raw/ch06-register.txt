@@ -1,0 +1,16 @@
+# mela echo --port 2300 --kqueue --messages [--register FILE]; mela call --port 2300 --framed --times 200 --every 10
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# 5 runs of each, each with a fresh server and an empty register file; the line's time back, median of its 200
+none, run 1: median 0.133 ms, lowest 0.090 ms, highest 0.750 ms; lines in the register: 0
+none, run 2: median 0.117 ms, lowest 0.079 ms, highest 24.573 ms; lines in the register: 0
+none, run 3: median 0.126 ms, lowest 0.079 ms, highest 1.700 ms; lines in the register: 0
+none, run 4: median 0.120 ms, lowest 0.077 ms, highest 0.213 ms; lines in the register: 0
+none, run 5: median 0.118 ms, lowest 0.080 ms, highest 3.988 ms; lines in the register: 0
+none, all runs: the median of the medians 0.12 ms (0.117 to 0.133)
+register, run 1: median 3.648 ms, lowest 2.475 ms, highest 10.243 ms; lines in the register: 201
+register, run 2: median 3.729 ms, lowest 1.867 ms, highest 4.858 ms; lines in the register: 201
+register, run 3: median 3.661 ms, lowest 2.399 ms, highest 4.765 ms; lines in the register: 201
+register, run 4: median 3.787 ms, lowest 2.545 ms, highest 42.731 ms; lines in the register: 201
+register, run 5: median 3.699 ms, lowest 2.461 ms, highest 5.533 ms; lines in the register: 201
+register, all runs: the median of the medians 3.699 ms (3.648 to 3.787)

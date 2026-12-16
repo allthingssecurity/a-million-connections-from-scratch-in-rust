@@ -1,0 +1,67 @@
+# mela timers --timers list|heap|wheel --held N --ops 10000 (one process a run, nice -n 19)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# 5 runs of each; per timer, in ns; the timers due at random over 60 s
+list, 10000 timers: add 2573.6 (2521.0 to 2602.2) ns; cancel 2592.6 (2558.1 to 2618.5) ns; fire 14.9 (14.2 to 15.5) ns; bytes a timer by its own count 24 (24.0 to 24.0); resident growth a timer 27.9 (27.9 to 27.9)
+list, 100000 timers: add 19416.3 (18869.1 to 21046.3) ns; cancel 18972.2 (18821.2 to 19535.1) ns; fire 5.6 (4.8 to 5.9) ns; bytes a timer by its own count 24 (24.0 to 24.0); resident growth a timer 24.6 (24.6 to 24.6)
+list, 1000000 timers: add 188636.3 (186212.8 to 212723.2) ns; cancel 190014.3 (184305.3 to 193516.3) ns; fire 2 (1.9 to 2.3) ns; bytes a timer by its own count 24 (24.0 to 24.0); resident growth a timer 24.1 (24.1 to 24.1)
+heap, 10000 timers: add 16.2 (15.4 to 16.7) ns; cancel 24.2 (24.0 to 50.7) ns; fire 76.1 (73.4 to 76.7) ns; bytes a timer by its own count 52.4 (52.4 to 52.4); resident growth a timer 72.1 (72.1 to 75.4)
+heap, 100000 timers: add 16.8 (16.5 to 20.5) ns; cancel 24.5 (24.2 to 31.7) ns; fire 118 (113.0 to 145.3) ns; bytes a timer by its own count 41.9 (41.9 to 41.9); resident growth a timer 53.6 (53.6 to 53.6)
+heap, 1000000 timers: add 17.9 (15.7 to 26.7) ns; cancel 26.6 (25.0 to 41.2) ns; fire 523.2 (482.0 to 626.4) ns; bytes a timer by its own count 33.6 (33.6 to 33.6); resident growth a timer 38.7 (38.7 to 38.7)
+wheel, 10000 timers: add 11.8 (9.8 to 12.9) ns; cancel 5.7 (5.6 to 8.1) ns; fire 59.1 (53.3 to 75.2) ns; bytes a timer by its own count 52.6 (52.6 to 52.6); resident growth a timer 39.3 (39.3 to 39.3)
+wheel, 100000 timers: add 7.3 (6.4 to 8.0) ns; cancel 5.8 (5.3 to 7.0) ns; fire 51.2 (38.5 to 59.8) ns; bytes a timer by its own count 42 (42.0 to 42.0); resident growth a timer 53.9 (53.9 to 53.9)
+wheel, 1000000 timers: add 8.6 (7.8 to 22.8) ns; cancel 7.2 (6.5 to 10.8) ns; fire 259.5 (118.0 to 280.4) ns; bytes a timer by its own count 33.6 (33.6 to 33.6); resident growth a timer 34.2 (34.2 to 34.2)
+## list, 10000 timers, the last run
+mela timers: list: 10000 timers held, due at random over the next 60 s, built in 0.208 ms
+mela timers: list: add 10000 more: 2521.0 ns each
+mela timers: list: cancel those 10000: 2576.5 ns each
+mela timers: list: fire the first 10000 to come due (the clock moving 1 ms at a time, to 59991 ms): 14.9 ns each; moved down a level: 0
+mela timers: list: memory by its own count: 240000 bytes, 24.0 bytes a timer; resident memory grew by 272 KiB while it was built, 27.9 bytes a timer
+## list, 100000 timers, the last run
+mela timers: list: 100000 timers held, due at random over the next 60 s, built in 2.355 ms
+mela timers: list: add 10000 more: 19416.3 ns each
+mela timers: list: cancel those 10000: 19318.8 ns each
+mela timers: list: fire the first 10000 to come due (the clock moving 1 ms at a time, to 6031 ms): 5.6 ns each; moved down a level: 0
+mela timers: list: memory by its own count: 2400000 bytes, 24.0 bytes a timer; resident memory grew by 2400 KiB while it was built, 24.6 bytes a timer
+## list, 1000000 timers, the last run
+mela timers: list: 1000000 timers held, due at random over the next 60 s, built in 27.088 ms
+mela timers: list: add 10000 more: 191771.1 ns each
+mela timers: list: cancel those 10000: 193516.3 ns each
+mela timers: list: fire the first 10000 to come due (the clock moving 1 ms at a time, to 604 ms): 2.0 ns each; moved down a level: 0
+mela timers: list: memory by its own count: 24000000 bytes, 24.0 bytes a timer; resident memory grew by 23488 KiB while it was built, 24.1 bytes a timer
+## heap, 10000 timers, the last run
+mela timers: heap: 10000 timers held, due at random over the next 60 s, built in 0.176 ms
+mela timers: heap: add 10000 more: 16.7 ns each
+mela timers: heap: cancel those 10000: 24.2 ns each
+mela timers: heap: fire the first 10000 to come due (the clock moving 1 ms at a time, to 59991 ms): 76.1 ns each; moved down a level: 0
+mela timers: heap: memory by its own count: 524288 bytes, 52.4 bytes a timer; resident memory grew by 704 KiB while it was built, 72.1 bytes a timer
+## heap, 100000 timers, the last run
+mela timers: heap: 100000 timers held, due at random over the next 60 s, built in 1.635 ms
+mela timers: heap: add 10000 more: 17.5 ns each
+mela timers: heap: cancel those 10000: 24.2 ns each
+mela timers: heap: fire the first 10000 to come due (the clock moving 1 ms at a time, to 6031 ms): 113.0 ns each; moved down a level: 0
+mela timers: heap: memory by its own count: 4194304 bytes, 41.9 bytes a timer; resident memory grew by 5232 KiB while it was built, 53.6 bytes a timer
+## heap, 1000000 timers, the last run
+mela timers: heap: 1000000 timers held, due at random over the next 60 s, built in 16.594 ms
+mela timers: heap: add 10000 more: 18.6 ns each
+mela timers: heap: cancel those 10000: 41.2 ns each
+mela timers: heap: fire the first 10000 to come due (the clock moving 1 ms at a time, to 604 ms): 482.0 ns each; moved down a level: 0
+mela timers: heap: memory by its own count: 33554432 bytes, 33.6 bytes a timer; resident memory grew by 37840 KiB while it was built, 38.7 bytes a timer
+## wheel, 10000 timers, the last run
+mela timers: wheel: 10000 timers held, due at random over the next 60 s, built in 0.069 ms
+mela timers: wheel: add 10000 more: 10.0 ns each
+mela timers: wheel: cancel those 10000: 5.7 ns each
+mela timers: wheel: fire the first 10000 to come due (the clock moving 1 ms at a time, to 59991 ms): 66.7 ns each; moved down a level: 19026
+mela timers: wheel: memory by its own count: 525872 bytes, 52.6 bytes a timer; resident memory grew by 384 KiB while it was built, 39.3 bytes a timer
+## wheel, 100000 timers, the last run
+mela timers: wheel: 100000 timers held, due at random over the next 60 s, built in 0.715 ms
+mela timers: wheel: add 10000 more: 6.4 ns each
+mela timers: wheel: cancel those 10000: 5.4 ns each
+mela timers: wheel: fire the first 10000 to come due (the clock moving 1 ms at a time, to 6031 ms): 51.8 ns each; moved down a level: 16570
+mela timers: wheel: memory by its own count: 4195888 bytes, 42.0 bytes a timer; resident memory grew by 5264 KiB while it was built, 53.9 bytes a timer
+## wheel, 1000000 timers, the last run
+mela timers: wheel: 1000000 timers held, due at random over the next 60 s, built in 6.534 ms
+mela timers: wheel: add 10000 more: 12.2 ns each
+mela timers: wheel: cancel those 10000: 8.2 ns each
+mela timers: wheel: fire the first 10000 to come due (the clock moving 1 ms at a time, to 604 ms): 253.1 ns each; moved down a level: 9356
+mela timers: wheel: memory by its own count: 33556016 bytes, 33.6 bytes a timer; resident memory grew by 33424 KiB while it was built, 34.2 bytes a timer

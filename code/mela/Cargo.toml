@@ -1,6 +1,6 @@
 [package]
 name = "mela"
-version = "0.5.0"
+version = "0.6.0"
 description = "An event loop, a small libuv-like library and three servers, built from scratch for the book \"A Million Connections: Scalable Servers from Scratch in Rust\""
 edition.workspace = true
 rust-version.workspace = true

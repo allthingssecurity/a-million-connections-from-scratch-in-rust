@@ -1,0 +1,26 @@
+# mela echo --port 2300 --kqueue --messages --idle 10 --show; mela call --port 2300 --framed --hold 12
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, file descriptor 3, kqueue, whole messages with a 4-byte length; a write queue that grows without limit; asking for room to write only while the queue is not empty; a phone with nothing moving for 10000 ms is hung up on (timers: wheel)
+mela echo: 0.118 s: wake-up 1: kqueue waited 117.500 ms, 1 lit
+mela echo: 0.118 s:   accept -> phone 1, 127.0.0.1:49978, file descriptor 5
+mela echo: 0.118 s:   phone 1: quiet timer set, due in 10000 ms
+mela echo: 0.118 s: wake-up 2: kqueue waited 0.025 ms (timeout 8075 ms), 1 lit
+mela echo: 0.118 s:   lit: phone 1, file descriptor 5, 92 bytes waiting
+mela echo: 0.118 s:   read phone 1 -> 92 bytes; in its input buffer: 92 bytes
+mela echo: 0.118 s:   message 1 from phone 1: 88 bytes, whole; reply queued
+mela echo: 0.118 s:   write phone 1 -> 92 bytes
+mela echo: 0.118 s:   phone 1: quiet timer set, due in 10000 ms
+mela echo: 8.193 s: wake-up 3: kqueue waited 8075.533 ms (timeout 8075 ms), 0 lit
+mela echo: 8.193 s:   timers: none due; the wheel moved 1 down a level
+mela echo: 10.113 s: wake-up 4: kqueue waited 1920.008 ms (timeout 1919 ms), 0 lit
+mela echo: 10.113 s:   timers: none due; the wheel moved 1 down a level
+mela echo: 10.118 s: wake-up 5: kqueue waited 4.503 ms (timeout 4 ms), 0 lit
+mela echo: 10.118 s:   phone 1: nothing moved for 10000.821 ms: the quiet timer fired, 0.821 ms after it was due: hanging up
+## the phone
+phone 127.0.0.1:49978: connected to 127.0.0.1:2300 at 0.3 ms
+phone 127.0.0.1:49978: sent 92 bytes at 0.3 ms
+phone 127.0.0.1:49978: the same 92 bytes came back at 0.5 ms
+phone 127.0.0.1:49978: holding the line for 12 s
+phone 127.0.0.1:49978: hung up at 12003.2 ms

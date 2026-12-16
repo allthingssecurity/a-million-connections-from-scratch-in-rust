@@ -1,0 +1,53 @@
+# mela echo --port 2300 --kqueue --messages --idle 5 --timers list --show; mela call --port 2300 --framed --times 5 --every 2000 --hold 8
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, file descriptor 3, kqueue, whole messages with a 4-byte length; a write queue that grows without limit; asking for room to write only while the queue is not empty; a phone with nothing moving for 5000 ms is hung up on (timers: list)
+mela echo: 0.127 s: wake-up 1: kqueue waited 127.045 ms, 1 lit
+mela echo: 0.127 s:   accept -> phone 1, 127.0.0.1:49942, file descriptor 5
+mela echo: 0.127 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 0.127 s: wake-up 2: kqueue waited 0.040 ms (timeout 5000 ms), 1 lit
+mela echo: 0.127 s:   lit: phone 1, file descriptor 5, 92 bytes waiting
+mela echo: 0.127 s:   read phone 1 -> 92 bytes; in its input buffer: 92 bytes
+mela echo: 0.127 s:   message 1 from phone 1: 88 bytes, whole; reply queued
+mela echo: 0.127 s:   write phone 1 -> 92 bytes
+mela echo: 0.127 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 0.127 s: wake-up 3: kqueue waited 0.105 ms (timeout 5000 ms), 1 lit
+mela echo: 0.127 s:   lit: phone 1, file descriptor 5, 92 bytes waiting
+mela echo: 0.127 s:   read phone 1 -> 92 bytes; in its input buffer: 92 bytes
+mela echo: 0.127 s:   message 2 from phone 1: 88 bytes, whole; reply queued
+mela echo: 0.127 s:   write phone 1 -> 92 bytes
+mela echo: 0.127 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 2.133 s: wake-up 4: kqueue waited 2005.165 ms (timeout 5000 ms), 1 lit
+mela echo: 2.133 s:   lit: phone 1, file descriptor 5, 92 bytes waiting
+mela echo: 2.133 s:   read phone 1 -> 92 bytes; in its input buffer: 92 bytes
+mela echo: 2.133 s:   message 3 from phone 1: 88 bytes, whole; reply queued
+mela echo: 2.133 s:   write phone 1 -> 92 bytes
+mela echo: 2.133 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 4.129 s: wake-up 5: kqueue waited 1996.091 ms (timeout 5000 ms), 1 lit
+mela echo: 4.129 s:   lit: phone 1, file descriptor 5, 92 bytes waiting
+mela echo: 4.129 s:   read phone 1 -> 92 bytes; in its input buffer: 92 bytes
+mela echo: 4.129 s:   message 4 from phone 1: 88 bytes, whole; reply queued
+mela echo: 4.129 s:   write phone 1 -> 92 bytes
+mela echo: 4.129 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 6.132 s: wake-up 6: kqueue waited 2003.345 ms (timeout 4999 ms), 1 lit
+mela echo: 6.132 s:   lit: phone 1, file descriptor 5, 92 bytes waiting
+mela echo: 6.132 s:   read phone 1 -> 92 bytes; in its input buffer: 92 bytes
+mela echo: 6.132 s:   message 5 from phone 1: 88 bytes, whole; reply queued
+mela echo: 6.132 s:   write phone 1 -> 92 bytes
+mela echo: 6.132 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 8.132 s: wake-up 7: kqueue waited 1999.905 ms (timeout 5000 ms), 1 lit
+mela echo: 8.132 s:   lit: phone 1, file descriptor 5, 92 bytes waiting
+mela echo: 8.132 s:   read phone 1 -> 92 bytes; in its input buffer: 92 bytes
+mela echo: 8.132 s:   message 6 from phone 1: 88 bytes, whole; reply queued
+mela echo: 8.132 s:   write phone 1 -> 92 bytes
+mela echo: 8.132 s:   phone 1: quiet timer set, due in 5000 ms
+mela echo: 13.133 s: wake-up 8: kqueue waited 5000.457 ms (timeout 5000 ms), 0 lit
+mela echo: 13.133 s:   phone 1: nothing moved for 5000.937 ms: the quiet timer fired, 0.937 ms after it was due: hanging up
+## the desk
+phone 127.0.0.1:49942: connected to 127.0.0.1:2300 at 0.4 ms
+phone 127.0.0.1:49942: sent 92 bytes at 0.4 ms
+phone 127.0.0.1:49942: the same 92 bytes came back at 0.6 ms
+phone 127.0.0.1:49942: 5 more lines, each back in: median 0.210 ms, lowest 0.123 ms, highest 0.548 ms
+phone 127.0.0.1:49942: holding the line for 8 s
+phone 127.0.0.1:49942: hung up at 16010.9 ms

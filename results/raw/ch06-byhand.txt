@@ -1,0 +1,101 @@
+# python3 code/ch06-the-alarm-clock/byhand.py --answers (Python 3.15.2)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+§6.0 chapter 5's server: after 20 s, hung up on 0 of 999; report lines with 0 wake-ups: 19 (ch06-wall.txt)
+§6.0 chapter 5's cap for a phone that stopped reading: 96,259 + 96,259 = 192,518 bytes, 0.19 MB
+§6.1 three phones last heard at 120, 2,500, 3,000 ms, a quiet timer of 10,000 ms: due at 10,120, 12,500, 13,000 ms; the nearest 10,120
+§6.2 the wait: 10,120 − 125.4 = 9,994.6 ms, rounded up to 9,995; rounded down, 9,994 ms ends 0.6 ms early
+§6.2 five runs: wake-ups 6, 6, 6, 6, 6; with nothing lit 2, 2, 2, 2, 2; 2 accepts + 2 first lines + 2 timers = 6 (ch06-nearest.txt)
+§6.2 phone 1 hung up on 10,001.67 ms after its line: 10,001.67 − 10,000 = 1.67 ms late (ch06-nearest.txt)
+§6.2 the timers fired late by: median 1.188 ms, lowest 0.405, highest 1.821, 10 timers; the last run: 1.67, 1.152 ms (ch06-nearest.txt)
+§6.2 the last run's timeouts: 10,000, 10,000, 6,995, 6,995, 3,004 ms (ch06-nearest.txt)
+§6.2 the last run slept 116.897 + 0.052 + 3,005.550 + 0.054 + 6,995.845 + 3,004.404 = 13,122.802 ms of 13,123 ms; awake 0.2 ms
+§6.2 phone A's timer due at about 117 + 10,000 = 10,117 ms; phone B's at 3,123 + 10,000 = 13,123; 10,117 − 3,123 = 6,994 ms (the log's timeout, in whole ms: 6,995)
+§6.2 the VM, strace's epoll_pwait timeouts and returns: -1 -> 1; 10000 -> 1; 9999 -> 1; 6993 -> 1; 6993 -> 0; 2994 -> 0 (ch06-vm-nearest.txt)
+§6.2 the VM's timers fired late by: median 8.4715 ms, lowest 4.300, highest 13.172 (ch06-vm-nearest.txt)
+§6.2 the VM's last run, wake-up 5: waited 7005.141 ms on a timeout of 6,993: 12.1 ms over (ch06-vm-nearest.txt)
+§6.2 12 ms against a 10-second idle timeout: 12 / 10,000 = 0.0012 (0.12%), about a thousandth
+§6.3 6 lines, the quiet timer set 7 times (1 at the call + 6 lines); the last line at 8.132 s, the timer fired at 13.133 s: 13.133 − 8.132 = 5.001 s (ch06-reset.txt)
+§6.3 a million phones, one message each every 30 s: 1,000,000 / 30 = 33,333 messages a second, each a reset: a cancel and an add
+§6.4 tiny: 7 tickets, a new one at 6 s goes after 5 s; the 3 after it (7, 8, 9) move one place
+§6.4 tiny halving: 8 timers, 3 looks (8 -> 4 -> 2 -> 1); 16 timers, 4 looks
+§6.4 finding the place among 10,000 by halving: 14 looks (2^14 = 16,384)
+§6.4 finding the place among 100,000 by halving: 17 looks (2^17 = 131,072)
+§6.4 finding the place among 1,000,000 by halving: 20 looks (2^20 = 1,048,576)
+§6.4 on average half the list moves: 1,000,000 / 2 = 500,000 tickets × 24 bytes = 12,000,000 bytes, 12 MB
+§6.4 the list's add: 2,573.6, 19,416.3, 188,636.3 ns; cancel 2,592.6, 18,972.2, 190,014.3 ns (ch06-timers.txt)
+§6.4 ten times the timers: 19,416.3 / 2,573.6 = 7.5; 188,636.3 / 19,416.3 = 9.7
+§6.4 at a million: add 188,636.3 ns = 188.6 µs, about 0.19 ms; cancel 190.0 µs
+§6.4 tiny: a job of 0.5 s, 4 times a second: 4 × 0.5 = 2 s of work a second, 2 cores' worth
+§6.4 33,333 × 378.7 µs = 12,621,687 µs, about 12.6 million µs = 12.6 s a second: 12.6 cores' worth
+§6.4 a reset at a million: 190.0 + 188.6 = 378.7 µs; 33,333 a second × 378.7 µs = 12.6 s of work every second; one core does 2,641 resets a second
+§6.4 the list's fire: 14.9, 5.6, 2.0 ns (ch06-timers.txt)
+§6.5 the heap of 5, 3, 8, 1, 9, 2, 7 (seconds): [1, 3, 2, 5, 9, 8, 7]; below place 1: places 3 and 4 (5, 9); below place 2: places 5 and 6 (8, 7)
+§6.5 below place 1: 3 and 4; below place 2: 5 and 6; above place 6: (6 − 1) / 2 = 2.5, rounded down 2
+§6.5 tiny: rows of 1, 2, 4: 1 + 2 + 4 = 7 tickets in 3 rows; 4 rows: 15; 20 rows: 2^20 − 1 = 1,048,575
+§6.5 10,000 tickets: 14 rows (2^14 = 16,384)
+§6.5 100,000 tickets: 17 rows (2^17 = 131,072)
+§6.5 1,000,000 tickets: 20 rows (2^20 = 1,048,576)
+§6.5 a full heap of 20 rows: the bottom row holds 2^19 = 524,288 of 1,048,575, about half
+§6.5 the heap's add: 16.2 (15.4 to 16.7), 16.8 (16.5 to 20.5), 17.9 (15.7 to 26.7) ns (ch06-timers.txt)
+§6.5 the heap's cancel: 24.2 (24.0 to 50.7), 24.5 (24.2 to 31.7), 26.6 (25.0 to 41.2) ns (ch06-timers.txt)
+§6.5 the heap's fire: 76.1 (73.4 to 76.7), 118.0 (113.0 to 145.3), 523.2 (482.0 to 626.4) ns (ch06-timers.txt)
+§6.5 the heap's fire, a million against 10,000: 523.2 / 76.1 = 6.9
+§6.5 a reset at a million: 26.6 + 17.9 = 44.5 ns; 33,333 × 44.5 ns = 1,483,333 ns, about 1.48 million ns = 1.48 ms of work a second; 1.48 / 1,000 = 0.15% of a core
+§6.6 tiny wheel, 2 levels of 8, now 0: 5 -> (0, 5); 13 = 1 × 8 + 5 -> (1, 1); 42 = 5 × 8 + 2 -> (1, 5); level 1 reaches 8 × 8 = 64 ms (0 to 63); wakes for 13: [8, 13]
+§6.6 mela's wheel: level 0: a slot 1 ms, reaches 64 ms; level 1: a slot 64 ms, reaches 4,096 ms; level 2: a slot 4,096 ms, reaches 262,144 ms; level 3: a slot 262,144 ms, reaches 16,777,216 ms; level 4: a slot 16,777,216 ms, reaches 1,073,741,824 ms; level 5: a slot 1,073,741,824 ms, reaches 68,719,476,736 ms
+§6.6 in words: 4,096 ms = 4.1 s; 262,144 ms = 4.4 min; 16,777,216 ms = 4.7 h; 1,073,741,824 ms = 12.4 days; 68,719,476,736 ms = 2.2 years
+§6.6 a phone silent from 118 ms, due 10,118: 10,118 = 2 × 4,096 + 1,926: level 2, slot 2; wakes at 8,192, 10,112, 10,118 ms (10,118 = 158 × 64 + 6; 158 × 64 = 10,112)
+§6.6 in tens: 345 = 3 × 100 + 4 × 10 + 5 = 345
+§6.6 10,118 = 2 × 4,096 + 30 × 64 + 6: digits 2, 30, 6
+§6.6 118 = 0 × 4,096 + 1 × 64 + 54: digits 0, 1, 54
+§6.6 the wheel's add: 11.8 (9.8 to 12.9), 7.3 (6.4 to 8.0), 8.6 (7.8 to 22.8) ns (ch06-timers.txt)
+§6.6 the wheel's cancel: 5.7 (5.6 to 8.1), 5.8 (5.3 to 7.0), 7.2 (6.5 to 10.8) ns (ch06-timers.txt)
+§6.6 the wheel's fire: 59.1 (53.3 to 75.2), 51.2 (38.5 to 59.8), 259.5 (118.0 to 280.4) ns (ch06-timers.txt)
+§6.6 the wheel moved down a level, firing 10,000: 19,026 (to 59,991 ms), 16,570 (to 6,031 ms), 9,356 (to 604 ms) (ch06-timers.txt)
+§6.6 a reset at a million: 7.2 + 8.6 = 15.8 ns; 33,333 × 15.8 ns = 526,667 ns, about 527,000 ns = 0.53 ms a second, 0.05% of a core; against the heap's 44.5 ns: 0.36, less than half
+§6.7 a reset at a million: list 378,650.6 ns, heap 44.5, wheel 15.8; list / heap = 8,509, list / wheel = 23,965, heap / wheel = 2.8
+§6.7 a list ticket: due, number, what: 3 × 8 = 24 bytes; a million: 24,000,000 bytes, 24 MB
+§6.7 a heap timer: its place (8 + 4, rounded up to 16) and its slot (4 + 4 + 8 = 16): 32 bytes
+§6.7 tiny: 5 timers in room for 8: 8 × 32 = 256 bytes, 256 / 5 = 51.2 a timer
+§6.7 the heap at 10,000: room for 16,384 (the next power of two), 16,384 × 32 = 524,288 bytes, 52.4 a timer
+§6.7 the heap at 100,000: room for 131,072 (the next power of two), 131,072 × 32 = 4,194,304 bytes, 41.9 a timer
+§6.7 the heap at 1,000,000: room for 1,048,576 (the next power of two), 1,048,576 × 32 = 33,554,432 bytes, 33.6 a timer
+§6.7 a wheel timer: 8 + 8 + 4 + 4 + 4 + 1 + 1 = 30, rounded up to 32 bytes; the slots: 6 × 64 × 4 = 1,536 bytes, the busy marks 6 × 8 = 48: 1,584 bytes for any number of timers
+§6.7 the wheel at 10,000: 16,384 × 32 + 1,584 = 525,872 bytes, 52.6 a timer
+§6.7 the wheel at 100,000: 131,072 × 32 + 1,584 = 4,195,888 bytes, 42.0 a timer
+§6.7 the wheel at 1,000,000: 1,048,576 × 32 + 1,584 = 33,556,016 bytes, 33.6 a timer
+§6.7 the list's resident growth a timer: 27.9, 24.6, 24.1 bytes (ch06-timers.txt)
+§6.7 the heap's resident growth a timer: 72.1, 53.6, 38.7 bytes (ch06-timers.txt)
+§6.7 the wheel's resident growth a timer: 39.3, 53.9, 34.2 bytes (ch06-timers.txt)
+§6.7 a phone's timer against the kernel's bytes for its connection: 32 / 4,225 = 0.76%
+§6.8 second 1: since the start 1.002 s by the time of day, 1.002 s by the monotonic clock; the 10 s timer due in 8.998 s and 8.998 s (ch06-vm-clocks.txt)
+§6.8 second 2: since the start 2.004 s by the time of day, 2.004 s by the monotonic clock; the 10 s timer due in 7.996 s and 7.996 s (ch06-vm-clocks.txt)
+§6.8 second 3: since the start -117.500 s by the time of day, 3.000 s by the monotonic clock; the 10 s timer due in 127.500 s and 7.000 s (ch06-vm-clocks.txt)
+§6.8 second 4: since the start -116.495 s by the time of day, 4.005 s by the monotonic clock; the 10 s timer due in 126.495 s and 5.995 s (ch06-vm-clocks.txt)
+§6.8 second 5: since the start -115.495 s by the time of day, 5.005 s by the monotonic clock; the 10 s timer due in 125.495 s and 4.995 s (ch06-vm-clocks.txt)
+§6.8 second 6: since the start 5.492 s by the time of day, 6.005 s by the monotonic clock; the 10 s timer due in 4.508 s and 3.995 s (ch06-vm-clocks.txt)
+§6.8 second 7: since the start 6.492 s by the time of day, 7.005 s by the monotonic clock; the 10 s timer due in 3.508 s and 2.995 s (ch06-vm-clocks.txt)
+§6.8 second 8: since the start 7.492 s by the time of day, 8.005 s by the monotonic clock; the 10 s timer due in 2.508 s and 1.995 s (ch06-vm-clocks.txt)
+§6.8 set back: 3.000 − (-117.500) = 3.000 + 117.500 = 120.500 s apart; the time of day's timer due in 10 − (-117.500) = 127.500 s (the log: 127.500), the monotonic clock's in 10 − 3.000 = 7.000 s (the log: 7.000)
+§6.8 set forward again: 6.005 − 5.492 = 0.513 s behind (date sets whole seconds)
+§6.9 the wheel's slow motion: timeouts 8,075, 8,075, 1,919, 4 ms; wakes with nothing lit at 8.193, 10.113, 10.118 s (ch06-wheel.txt)
+§6.9 a phone heard at about 118 ms: due 10,118; level and slot (2, 2); wakes 8,192, 10,112, 10,118 ms
+§6.9 9,999 silent phones, 5 runs: hung up on 9999, 9999, 9999, 9999, 9999 of 9999; timers left 0, 0, 0, 0, 0 (ch06-idle-10000.txt)
+§6.9 late on average 0.638, 0.639, 0.657, 0.684, 0.692: median 0.657 ms; at most 3.506, 4.298, 4.177, 3.976, 4.351: median 4.177 ms
+§6.9 wake-ups in all 21,000, 20,972, 20,967, 21,008, 21,060: median 21,000; 9,999 accepts + 9,999 first lines = 19,998; the rest 1,002
+§6.9 resident at the most 6,512, 6,208, 6,528, 6,528, 6,432 KiB: median 6,512 KiB; 6,512 / 1,024 = 6.4 MiB
+§6.9 the VM, 9,999 silent phones: hung up on 9999, 9999, 9999, 9999, 9999; late on average median 0.663 ms, at most median 5.617 ms; wake-ups while silent 1, 1, 1, 1, 1; resident median 9,092 KiB (ch06-vm-idle-10000.txt)
+§6.9 the phone that stopped reading: queue full at 0.321 s, hung up at 5.322 s: 5.001 s later (ch06-stopped.txt)
+§6.10 the retry timer doubles: 500, 1,000, 2,000, 4,000 ms; four copies cover 500 + 1,000 + 2,000 + 4,000 = 7,500 ms
+§6.10 the paused server: sent the announcement at 0.3 ms; no reply at 501.4 ms; no reply at 1502.5 ms; reply at 2002.5 ms; another reply at 2002.5 ms; another reply at 2002.5 ms (ch06-retry.txt)
+§6.10 the copies went at 0.3, 501.4, 1,502.5 ms: the gaps 501.1, 1,001.1 ms
+§6.11 the line back: 0.12 ms (0.117 to 0.133) without the register, 3.699 ms (3.648 to 3.787) with it; 3.699 / 0.12 = 30.8 (ch06-register.txt)
+§6.11 tiny: 1 ms a message: 1,000 / 1 = 1,000 a second; 4 ms: 1,000 / 4 = 250
+§6.11 one loop that waits 3.699 ms for each message: 1,000 / 3.699 = 270 messages a second, for every phone together
+§6.11 the bathing day's 33,333 messages a second would need 33,333 × 3.699 ms = 123.3 s of waiting every second
+-- answers --
+1. last heard at 9,500 ms, a quiet timer of 10,000: hung up at 9,500 + 10,000 = 19,500 ms, 19.5 s; the timer was set 3 times
+2. a million phones, one message a minute: 1,000,000 / 60 = 16,667 resets a second; at 0.38 ms each, 16,667 × 0.38 ms = 6.3 s of work a second, 6.3 cores
+3. now 0, due 300 ms: level 1, slot 4 (the wheel wakes at 256, 300 ms)
+3. now 0, due 5,000 ms: level 2, slot 1 (the wheel wakes at 4,096, 4,992, 5,000 ms)
+3. now 0, due 70,000 ms: level 2, slot 17 (the wheel wakes at 69,632, 69,952, 70,000 ms)

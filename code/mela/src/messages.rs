@@ -7,6 +7,14 @@
 //!
 //! Also here: Chetan's phone on the weak network (`mela weak`), which
 //! sends in pieces and reads slowly, to make all of this happen on demand.
+//!
+//! Chapter 6 adds timers: with `idle`, every phone has a quiet timer, set
+//! when it connects and set again whenever bytes move on its line; a phone
+//! whose timer fires has said nothing, and taken nothing, for that long,
+//! and is hung up on. The loop's wait lasts until the nearest timer is
+//! due. Also here: the desk's announcement with a retry timer
+//! (`call_with_retry`), and, for the chapter's last wall, `register`: a
+//! line on disk for every message, written from inside the loop.
 
 use crate::buffer::{InBuf, WriteQueue, frame};
 use crate::echo::{GUDIYA, photo, say};
@@ -15,6 +23,8 @@ use crate::readiness::accept;
 use crate::sys::cpu::own_cpu;
 use crate::sys::memory::resident_kib;
 use crate::sys::sockopt::{self, Room};
+use crate::timer::{Clock, Handle, Heap, Kind, Ms, Timers};
+use std::fs::File;
 use std::io::{self, ErrorKind, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::os::fd::AsRawFd;
@@ -36,7 +46,7 @@ pub enum WhenFull {
 }
 
 /// How the loop runs.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct Options {
     /// The most bytes a phone's write queue may hold before `when_full`;
     /// None: no cap, the queue grows as long as there are replies.
@@ -48,6 +58,14 @@ pub struct Options {
     pub sndbuf: Option<usize>,
     /// Print every wake-up and what the loop did with it (`--show`).
     pub show: bool,
+    /// Chapter 6: hang up on a phone after this many ms with no bytes
+    /// moving on its line, either way (`--idle SECONDS`).
+    pub idle: Option<Ms>,
+    /// Chapter 6: which structure keeps the timers (`--timers`).
+    pub timers: Kind,
+    /// Chapter 6: append every whole message to this file and wait until
+    /// it is on the disk, inside the loop (`--register FILE`).
+    pub register: Option<std::path::PathBuf>,
 }
 
 impl Default for Options {
@@ -58,6 +76,9 @@ impl Default for Options {
             always_writable: false,
             sndbuf: None,
             show: false,
+            idle: None,
+            timers: Kind::Wheel,
+            register: None,
         }
     }
 }
@@ -74,6 +95,11 @@ struct Phone {
     /// The last write was told "not now": wait for room before the next.
     blocked: bool,
     messages: u64,
+    /// Chapter 6: bytes read and written so far, and the quiet timer.
+    moved: u64,
+    timer: Option<Handle>,
+    /// When bytes last moved on the line (the loop's clock).
+    since: Ms,
 }
 
 /// The loop's running totals, read once a second by the report thread.
@@ -90,6 +116,13 @@ struct Totals {
     paused: AtomicU64,
     dropped: AtomicU64,
     refused: AtomicU64,
+    /// Chapter 6: timers held, phones hung up on for silence, and how late
+    /// their timers fired, in µs (the sum, and the most).
+    timers: AtomicU64,
+    silent: AtomicU64,
+    late_us: AtomicU64,
+    latest_us: AtomicU64,
+    idle_ms: AtomicU64,
 }
 
 /// Why the loop hangs up on a phone.
@@ -98,6 +131,8 @@ enum Gone {
     Broken(io::Error),
     Full(usize),
     BadMessage(String),
+    /// Nothing moved for this many ms; the timer fired this late.
+    Silent(f64, f64),
 }
 
 /// The event loop for whole messages.
@@ -111,16 +146,27 @@ pub fn serve_messages(
         poller.watch(l.as_raw_fd(), Trigger::Level)?;
     }
     let totals = Arc::new(Totals::default());
+    totals.idle_ms.store(opts.idle.unwrap_or(0), Relaxed);
     if !opts.show {
         report_every_second(Arc::clone(&totals));
     }
+    let mut register = match &opts.register {
+        Some(path) => {
+            Some(File::options().create(true).append(true).open(path)?)
+        }
+        None => None,
+    };
     let mut phones: Vec<Option<Phone>> = Vec::new();
     let (mut buf, mut next_n) = (vec![0u8; READ_MAX], 1u64);
     let (mut wakeups, mut looked) = (0u64, 0u64);
     let (mut for_writing, mut nothing_to_write) = (0u64, 0u64);
+    let (clock, mut timers) = (Clock::start(), opts.timers.make());
+    let mut fired = Vec::new();
     loop {
+        // Sleep until a line is lit, or until the nearest timer is due.
+        let timeout = clock.timeout(timers.next_due());
         let t = Instant::now();
-        let lit = match poller.wait(-1) {
+        let lit = match poller.wait(timeout) {
             Ok(lit) => lit,
             Err(e) if e.kind() == ErrorKind::Interrupted => continue,
             Err(e) => return Err(e),
@@ -129,20 +175,54 @@ pub fn serve_messages(
         looked += lit as u64;
         if opts.show {
             let ms = t.elapsed().as_secs_f64() * 1000.0;
+            let until = match timeout {
+                -1 => String::new(),
+                t => format!(" (timeout {t} ms)"),
+            };
             say(&format!(
-                "wake-up {wakeups}: {KERNEL} waited {ms:.3} ms, {lit} lit"
+                "wake-up {wakeups}: {KERNEL} waited {ms:.3} ms{until}, {lit} \
+                 lit"
             ));
+        }
+        // Then the timers that are due: phones that said nothing.
+        let now = clock.now();
+        fired.clear();
+        let moved = timers.fire(now, &mut fired);
+        if opts.show && moved > 0 {
+            say(&format!(
+                "  timers: none due; the wheel moved {moved} down a level"
+            ));
+        }
+        for &what in &fired {
+            let (at, n) = ((what & 0xffff_ffff) as usize, what >> 32);
+            let Some(p) = phones.get_mut(at).and_then(Option::as_mut) else {
+                continue;
+            };
+            if p.n != n {
+                continue; // a timer left by a phone that has gone
+            }
+            let due = p.timer.take().map_or(0, |h| h.due());
+            let at_f = clock.now_f();
+            let (quiet, late) = (at_f - p.since as f64, at_f - due as f64);
+            totals.late_us.fetch_add((late * 1000.0) as u64, Relaxed);
+            totals.latest_us.fetch_max((late * 1000.0) as u64, Relaxed);
+            totals.silent.fetch_add(1, Relaxed);
+            let p = phones[at].take().expect("there");
+            let held = (p.out.len(), p.inb.len());
+            hang_up(p, Gone::Silent(quiet, late), held, &opts, &totals);
         }
         for i in 0..lit {
             let lamp = poller.lit(i);
             if let Some(l) = listeners.iter().find(|l| l.as_raw_fd() == lamp.fd)
             {
                 while let Some((line, from)) = accept(l)? {
-                    let p = welcome(&poller, line, from, next_n, &opts)?;
+                    let mut p = welcome(&poller, line, from, next_n, &opts)?;
                     let at = p.line.as_raw_fd() as usize;
                     if phones.len() <= at {
                         phones.resize_with(at + 1, || None);
                     }
+                    p.since = now;
+                    set_quiet_timer(&mut p, timers.as_mut(), now, &opts);
                     phones[at] = Some(p);
                     next_n += 1;
                     totals.phones.fetch_add(1, Relaxed);
@@ -159,34 +239,30 @@ pub fn serve_messages(
                     nothing_to_write += 1;
                 }
             }
-            let before = (p.out.len(), p.inb.len(), p.messages);
-            let gone = serve(p, lamp, &mut buf, &opts);
+            let before = (p.out.len(), p.inb.len(), p.messages, p.moved);
+            let gone = serve(p, lamp, &mut buf, &opts, register.as_mut());
             let gone = gone.or_else(|| settle(&poller, p, &opts, &totals));
-            let after = (p.out.len(), p.inb.len(), p.messages);
+            let after = (p.out.len(), p.inb.len(), p.messages, p.moved);
             totals.messages.fetch_add(after.2 - before.2, Relaxed);
             if let Some(why) = gone {
-                if opts.show {
-                    say(&format!("  phone {}: {}", p.n, said(&why)));
+                if let Some(h) = p.timer.take() {
+                    timers.cancel(h);
                 }
-                match why {
-                    Gone::Full(_) => totals.dropped.fetch_add(1, Relaxed),
-                    Gone::BadMessage(_) => totals.refused.fetch_add(1, Relaxed),
-                    _ => 0,
-                };
-                if !p.reading {
-                    totals.paused.fetch_sub(1, Relaxed);
-                }
-                totals.queued.fetch_sub(before.0 as u64, Relaxed);
-                totals.pending.fetch_sub(before.1 as u64, Relaxed);
-                totals.phones.fetch_sub(1, Relaxed);
-                phones[at] = None; // closing it takes it off the kernel's list
+                let p = phones[at].take().expect("there");
+                hang_up(p, why, (before.0, before.1), &opts, &totals);
                 continue;
+            }
+            if after.3 != before.3 {
+                // Bytes moved: the phone is not silent. Set its timer again.
+                p.since = now;
+                set_quiet_timer(p, timers.as_mut(), now, &opts);
             }
             totals.queued.fetch_add(after.0 as u64, Relaxed);
             totals.queued.fetch_sub(before.0 as u64, Relaxed);
             totals.pending.fetch_add(after.1 as u64, Relaxed);
             totals.pending.fetch_sub(before.1 as u64, Relaxed);
         }
+        totals.timers.store(timers.len() as u64, Relaxed);
         // Stored together, after the wake-up, so a report line's counts
         // agree with each other.
         totals.wakeups.store(wakeups, Relaxed);
@@ -194,6 +270,56 @@ pub fn serve_messages(
         totals.for_writing.store(for_writing, Relaxed);
         totals.nothing_to_write.store(nothing_to_write, Relaxed);
     }
+}
+
+/// Chapter 6: the phone's quiet timer, set again from `now`: the old one
+/// is cancelled and a new one added, due `idle` ms from now. Its `what`
+/// is the phone's file descriptor and number, so a timer left over from a
+/// phone that has gone never hangs up the next phone on that descriptor.
+fn set_quiet_timer(
+    p: &mut Phone,
+    timers: &mut dyn Timers,
+    now: Ms,
+    opts: &Options,
+) {
+    let Some(idle) = opts.idle else { return };
+    if let Some(h) = p.timer.take() {
+        timers.cancel(h);
+    }
+    let what = p.n << 32 | p.line.as_raw_fd() as u64;
+    p.timer = Some(timers.add(now + idle, what));
+    if opts.show {
+        say(&format!(
+            "  phone {}: quiet timer set, due in {idle} ms",
+            p.n
+        ));
+    }
+}
+
+/// Hangs up on a phone (dropping it closes its socket, which takes it off
+/// the kernel's list) and counts why. `held`: the bytes the totals hold
+/// for its queue and its input buffer.
+fn hang_up(
+    p: Phone,
+    why: Gone,
+    held: (usize, usize),
+    opts: &Options,
+    totals: &Totals,
+) {
+    if opts.show {
+        say(&format!("  phone {}: {}", p.n, said(&why)));
+    }
+    match why {
+        Gone::Full(_) => totals.dropped.fetch_add(1, Relaxed),
+        Gone::BadMessage(_) => totals.refused.fetch_add(1, Relaxed),
+        _ => 0,
+    };
+    if !p.reading {
+        totals.paused.fetch_sub(1, Relaxed);
+    }
+    totals.queued.fetch_sub(held.0 as u64, Relaxed);
+    totals.pending.fetch_sub(held.1 as u64, Relaxed);
+    totals.phones.fetch_sub(1, Relaxed);
 }
 
 /// A new phone: watched for reading (and, with `--always-writable`, for
@@ -230,6 +356,9 @@ fn welcome(
         writing: opts.always_writable,
         blocked: false,
         messages: 0,
+        moved: 0,
+        timer: None,
+        since: 0,
     })
 }
 
@@ -240,6 +369,7 @@ fn serve(
     lamp: Lit,
     buf: &mut [u8],
     opts: &Options,
+    mut register: Option<&mut File>,
 ) -> Option<Gone> {
     if lamp.read && p.reading {
         if opts.show {
@@ -254,6 +384,7 @@ fn serve(
             Ok(0) => return Some(Gone::HungUp),
             Ok(n) => {
                 p.inb.push(&buf[..n]);
+                p.moved += n as u64;
                 if opts.show {
                     say(&format!(
                         "  read phone {} -> {n} bytes; in its input buffer: \
@@ -283,7 +414,7 @@ fn serve(
     // whole message left in the input buffer: so a phone that is read
     // again has less than one message waiting in it.
     loop {
-        if let Err(e) = take(p, opts) {
+        if let Err(e) = take(p, opts, register.as_deref_mut()) {
             return Some(e);
         }
         if p.blocked || p.out.is_empty() {
@@ -313,11 +444,31 @@ fn serve(
 
 /// Takes the whole messages out of the input buffer and queues a reply to
 /// each (the same message, framed), while the queue is below the cap.
-fn take(p: &mut Phone, opts: &Options) -> Result<(), Gone> {
+fn take(
+    p: &mut Phone,
+    opts: &Options,
+    mut register: Option<&mut File>,
+) -> Result<(), Gone> {
     while !full(p, opts) {
         match p.inb.take_message() {
             Ok(Some(body)) => {
                 p.messages += 1;
+                if let Some(file) = register.as_deref_mut() {
+                    // The desk's register: the message on disk before its
+                    // reply goes out. sync_all waits for the disk, and the
+                    // whole loop waits with it.
+                    let end: &[u8] = match body.last() {
+                        Some(b'\n') => b"",
+                        _ => b"\n",
+                    };
+                    let done = file
+                        .write_all(&body)
+                        .and_then(|_| file.write_all(end))
+                        .and_then(|_| file.sync_all());
+                    if let Err(e) = done {
+                        return Err(Gone::Broken(e));
+                    }
+                }
                 if opts.show {
                     say(&format!(
                         "  message {} from phone {}: {} bytes, whole; reply \
@@ -341,6 +492,7 @@ fn take(p: &mut Phone, opts: &Options) -> Result<(), Gone> {
 fn flush(p: &mut Phone, opts: &Options) -> io::Result<()> {
     let did = p.out.write_to(&mut p.line)?;
     p.blocked = did.not_now;
+    p.moved += did.writes.iter().sum::<usize>() as u64;
     if opts.show {
         for n in &did.writes {
             say(&format!("  write phone {} -> {n} bytes", p.n));
@@ -415,6 +567,10 @@ fn said(why: &Gone) -> String {
         Gone::Broken(e) => format!("{e}: hung up"),
         Gone::Full(n) => format!("queue full at {n} bytes: hanging up"),
         Gone::BadMessage(e) => format!("{e}: hanging up"),
+        Gone::Silent(ms, late) => format!(
+            "nothing moved for {ms:.3} ms: the quiet timer fired, {late:.3} \
+             ms after it was due: hanging up"
+        ),
     }
 }
 
@@ -477,6 +633,27 @@ fn report_every_second(t: Arc<Totals>) {
                 system,
                 user
             ));
+            let silent = t.silent.load(Relaxed);
+            if t.idle_ms.load(Relaxed) > 0 {
+                say(&format!(
+                    "timers: {} held; phones hung up on, silent for {} ms: \
+                     {silent}{}",
+                    t.timers.load(Relaxed),
+                    t.idle_ms.load(Relaxed),
+                    if silent == 0 {
+                        String::new()
+                    } else {
+                        format!(
+                            " (the timers fired late by {:.3} ms on average, \
+                             at most {:.3} ms)",
+                            t.late_us.load(Relaxed) as f64
+                                / silent as f64
+                                / 1e3,
+                            t.latest_us.load(Relaxed) as f64 / 1e3
+                        )
+                    }
+                ));
+            }
             let gone = (t.dropped.load(Relaxed), t.refused.load(Relaxed));
             if gone.0 > 0 {
                 say(&format!("phones hung up on, queue full: {}", gone.0));
@@ -639,6 +816,117 @@ fn is_timeout(e: &io::Error) -> bool {
     matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut)
 }
 
+// --- the desk's announcement, with a retry timer: `mela call --retry` ---
+
+/// The desk sends `line` (framed) and sets a retry timer. The reply
+/// cancels it; if the timer fires first, the desk sends the line again and
+/// sets the timer for twice as long, up to `tries` sends. Then it listens
+/// for `linger` ms more and counts the replies to the extra copies. Prints
+/// each step with its time; returns how many copies it sent.
+pub fn call_with_retry(
+    to: SocketAddr,
+    line: &[u8],
+    first_ms: Ms,
+    tries: u32,
+    linger: Ms,
+) -> io::Result<u32> {
+    let clock = Clock::start();
+    let mut desk = TcpStream::connect(to)?;
+    desk.set_nonblocking(true)?;
+    let me = desk.local_addr()?;
+    let step = |what: String| {
+        println!("desk {me}: {:.1} ms: {what}", clock.now_f());
+    };
+    let mut poller = Poller::new(4)?;
+    poller.watch(desk.as_raw_fd(), Trigger::Level)?;
+    let mut timers = Heap::default();
+    let framed = frame(line);
+    let (mut sent, mut wait, mut replies) = (1u32, first_ms, 0u32);
+    send_all(&mut desk, &framed)?;
+    let mut retry = Some(timers.add(clock.now() + wait, 0));
+    step(format!(
+        "sent the announcement, {} bytes (copy 1); retry timer due in \
+         {wait} ms",
+        framed.len()
+    ));
+    let mut stop_at = None;
+    let (mut inb, mut buf, mut fired) = (InBuf::default(), [0u8; 4096], vec![]);
+    loop {
+        let next = match stop_at {
+            Some(at) => Some(at),
+            None => timers.next_due(),
+        };
+        let lit = poller.wait(clock.timeout(next))?;
+        let now = clock.now();
+        fired.clear();
+        timers.fire(now, &mut fired);
+        if !fired.is_empty() {
+            if sent == tries {
+                step(format!("no reply after {sent} copies: giving up"));
+                return Err(io::Error::other("no reply"));
+            }
+            send_all(&mut desk, &framed)?;
+            (sent, wait) = (sent + 1, wait * 2);
+            retry = Some(timers.add(now + wait, 0));
+            step(format!(
+                "no reply: the retry timer fired; sent it again (copy \
+                 {sent}); retry timer due in {wait} ms"
+            ));
+        }
+        if lit > 0 {
+            match desk.read(&mut buf) {
+                Ok(0) => return Err(ErrorKind::UnexpectedEof.into()),
+                Ok(n) => inb.push(&buf[..n]),
+                Err(e) if e.kind() == ErrorKind::WouldBlock => {}
+                Err(e) => return Err(e),
+            }
+            while let Some(body) = inb
+                .take_message()
+                .map_err(|e| io::Error::other(e.to_string()))?
+            {
+                replies += 1;
+                if body != line {
+                    return Err(io::Error::other("a reply differs"));
+                }
+                if let Some(h) = retry.take() {
+                    timers.cancel(h);
+                    step(format!(
+                        "reply, {} bytes, the same as sent: retry timer \
+                         cancelled",
+                        body.len() + 4
+                    ));
+                    stop_at = Some(clock.now() + linger);
+                } else {
+                    step("another reply: the same announcement again".into());
+                }
+            }
+        }
+        if stop_at.is_some_and(|at| clock.now() >= at) {
+            let s = |n: u32, one: &str, many: &str| {
+                format!("{n} {}", if n == 1 { one } else { many })
+            };
+            step(format!(
+                "{} sent, {} back, {} fired",
+                s(sent, "copy", "copies"),
+                s(replies, "reply", "replies"),
+                s(sent - 1, "retry timer", "retry timers")
+            ));
+            return Ok(sent);
+        }
+    }
+}
+
+/// Writes all of `bytes` on a non-blocking line that has room (a desk's
+/// one announcement always fits in the kernel's room).
+fn send_all(line: &mut TcpStream, bytes: &[u8]) -> io::Result<()> {
+    let n = line.write(bytes)?;
+    if n == bytes.len() {
+        Ok(())
+    } else {
+        Err(io::Error::other("the kernel took only part"))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -690,6 +978,49 @@ mod tests {
         // weak_for checks nothing itself; a reset would end it early.
         let (sent, back) = weak_for(a, w, 1).unwrap();
         assert!(sent > 0 && back > 0);
+    }
+
+    #[test]
+    fn a_silent_phone_is_hung_up_on() {
+        let a = start(Options {
+            idle: Some(200),
+            timers: Kind::Heap,
+            ..Options::default()
+        });
+        let line = frame(GUDIYA.as_bytes());
+        let t = Instant::now();
+        let mut p = call(a, &line, Duration::from_secs(5)).unwrap();
+        // Silent from here: the server hangs up after 200 ms.
+        let mut b = [0u8; 1];
+        assert_eq!(p.read(&mut b).unwrap(), 0);
+        let ms = t.elapsed().as_millis();
+        assert!((200..2000).contains(&ms), "{ms}");
+    }
+
+    #[test]
+    fn a_phone_that_talks_keeps_its_line() {
+        for timers in [Kind::List, Kind::Heap, Kind::Wheel] {
+            let a = start(Options {
+                idle: Some(300),
+                timers,
+                ..Options::default()
+            });
+            let line = frame(GUDIYA.as_bytes());
+            let mut p = call(a, &line, Duration::from_secs(5)).unwrap();
+            for _ in 0..8 {
+                thread::sleep(Duration::from_millis(100));
+                p.write_all(&line).unwrap();
+                let mut back = vec![0u8; line.len()];
+                p.read_exact(&mut back).unwrap();
+            }
+        }
+    }
+
+    #[test]
+    fn the_desk_retries_once_the_server_answers() {
+        let a = start(Options::default());
+        let sent = call_with_retry(a, GUDIYA.as_bytes(), 500, 4, 50).unwrap();
+        assert_eq!(sent, 1); // the reply came before the timer
     }
 
     #[test]

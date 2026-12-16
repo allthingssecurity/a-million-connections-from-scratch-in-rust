@@ -1,0 +1,12 @@
+# mela clocks --for 8; at about 2.5 s: sudo date -s @$(($(date +%s) - 120)); at about 5.5 s: sudo date -s @$(($(date +%s) + 120))
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+mela clocks: started at 00:36:23 (UTC); a timer for 10 s set on each clock
+mela clocks: time of day 00:36:24; since the start: by the time of day 1.002 s, by the monotonic clock 1.002 s; the timer is due in 8.998 s by the time of day, 8.998 s by the monotonic clock
+mela clocks: time of day 00:36:25; since the start: by the time of day 2.004 s, by the monotonic clock 2.004 s; the timer is due in 7.996 s by the time of day, 7.996 s by the monotonic clock
+mela clocks: time of day 00:34:26; since the start: by the time of day -117.500 s, by the monotonic clock 3.000 s; the timer is due in 127.500 s by the time of day, 7.000 s by the monotonic clock
+mela clocks: time of day 00:34:27; since the start: by the time of day -116.495 s, by the monotonic clock 4.005 s; the timer is due in 126.495 s by the time of day, 5.995 s by the monotonic clock
+mela clocks: time of day 00:34:28; since the start: by the time of day -115.495 s, by the monotonic clock 5.005 s; the timer is due in 125.495 s by the time of day, 4.995 s by the monotonic clock
+mela clocks: time of day 00:36:29; since the start: by the time of day 5.492 s, by the monotonic clock 6.005 s; the timer is due in 4.508 s by the time of day, 3.995 s by the monotonic clock
+mela clocks: time of day 00:36:30; since the start: by the time of day 6.492 s, by the monotonic clock 7.005 s; the timer is due in 3.508 s by the time of day, 2.995 s by the monotonic clock
+mela clocks: time of day 00:36:31; since the start: by the time of day 7.492 s, by the monotonic clock 8.005 s; the timer is due in 2.508 s by the time of day, 1.995 s by the monotonic clock

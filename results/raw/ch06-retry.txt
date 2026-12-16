@@ -1,0 +1,15 @@
+# mela echo --port 2300 --kqueue --messages; mela call --port 2300 --framed --retry 500; then the same with the server paused for 2 s (kill -STOP, sleep 2, kill -CONT)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## the desk, the server answering
+desk 127.0.0.1:51395: 0.4 ms: sent the announcement, 92 bytes (copy 1); retry timer due in 500 ms
+desk 127.0.0.1:51395: 0.5 ms: reply, 92 bytes, the same as sent: retry timer cancelled
+desk 127.0.0.1:51395: 501.5 ms: 1 copy sent, 1 reply back, 0 retry timers fired
+## the desk, the server paused for 2 s
+desk 127.0.0.1:51396: 0.3 ms: sent the announcement, 92 bytes (copy 1); retry timer due in 500 ms
+desk 127.0.0.1:51396: 501.4 ms: no reply: the retry timer fired; sent it again (copy 2); retry timer due in 1000 ms
+desk 127.0.0.1:51396: 1502.5 ms: no reply: the retry timer fired; sent it again (copy 3); retry timer due in 2000 ms
+desk 127.0.0.1:51396: 2002.5 ms: reply, 92 bytes, the same as sent: retry timer cancelled
+desk 127.0.0.1:51396: 2002.5 ms: another reply: the same announcement again
+desk 127.0.0.1:51396: 2002.5 ms: another reply: the same announcement again
+desk 127.0.0.1:51396: 2503.5 ms: 3 copies sent, 3 replies back, 2 retry timers fired

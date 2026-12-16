@@ -1,0 +1,64 @@
+# mela echo --port 10000 --epoll --messages --idle 10 --timers list --show; mela call --port 10000 --framed --hold 15; 3 s later, mela call --port 10000 --framed --hold 12
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# 5 runs, each with a fresh server
+run 1: 6 wake-ups, 2 of them with nothing lit; 2 phones hung up on after 10 s; the timers fired late by 11.907 8.393 ms
+run 2: 6 wake-ups, 2 of them with nothing lit; 2 phones hung up on after 10 s; the timers fired late by 12.825 4.300 ms
+run 3: 6 wake-ups, 2 of them with nothing lit; 2 phones hung up on after 10 s; the timers fired late by 12.723 7.878 ms
+run 4: 6 wake-ups, 2 of them with nothing lit; 2 phones hung up on after 10 s; the timers fired late by 7.183 5.987 ms
+run 5: 6 wake-ups, 2 of them with nothing lit; 2 phones hung up on after 10 s; the timers fired late by 13.172 8.550 ms
+all runs: the timers fired late by: median 8.4715 ms, lowest 4.300, highest 13.172 (10 timers)
+## the last run: the server
+mela echo: 0.000 s: listening on 127.0.0.1:10000, file descriptor 3, epoll, whole messages with a 4-byte length; a write queue that grows without limit; asking for room to write only while the queue is not empty; a phone with nothing moving for 10000 ms is hung up on (timers: list)
+mela echo: 0.100 s: wake-up 1: epoll waited 99.284 ms, 1 lit
+mela echo: 0.100 s:   accept -> phone 1, 127.0.0.1:38796, file descriptor 5
+mela echo: 0.100 s:   phone 1: quiet timer set, due in 10000 ms
+mela echo: 0.100 s: wake-up 2: epoll waited 0.055 ms (timeout 10000 ms), 1 lit
+mela echo: 0.100 s:   lit: phone 1, file descriptor 5
+mela echo: 0.100 s:   read phone 1 -> 92 bytes; in its input buffer: 92 bytes
+mela echo: 0.100 s:   message 1 from phone 1: 88 bytes, whole; reply queued
+mela echo: 0.100 s:   write phone 1 -> 92 bytes
+mela echo: 0.100 s:   phone 1: quiet timer set, due in 10000 ms
+mela echo: 3.106 s: wake-up 3: epoll waited 3005.587 ms (timeout 9999 ms), 1 lit
+mela echo: 3.106 s:   accept -> phone 2, 127.0.0.1:38802, file descriptor 6
+mela echo: 3.106 s:   phone 2: quiet timer set, due in 10000 ms
+mela echo: 3.107 s: wake-up 4: epoll waited 0.065 ms (timeout 6993 ms), 1 lit
+mela echo: 3.107 s:   lit: phone 2, file descriptor 6
+mela echo: 3.107 s:   read phone 2 -> 92 bytes; in its input buffer: 92 bytes
+mela echo: 3.107 s:   message 1 from phone 2: 88 bytes, whole; reply queued
+mela echo: 3.107 s:   write phone 2 -> 92 bytes
+mela echo: 3.107 s:   phone 2: quiet timer set, due in 10000 ms
+mela echo: 10.112 s: wake-up 5: epoll waited 7005.141 ms (timeout 6993 ms), 0 lit
+mela echo: 10.112 s:   phone 1: nothing moved for 10013.172 ms: the quiet timer fired, 13.172 ms after it was due: hanging up
+mela echo: 13.115 s: wake-up 6: epoll waited 3002.153 ms (timeout 2994 ms), 0 lit
+mela echo: 13.115 s:   phone 2: nothing moved for 10008.550 ms: the quiet timer fired, 8.550 ms after it was due: hanging up
+## the last run: phone A
+phone 127.0.0.1:38796: connected to 127.0.0.1:10000 at 0.1 ms
+phone 127.0.0.1:38796: sent 92 bytes at 0.1 ms
+phone 127.0.0.1:38796: the same 92 bytes came back at 1.0 ms
+phone 127.0.0.1:38796: holding the line for 15 s
+phone 127.0.0.1:38796: hung up at 15006.2 ms
+## the last run: phone B
+phone 127.0.0.1:38802: connected to 127.0.0.1:10000 at 0.1 ms
+phone 127.0.0.1:38802: sent 92 bytes at 0.1 ms
+phone 127.0.0.1:38802: the same 92 bytes came back at 1.1 ms
+phone 127.0.0.1:38802: holding the line for 12 s
+phone 127.0.0.1:38802: hung up at 12001.4 ms
+## the last run: strace -f -tt -e trace=epoll_pwait,accept4,recvfrom,sendto (pid scrubbed to <pid>)
+<pid>  06:04:34.406885 epoll_pwait(4, [{events=EPOLLIN, data=0x3}], 1024, -1, NULL, 8) = 1
+<pid>  06:04:34.506236 accept4(3, {sa_family=AF_INET, sin_port=htons(38796), sin_addr=inet_addr("127.0.0.1")}, [128 => 16], SOCK_CLOEXEC) = 5
+<pid>  06:04:34.506539 accept4(3, 0xfffff3d361b8, [128], SOCK_CLOEXEC) = -1 EAGAIN (Resource temporarily unavailable)
+<pid>  06:04:34.506616 epoll_pwait(4, [{events=EPOLLIN, data=0x5}], 1024, 10000, NULL, 8) = 1
+<pid>  06:04:34.506774 recvfrom(5, "\0\0\0XGudiya, 5 years, red frock, "..., 65536, 0, NULL, NULL) = 92
+<pid>  06:04:34.506967 sendto(5, "\0\0\0XGudiya, 5 years, red frock, "..., 92, MSG_NOSIGNAL, NULL, 0) = 92
+<pid>  06:04:34.507142 epoll_pwait(4, [{events=EPOLLIN, data=0x3}], 1024, 9999, NULL, 8) = 1
+<pid>  06:04:37.512827 accept4(3, {sa_family=AF_INET, sin_port=htons(38802), sin_addr=inet_addr("127.0.0.1")}, [128 => 16], SOCK_CLOEXEC) = 6
+<pid>  06:04:37.513156 accept4(3, 0xfffff3d361b8, [128], SOCK_CLOEXEC) = -1 EAGAIN (Resource temporarily unavailable)
+<pid>  06:04:37.513228 epoll_pwait(4, [{events=EPOLLIN, data=0x6}], 1024, 6993, NULL, 8) = 1
+<pid>  06:04:37.513401 recvfrom(6, "\0\0\0XGudiya, 5 years, red frock, "..., 65536, 0, NULL, NULL) = 92
+<pid>  06:04:37.513586 sendto(6, "\0\0\0XGudiya, 5 years, red frock, "..., 92, MSG_NOSIGNAL, NULL, 0) = 92
+<pid>  06:04:37.513830 epoll_pwait(4, [], 1024, 6993, NULL, 8) = 0
+<pid>  06:04:44.519206 epoll_pwait(4, [], 1024, 2994, NULL, 8) = 0
+<pid>  06:04:47.521559 epoll_pwait(4, 0xb6f39a18d2b0, 1024, -1, NULL, 8) = -1 EINTR (Interrupted system call)
+<pid>  06:04:47.916210 --- SIGTERM {si_signo=SIGTERM, si_code=SI_USER, si_pid=2267, si_uid=501} ---
+<pid>  06:04:47.916340 +++ killed by SIGTERM +++
