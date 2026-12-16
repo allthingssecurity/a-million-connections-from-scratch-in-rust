@@ -57,6 +57,37 @@ impl Kqueue {
         Ok(())
     }
 
+    /// Chapter 8: puts `fd` on the list for both, something to read and
+    /// room to write, once and for good, each told once per change
+    /// (EV_CLEAR): the library's way, and mio's.
+    pub fn watch_both(&self, fd: RawFd) -> io::Result<()> {
+        let mut changes = [empty(), empty()];
+        for (c, filter) in changes
+            .iter_mut()
+            .zip([libc::EVFILT_READ, libc::EVFILT_WRITE])
+        {
+            c.ident = fd as usize;
+            c.filter = filter;
+            c.flags = libc::EV_ADD | libc::EV_CLEAR;
+        }
+        // SAFETY: two changes, read from a live local array of two, and an
+        // empty event list (null, 0), so the kernel writes nothing back.
+        let r = unsafe {
+            libc::kevent(
+                self.kq.as_raw_fd(),
+                changes.as_ptr(),
+                2,
+                ptr::null_mut(),
+                0,
+                ptr::null(),
+            )
+        };
+        if r < 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(())
+    }
+
     /// Chapter 5: what to watch `fd` for from now on: something to read,
     /// room to write, both or neither. Both filters stay on the list; one
     /// that is switched off (EV_DISABLE) is not handed back until it is

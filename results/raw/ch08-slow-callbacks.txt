@@ -1,0 +1,25 @@
+# mela desk --register FILE --show; mela call --framed (one phone, Gudiya's announcement)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+phone 127.0.0.1:55571: connected to 127.0.0.1:2300 at 0.3 ms
+phone 127.0.0.1:55571: sent 92 bytes at 0.4 ms
+phone 127.0.0.1:55571: the same 92 bytes came back at 6.6 ms
+phone 127.0.0.1:55571: hung up at 6.7 ms
+mela desk: 0.000 s: desk on 127.0.0.1:PORT, kqueue underneath; callbacks: 120 bytes of state per phone; every message written to the register and synced in the back room (4 workers), then the receipt
+mela desk: 0.499 s: loop: wake-up 1, after 498.490 ms in kqueue: fd 3 (read) lit
+mela desk: 0.499 s: loop: 1 callback due; calling them
+mela desk: 0.499 s: desk: 498.637 ms: read: not now; callback 1 waits for a lamp
+mela desk: 0.499 s: loop: wake-up 2, after 0.007 ms in kqueue: fd 6 (write) lit
+mela desk: 0.499 s: loop: wake-up 3, after 0.001 ms in kqueue: fd 6 (read) lit
+mela desk: 0.499 s: loop: 1 callback due; calling them
+mela desk: 0.499 s: desk: 498.678 ms: a whole message, 92 bytes
+mela desk: 0.505 s: loop: wake-up 4, after 6.072 ms in kqueue: the back room's line lit
+mela desk: 0.505 s: loop: a job back from worker 2 (6.062 ms); calling its callback
+mela desk: 0.505 s: desk: 504.787 ms: back from the back room: callback 2
+mela desk: 0.505 s: desk: 504.840 ms: the receipt is written: callback 3
+mela desk: 0.505 s: loop: 1 callback due; calling them
+mela desk: 0.505 s: desk: 504.853 ms: read: not now; callback 1 waits for a lamp
+mela desk: 0.505 s: loop: wake-up 5, after 0.043 ms in kqueue: fd 6 (write) lit
+mela desk: 0.505 s: loop: wake-up 6, after 0.028 ms in kqueue: fd 6 (read) lit
+mela desk: 0.505 s: loop: 1 callback due; calling them
+mela desk: 0.505 s: desk: 504.954 ms: the phone hung up
+the register: 1 line

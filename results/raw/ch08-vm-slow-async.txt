@@ -1,0 +1,31 @@
+# mela desk --async --register FILE --show; mela call --framed (one phone, Gudiya's announcement)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+phone 127.0.0.1:57402: connected to 127.0.0.1:10000 at 0.1 ms
+phone 127.0.0.1:57402: sent 92 bytes at 0.1 ms
+phone 127.0.0.1:57402: the same 92 bytes came back at 1.3 ms
+phone 127.0.0.1:57402: hung up at 1.4 ms
+mela desk: 0.000 s: desk on 127.0.0.1:PORT, epoll underneath; async/await: a task per phone; every message written to the register and synced in the back room (4 workers), then the receipt
+mela desk: 0.000 s: executor: task 0: are you done?
+mela desk: 0.000 s: executor: task 0: not yet
+mela desk: 0.000 s: executor: task 1: are you done?
+mela desk: 0.000 s: executor: task 1: not yet
+mela desk: 0.323 s: loop: wake-up 1, after 322.695 ms in epoll: fd 3 (read) lit
+mela desk: 0.323 s: loop: 1 callback due; calling them
+mela desk: 0.323 s: executor: task 0: are you done?
+mela desk: 0.323 s: desk: the first phone's task: its future is 352 bytes, and 64 more for the task
+mela desk: 0.323 s: executor: task 0: not yet
+mela desk: 0.323 s: executor: task 2: are you done?
+mela desk: 0.323 s: desk: 322.790 ms: the task has a whole message
+mela desk: 0.323 s: executor: task 2: not yet
+mela desk: 0.323 s: loop: wake-up 2, after 0.001 ms in epoll: fd 8 (write) lit
+mela desk: 0.324 s: loop: wake-up 3, after 1.135 ms in epoll: the back room's line lit
+mela desk: 0.324 s: loop: a job back from worker 1 (1.104 ms); calling its callback
+mela desk: 0.324 s: executor: task 2: are you done?
+mela desk: 0.324 s: desk: 323.973 ms: the task wrote the receipt
+mela desk: 0.324 s: executor: task 2: not yet
+mela desk: 0.324 s: loop: wake-up 4, after 0.054 ms in epoll: fd 8 (read, write) lit
+mela desk: 0.324 s: loop: 1 callback due; calling them
+mela desk: 0.324 s: executor: task 2: are you done?
+mela desk: 0.324 s: desk: 324.049 ms: the phone hung up; the task is done
+mela desk: 0.324 s: executor: task 2: done
+the register: 1 line

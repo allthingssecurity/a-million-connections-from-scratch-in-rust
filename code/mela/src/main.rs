@@ -17,7 +17,10 @@
 //! `--wake`, `--jobs-max`, and `--hash`, a job for a core), `call --ping`
 //! and two-message calls, `mela crowd` (phones that talk without a pause),
 //! `mela jobs` (Chetan's measurement of the work that blocks) and `mela
-//! wake` (the cost of one wake-up):
+//! wake` (the cost of one wake-up). Chapter 8 adds `mela desk`, the desk
+//! on mela's loop as a library: no `--kqueue` or `--epoll`, the same
+//! command on both kernels, with callbacks or, with `--async`, a task per
+//! phone:
 //!
 //!   mela echo [--port 2300] [--threads | --ask [--sleep MS] [--show]
 //!             | --select [--set-bits N] | --poll [--wait MS] [--show]
@@ -42,11 +45,14 @@
 //!   mela jobs --job fsync|read|lookup|hash [--workers N | --thread-per-job]
 //!             [--jobs N] [--file FILE] [--wake pipe|eventfd|user]
 //!   mela wake [--wake pipe|eventfd|user] [--times N]
+//!   mela desk [--port 2300] [--ports N] [--async] [--register FILE
+//!             [--no-sync]] [--workers N] [--show]
 //!
 //! Every server listens on 127.0.0.1 only, so nothing outside this
 //! machine can reach it.
 
 use mela::buffer::frame;
+use mela::desk;
 use mela::echo;
 use mela::event_loop;
 use mela::messages::{self, WhenFull};
@@ -87,6 +93,8 @@ const USAGE: &str =
        mela jobs --job fsync|read|lookup|hash [--workers N | --thread-per-job]
                  [--jobs N] [--file FILE] [--wake pipe|eventfd|user]
        mela wake [--wake pipe|eventfd|user] [--times N]
+       mela desk [--port P] [--ports N] [--async] [--register FILE
+                 [--no-sync]] [--workers N] [--show]
        mela --version";
 
 fn main() -> ExitCode {
@@ -151,6 +159,8 @@ struct Opts {
     job: Option<String>,
     jobs: Option<usize>,
     file: Option<String>,
+    tasks: bool,
+    no_sync: bool,
 }
 
 fn parse(args: &[String]) -> Result<Opts, String> {
@@ -204,6 +214,8 @@ fn parse(args: &[String]) -> Result<Opts, String> {
         job: None,
         jobs: None,
         file: None,
+        tasks: false,
+        no_sync: false,
     };
     let mut it = args.iter();
     while let Some(a) = it.next() {
@@ -245,6 +257,8 @@ fn parse(args: &[String]) -> Result<Opts, String> {
             "--jobs" => o.jobs = Some(num(&value("--jobs")?)?),
             "--file" => o.file = Some(value("--file")?),
             "--hash" => o.hash = true,
+            "--async" => o.tasks = true,
+            "--no-sync" => o.no_sync = true,
             "--thread-per-job" => o.thread_per_job = true,
             "--ping" => o.ping = true,
             "--hang-up" => o.hang_up = true,
@@ -290,6 +304,7 @@ fn run(args: &[String]) -> Result<(), String> {
         "crowd" => crowd(at, &o),
         "jobs" => jobs(&o),
         "wake" => wake(&o),
+        "desk" => desk(at, &o),
         _ => Err(USAGE.into()),
     }
 }
@@ -566,6 +581,61 @@ fn serve_messages(
         fds.join(" and ")
     ));
     messages::serve_messages(listeners, opts).map_err(|e| e.to_string())
+}
+
+/// `mela desk`: the desk on mela's loop as a library, on `--ports` ports
+/// from `--port` up. One command for both kernels.
+fn desk(at: SocketAddr, o: &Opts) -> Result<(), String> {
+    echo::set_name("desk");
+    if o.no_sync && o.register.is_none() {
+        return Err("--no-sync goes with --register".into());
+    }
+    if o.ports == 0 || o.workers == Some(0) {
+        return Err("--ports and --workers from 1".into());
+    }
+    let mut listeners = Vec::new();
+    for k in 0..o.ports {
+        let port = at.port().checked_add(k).ok_or("--ports: past 65535")?;
+        let a = SocketAddr::new(at.ip(), port);
+        listeners.push(TcpListener::bind(a).map_err(|e| format!("{a}: {e}"))?);
+    }
+    let opts = desk::Options {
+        register: o.register.as_ref().map(Into::into),
+        sync: !o.no_sync,
+        workers: o.workers.unwrap_or(4),
+        show: o.show,
+    };
+    let ports = if o.ports == 1 {
+        String::new()
+    } else {
+        format!(" to {}", at.port() + o.ports - 1)
+    };
+    let job = match (&opts.register, opts.sync) {
+        (None, _) => "the receipt sent at once".to_string(),
+        (Some(_), s) => format!(
+            "every message written to the register{} in the back room \
+             ({} workers), then the receipt",
+            if s { " and synced" } else { ", not synced," },
+            opts.workers
+        ),
+    };
+    let style = if o.tasks {
+        "async/await: a task per phone".to_string()
+    } else {
+        format!(
+            "callbacks: {} bytes of state per phone",
+            desk::phone_bytes()
+        )
+    };
+    echo::say(&format!(
+        "desk on {at}{ports}, {KERNEL} underneath; {style}; {job}"
+    ));
+    let done = if o.tasks {
+        desk::serve_with_tasks(listeners, opts)
+    } else {
+        desk::serve_with_callbacks(listeners, opts)
+    };
+    done.map_err(|e| e.to_string())
 }
 
 /// `mela weak`: Chetan's phone on the weak network: it sends in pieces and

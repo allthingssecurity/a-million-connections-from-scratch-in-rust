@@ -44,6 +44,9 @@ impl fmt::Display for FrameError {
     }
 }
 
+/// Chapter 8: so that a bad length can travel as an `io::Error`.
+impl std::error::Error for FrameError {}
+
 /// The input buffer: bytes that have come in, waiting to make a message.
 #[derive(Default)]
 pub struct InBuf {

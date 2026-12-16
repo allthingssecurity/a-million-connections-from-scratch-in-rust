@@ -1,0 +1,48 @@
+# strace -f -e trace=epoll_create1,epoll_ctl,epoll_pwait,eventfd2,accept4 (one phone: mela call --framed); strace -f -c (mela crowd --phones 100 --for 3)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+== mio-echo (mio 1.2.6): one phone
+epoll_create1(EPOLL_CLOEXEC)      = 3
+epoll_ctl(3, EPOLL_CTL_ADD, 4, {events=EPOLLIN|EPOLLRDHUP|EPOLLET, data=0}) = 0
+epoll_pwait(3, [{events=EPOLLIN, data=0}], 1024, -1, NULL, 8) = 1
+accept4(4, {sa_family=AF_INET, sin_port=htons(35946), sin_addr=inet_addr("127.0.0.1")}, [128 => 16], SOCK_CLOEXEC|SOCK_NONBLOCK) = 5
+epoll_ctl(3, EPOLL_CTL_ADD, 5, {events=EPOLLIN|EPOLLOUT|EPOLLRDHUP|EPOLLET, data=0x1}) = 0
+accept4(4, 0xffffd3e68478, [128], SOCK_CLOEXEC|SOCK_NONBLOCK) = -1 EAGAIN (Resource temporarily unavailable)
+epoll_pwait(3, [{events=EPOLLIN|EPOLLOUT, data=0x1}], 1024, -1, NULL, 8) = 1
+epoll_pwait(3, 0xbd025be9bdf0, 1024, -1, NULL, 8) = -1 EINTR (Interrupted system call)
+Chetan's count: 31366 messages back: 10455.3 a second; each back in: median 0.092 ms, lowest 0.055 ms, highest 3018.101 ms
+== mio-echo: the calls while 100 phones talk
+% time     seconds  usecs/call     calls    errors syscall
+------ ----------- ----------- --------- --------- ------------------
+ 34.28    0.153793           4     31572       106 recvfrom
+ 64.87    0.291028           9     31366           sendto
+  0.15    0.000668           6       101           epoll_ctl
+  0.18    0.000816           8       101         1 accept4
+  0.02    0.000097           5        19           write
+  0.02    0.000102          17         6         1 epoll_pwait
+  0.01    0.000051          10         5           read
+------ ----------- ----------- --------- --------- ------------------
+== mela desk --async: one phone
+epoll_create1(EPOLL_CLOEXEC)      = 4
+eventfd2(0, EFD_CLOEXEC|EFD_NONBLOCK) = 5
+epoll_ctl(4, EPOLL_CTL_ADD, 5, {events=EPOLLIN, data=0x5}) = 0
+epoll_ctl(4, EPOLL_CTL_ADD, 3, {events=EPOLLIN|EPOLLET, data=0x3}) = 0
+accept4(3, 0xffffed166c88, [128], SOCK_CLOEXEC) = -1 EAGAIN (Resource temporarily unavailable)
+epoll_pwait(4, [{events=EPOLLIN, data=0x3}], 1024, 1000, NULL, 8) = 1
+accept4(3, {sa_family=AF_INET, sin_port=htons(36750), sin_addr=inet_addr("127.0.0.1")}, [128 => 16], SOCK_CLOEXEC) = 7
+epoll_ctl(4, EPOLL_CTL_ADD, 7, {events=EPOLLIN|EPOLLOUT|EPOLLRDHUP|EPOLLET, data=0x7}) = 0
+accept4(3, 0xffffed166c88, [128], SOCK_CLOEXEC) = -1 EAGAIN (Resource temporarily unavailable)
+epoll_pwait(4, 0xc1a5eeaa3fb0, 1024, 900, NULL, 8) = -1 EINTR (Interrupted system call)
+Chetan's count: 30759 messages back: 10253.0 a second; each back in: median 0.093 ms, lowest 0.066 ms, highest 3017.830 ms
+== mela desk --async: the calls while 100 phones talk
+% time     seconds  usecs/call     calls    errors syscall
+------ ----------- ----------- --------- --------- ------------------
+  4.31    0.151976           4     30966       107 recvfrom
+  8.12    0.286010           9     30759           sendto
+  0.02    0.000680           6       102           epoll_ctl
+  0.03    0.000935           9       102         2 accept4
+  0.02    0.000600           5       101           ioctl
+  0.00    0.000016           2         7           read
+  0.01    0.000323          53         6         1 epoll_pwait
+  0.00    0.000061          10         6           write
+  0.00    0.000000           0         1           fcntl
+------ ----------- ----------- --------- --------- ------------------

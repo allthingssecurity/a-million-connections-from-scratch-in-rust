@@ -1,0 +1,6 @@
+# mela desk, and mela desk --async: the first line of each
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+desk on 127.0.0.1:2300, kqueue underneath; callbacks: 120 bytes of state per phone; the receipt sent at once
+desk on 127.0.0.1:2300, kqueue underneath; async/await: a task per phone; the receipt sent at once
+desk: the first phone's task: its future is 352 bytes, and 64 more for the task
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.00s

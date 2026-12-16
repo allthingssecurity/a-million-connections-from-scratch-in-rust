@@ -1,0 +1,35 @@
+# mela desk [--async] --register FILE --no-sync; after 1 s, mela crowd --phones N --for 5; the desk's report
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+callbacks, 1000 phones, run 1: Chetan's count: 419173 messages back: 83834.6 a second; each back in: median 11.705 ms, lowest 2.188 ms, highest 21.837 ms; the desk: resident 10384 KiB before, 10876 KiB with the phones on: 504 bytes a phone
+callbacks, 1000 phones, run 2: Chetan's count: 433163 messages back: 86632.6 a second; each back in: median 11.385 ms, lowest 2.091 ms, highest 27.256 ms; the desk: resident 10392 KiB before, 10836 KiB with the phones on: 455 bytes a phone
+callbacks, 1000 phones, run 3: Chetan's count: 389477 messages back: 77895.4 a second; each back in: median 12.580 ms, lowest 3.791 ms, highest 33.882 ms; the desk: resident 10388 KiB before, 12776 KiB with the phones on: 2445 bytes a phone
+callbacks, 1000 phones, run 4: Chetan's count: 432117 messages back: 86423.4 a second; each back in: median 11.453 ms, lowest 0.256 ms, highest 19.557 ms; the desk: resident 10388 KiB before, 10912 KiB with the phones on: 537 bytes a phone
+callbacks, 1000 phones, run 5: Chetan's count: 423107 messages back: 84621.4 a second; each back in: median 11.722 ms, lowest 0.186 ms, highest 19.532 ms; the desk: resident 10392 KiB before, 10860 KiB with the phones on: 479 bytes a phone
+callbacks, 1000 phones, messages a second, all runs: the median of the runs 84621.4 a second (77895.4 to 86632.6)
+callbacks, 1000 phones, median time back, all runs: the median of the runs 11.705 ms (11.385 to 12.580)
+callbacks, 1000 phones, memory a phone, all runs: the median of the runs 504 bytes (455 to 2445)
+async, 1000 phones, run 1: Chetan's count: 338961 messages back: 67792.2 a second; each back in: median 14.893 ms, lowest 1.746 ms, highest 28.146 ms; the desk: resident 10388 KiB before, 12920 KiB with the phones on: 2593 bytes a phone
+async, 1000 phones, run 2: Chetan's count: 372241 messages back: 74448.2 a second; each back in: median 13.387 ms, lowest 1.568 ms, highest 21.217 ms; the desk: resident 10396 KiB before, 11284 KiB with the phones on: 909 bytes a phone
+async, 1000 phones, run 3: Chetan's count: 330035 messages back: 66007.0 a second; each back in: median 15.394 ms, lowest 0.457 ms, highest 24.834 ms; the desk: resident 10396 KiB before, 11304 KiB with the phones on: 930 bytes a phone
+async, 1000 phones, run 4: Chetan's count: 362544 messages back: 72508.8 a second; each back in: median 13.790 ms, lowest 1.416 ms, highest 23.362 ms; the desk: resident 10396 KiB before, 11280 KiB with the phones on: 905 bytes a phone
+async, 1000 phones, run 5: Chetan's count: 347452 messages back: 69490.4 a second; each back in: median 14.109 ms, lowest 0.359 ms, highest 27.153 ms; the desk: resident 10380 KiB before, 12788 KiB with the phones on: 2466 bytes a phone
+async, 1000 phones, messages a second, all runs: the median of the runs 69490.4 a second (66007.0 to 74448.2)
+async, 1000 phones, median time back, all runs: the median of the runs 14.109 ms (13.387 to 15.394)
+async, 1000 phones, memory a phone, all runs: the median of the runs 930 bytes (905 to 2593)
+callbacks, 10000 phones, run 1: Chetan's count: 386731 messages back: 77346.2 a second; each back in: median 129.894 ms, lowest 0.056 ms, highest 251.678 ms; the desk: resident 10384 KiB before, 16732 KiB with the phones on: 650 bytes a phone
+callbacks, 10000 phones, run 2: Chetan's count: 359854 messages back: 71970.8 a second; each back in: median 140.316 ms, lowest 0.625 ms, highest 315.637 ms; the desk: resident 10372 KiB before, 15928 KiB with the phones on: 569 bytes a phone
+callbacks, 10000 phones, run 3: Chetan's count: 379588 messages back: 75917.6 a second; each back in: median 131.580 ms, lowest 9.459 ms, highest 298.015 ms; the desk: resident 10392 KiB before, 16976 KiB with the phones on: 674 bytes a phone
+callbacks, 10000 phones, run 4: Chetan's count: 396028 messages back: 79205.6 a second; each back in: median 127.713 ms, lowest 0.364 ms, highest 261.882 ms; the desk: resident 12412 KiB before, 16824 KiB with the phones on: 452 bytes a phone
+callbacks, 10000 phones, run 5: Chetan's count: 350829 messages back: 70165.8 a second; each back in: median 143.519 ms, lowest 17.685 ms, highest 288.427 ms; the desk: resident 10392 KiB before, 14796 KiB with the phones on: 451 bytes a phone
+callbacks, 10000 phones, messages a second, all runs: the median of the runs 75917.6 a second (70165.8 to 79205.6)
+callbacks, 10000 phones, median time back, all runs: the median of the runs 131.58 ms (127.713 to 143.519)
+callbacks, 10000 phones, memory a phone, all runs: the median of the runs 569 bytes (451 to 674)
+async, 10000 phones, run 1: Chetan's count: 316514 messages back: 63302.8 a second; each back in: median 157.100 ms, lowest 13.266 ms, highest 246.564 ms; the desk: resident 10380 KiB before, 20608 KiB with the phones on: 1047 bytes a phone
+async, 10000 phones, run 2: Chetan's count: 307836 messages back: 61567.2 a second; each back in: median 164.984 ms, lowest 19.445 ms, highest 230.641 ms; the desk: resident 10392 KiB before, 18208 KiB with the phones on: 800 bytes a phone
+async, 10000 phones, run 3: Chetan's count: 305916 messages back: 61183.2 a second; each back in: median 165.785 ms, lowest 1.262 ms, highest 241.512 ms; the desk: resident 10380 KiB before, 19776 KiB with the phones on: 962 bytes a phone
+async, 10000 phones, run 4: Chetan's count: 293279 messages back: 58655.8 a second; each back in: median 167.118 ms, lowest 4.105 ms, highest 285.784 ms; the desk: resident 10392 KiB before, 19576 KiB with the phones on: 940 bytes a phone
+async, 10000 phones, run 5: Chetan's count: 333138 messages back: 66627.6 a second; each back in: median 149.468 ms, lowest 0.077 ms, highest 215.402 ms; the desk: resident 10396 KiB before, 18248 KiB with the phones on: 804 bytes a phone
+async, 10000 phones, messages a second, all runs: the median of the runs 61567.2 a second (58655.8 to 66627.6)
+async, 10000 phones, median time back, all runs: the median of the runs 164.984 ms (149.468 to 167.118)
+async, 10000 phones, memory a phone, all runs: the median of the runs 940 bytes (800 to 1047)

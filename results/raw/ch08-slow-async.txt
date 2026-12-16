@@ -1,0 +1,32 @@
+# mela desk --async --register FILE --show; mela call --framed (one phone, Gudiya's announcement)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+phone 127.0.0.1:55574: connected to 127.0.0.1:2300 at 0.3 ms
+phone 127.0.0.1:55574: sent 92 bytes at 0.4 ms
+phone 127.0.0.1:55574: the same 92 bytes came back at 4.7 ms
+phone 127.0.0.1:55574: hung up at 4.7 ms
+mela desk: 0.000 s: desk on 127.0.0.1:PORT, kqueue underneath; async/await: a task per phone; every message written to the register and synced in the back room (4 workers), then the receipt
+mela desk: 0.000 s: executor: task 0: are you done?
+mela desk: 0.000 s: executor: task 0: not yet
+mela desk: 0.000 s: executor: task 1: are you done?
+mela desk: 0.000 s: executor: task 1: not yet
+mela desk: 0.489 s: loop: wake-up 1, after 489.124 ms in kqueue: fd 3 (read) lit
+mela desk: 0.489 s: loop: 1 callback due; calling them
+mela desk: 0.489 s: executor: task 0: are you done?
+mela desk: 0.489 s: desk: the first phone's task: its future is 352 bytes, and 64 more for the task
+mela desk: 0.489 s: executor: task 0: not yet
+mela desk: 0.489 s: executor: task 2: are you done?
+mela desk: 0.489 s: desk: 489.346 ms: the task has a whole message
+mela desk: 0.489 s: executor: task 2: not yet
+mela desk: 0.489 s: loop: wake-up 2, after 0.001 ms in kqueue: fd 6 (write) lit
+mela desk: 0.494 s: loop: wake-up 3, after 4.088 ms in kqueue: the back room's line lit
+mela desk: 0.494 s: loop: a job back from worker 1 (4.087 ms); calling its callback
+mela desk: 0.494 s: executor: task 2: are you done?
+mela desk: 0.494 s: desk: 493.499 ms: the task wrote the receipt
+mela desk: 0.494 s: executor: task 2: not yet
+mela desk: 0.494 s: loop: wake-up 4, after 0.058 ms in kqueue: fd 6 (write) lit
+mela desk: 0.494 s: loop: wake-up 5, after 0.019 ms in kqueue: fd 6 (read) lit
+mela desk: 0.494 s: loop: 1 callback due; calling them
+mela desk: 0.494 s: executor: task 2: are you done?
+mela desk: 0.494 s: desk: 493.618 ms: the phone hung up; the task is done
+mela desk: 0.494 s: executor: task 2: done
+the register: 1 line

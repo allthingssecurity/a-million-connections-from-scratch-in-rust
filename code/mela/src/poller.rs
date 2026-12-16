@@ -90,6 +90,12 @@ impl Poller {
         self.lists.watch(fd, trigger == Trigger::Edge)
     }
 
+    /// Chapter 8: puts a line on the list for both, something to read and
+    /// room to write, edge-triggered, once and for good.
+    pub fn watch_both(&self, fd: RawFd) -> io::Result<()> {
+        self.lists.watch_both(fd)
+    }
+
     /// Chapter 5: what to watch a line for from now on: something to read,
     /// room to write, both or neither (level-triggered).
     pub fn change(&self, fd: RawFd, read: bool, write: bool) -> io::Result<()> {
@@ -134,7 +140,10 @@ impl Poller {
     pub fn lit(&self, i: usize) -> Lit {
         let fd = self.lit[i].u64; // a copy: on x86-64 the struct is packed
         let what = self.lit[i].events;
-        let read = (libc::EPOLLIN | libc::EPOLLHUP | libc::EPOLLERR) as u32;
+        let read = (libc::EPOLLIN
+            | libc::EPOLLRDHUP
+            | libc::EPOLLHUP
+            | libc::EPOLLERR) as u32;
         Lit {
             fd: fd as RawFd,
             waiting: None,

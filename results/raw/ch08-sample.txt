@@ -1,0 +1,19 @@
+# sample PID 2, while mela crowd --phones 100 --for 4 talks to it: 'Sort by top of stack'
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+== mio-echo (mio 1.2.6)
+        __sendto  (in libsystem_kernel.dylib)        951
+        __recvfrom  (in libsystem_kernel.dylib)        329
+        kevent  (in libsystem_kernel.dylib)        16
+
+who calls kevent (the two frames above it):
+  mio_echo::main
+  mio::poll::Poll::poll
+== mela desk --async
+        __psynch_cvwait  (in libsystem_kernel.dylib)        5332
+        __sendto  (in libsystem_kernel.dylib)        1006
+        __recvfrom  (in libsystem_kernel.dylib)        289
+        kevent  (in libsystem_kernel.dylib)        18
+
+who calls kevent (the two frames above it):
+  mela::executor::Executor::run
+  mela::runtime::Loop::turn

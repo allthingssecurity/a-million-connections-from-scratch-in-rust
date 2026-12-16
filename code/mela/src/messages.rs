@@ -1256,12 +1256,17 @@ pub fn crowd(
     line: &[u8],
 ) -> io::Result<Vec<Duration>> {
     let framed = Arc::new(frame(line));
+    // Chapter 8: every phone connects first; then they all start together.
+    let mut lines = Vec::with_capacity(phones);
+    for _ in 0..phones {
+        let phone = TcpStream::connect(to)?;
+        phone.set_read_timeout(Some(Duration::from_secs(30)))?;
+        lines.push(phone);
+    }
     let start = Instant::now() + Duration::from_millis(200);
     let stop = start + Duration::from_secs_f64(secs);
     let mut talkers = Vec::new();
-    for _ in 0..phones {
-        let mut phone = TcpStream::connect(to)?;
-        phone.set_read_timeout(Some(Duration::from_secs(30)))?;
+    for mut phone in lines {
         let framed = Arc::clone(&framed);
         talkers.push(thread::spawn(move || -> io::Result<Vec<Duration>> {
             let mut took = Vec::new();

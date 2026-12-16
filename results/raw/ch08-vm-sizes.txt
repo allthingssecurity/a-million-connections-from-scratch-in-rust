@@ -1,0 +1,6 @@
+# mela desk, and mela desk --async: the first line of each
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+desk on 127.0.0.1:10000, epoll underneath; callbacks: 120 bytes of state per phone; the receipt sent at once
+desk on 127.0.0.1:10000, epoll underneath; async/await: a task per phone; the receipt sent at once
+desk: the first phone's task: its future is 352 bytes, and 64 more for the task
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 73 filtered out; finished in 0.00s

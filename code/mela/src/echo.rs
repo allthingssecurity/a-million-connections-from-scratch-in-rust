@@ -318,14 +318,23 @@ fn is_timeout(e: &io::Error) -> bool {
     )
 }
 
+/// Chapter 8: the server's name in front of every line `say` prints
+/// (`mela desk: ...`); "echo" until a server sets another.
+static NAME: OnceLock<&'static str> = OnceLock::new();
+
+pub fn set_name(name: &'static str) {
+    let _ = NAME.set(name);
+}
+
 /// One line on standard output, with the seconds since the first line,
 /// flushed at once so that a log read by another program shows it as it
 /// happens.
 pub fn say(line: &str) {
     static START: OnceLock<Instant> = OnceLock::new();
     let t = START.get_or_init(Instant::now).elapsed().as_secs_f64();
+    let name = NAME.get().copied().unwrap_or("echo");
     let mut out = io::stdout().lock();
-    let _ = writeln!(out, "mela echo: {t:.3} s: {line}");
+    let _ = writeln!(out, "mela {name}: {t:.3} s: {line}");
     let _ = out.flush();
 }
 

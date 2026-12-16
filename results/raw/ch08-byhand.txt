@@ -1,0 +1,22 @@
+# python3 code/ch08-one-library/byhand.py --answers (Python 3.15.2)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+§8.1 lines that name a kernel (ch08-cfg.txt): 8 in poller.rs + 8 in waker.rs + 2 in sys/memory.rs + 2 in sys/mod.rs + 2 in sys/wake.rs = 22; in desk.rs, executor.rs, runtime.rs: 0
+§8.5 Karan's phone: socket 4 + fd 4 + input buffer 40 + write queue 48 = 96 bytes; + RefCell's 8 = 104; + Rc's two counts 16 = 120 bytes
+§8.5 mela says (ch08-sizes.txt): 120 bytes; by hand 120
+§8.8 the task's own bytes: its place 24 + its waker 24 + the waker's two counts 16 = 64
+§8.8 one task: future 352 + 64 = 416 bytes (ch08-sizes.txt)
+§8.8 a thread's stack: 2 MiB = 2 × 1,024 × 1,024 = 2,097,152 bytes; 2,097,152 / 416 = 5,041 tasks
+§8.8 a thread per phone, resident (chapter 1): 18.48 KiB = 18.48 × 1,024 = 18,924 bytes; 18,924 / 416 = 45.5
+§8.9 callbacks, 1,000 phones, run 1 (ch08-crowd.txt): (4,096 − 2,384) KiB × 1,024 / 1,000 = 1,753 bytes a phone
+§8.9 callbacks, 1000 phones: 1,000 phones / 77,078.0 a second = 13.0 ms; the median time back was 13.1 ms; memory 1,753 bytes a phone
+§8.9 callbacks, 10000 phones: 10,000 phones / 57,547.0 a second = 173.8 ms; the median time back was 136.2 ms; memory 913 bytes a phone
+§8.9 async, 1000 phones: 1,000 phones / 72,826.8 a second = 13.7 ms; the median time back was 13.8 ms; memory 1,901 bytes a phone
+§8.9 async, 10000 phones: 10,000 phones / 53,481.0 a second = 187.0 ms; the median time back was 156.9 ms; memory 1,111 bytes a phone
+§8.9 the VM, callbacks, 100,000 quiet phones (ch08-vm-hold.txt): 351 bytes a phone; × 100,000 = 33.5 MiB; the kernel's 4,225 a connection is 12.0 times that
+§8.9 the VM, async, 100,000 quiet phones (ch08-vm-hold.txt): 605 bytes a phone; × 100,000 = 57.7 MiB; the kernel's 4,225 a connection is 7.0 times that
+§8.10 callbacks against mio (ch08-referee.txt): 76,909.0 / 74,406.8 = 1.03
+§8.10 async against mio (ch08-referee.txt): 72,994.4 / 74,406.8 = 0.98
+-- answers --
+Your turn 1: 120 + 8 = 128 bytes a phone; × 10,000 = 1,280,000 bytes, about 1.22 MiB
+Your turn 2: 10,000 / 53,481.0 = 187.0 ms; measured 156.9 ms
+Your turn 3: 10,000 × 18,924 = 189,235,200 bytes; / 416 = 454,892 tasks

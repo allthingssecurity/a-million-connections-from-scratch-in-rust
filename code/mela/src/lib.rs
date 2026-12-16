@@ -20,18 +20,25 @@
 //! the back room: worker threads that do the jobs that hold a thread (the
 //! disk's fsync, a name lookup, a hash) while the loop goes on, and
 //! `waker`, the line a worker uses to wake the loop when a job is done (a
-//! pipe, an eventfd on Linux, kqueue's user event on the Mac). It is
+//! pipe, an eventfd on Linux, kqueue's user event on the Mac). Chapter 8
+//! adds `runtime`, mela's loop as a library over both kernels, which calls
+//! back the functions it is handed; `executor`, futures and tasks on top of
+//! it (`async`/`await`); and `desk`, one server written on it twice, with
+//! callbacks and with tasks, and not one line that names a kernel. It is
 //! learning code: not audited, and not meant to carry real traffic.
 #![deny(unsafe_code)]
 
 pub mod buffer;
+pub mod desk;
 pub mod echo;
 pub mod event_loop;
+pub mod executor;
 pub mod messages;
 pub mod nonblocking;
 pub mod poller;
 pub mod pool;
 pub mod readiness;
+pub mod runtime;
 pub mod sys;
 pub mod timer;
 pub mod waker;

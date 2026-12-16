@@ -1,0 +1,14 @@
+# cargo test -q (in code/); sh code/tools/mela-check.sh
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+test result: ok. 74 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.13s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test desk::tests::a_phone_task_is_small ... ok
+test executor::tests::a_back_room_job_wakes_its_task ... ok
+test runtime::tests::a_job_comes_back_on_the_loop ... ok
+test desk::tests::two_messages_come_back_in_order ... ok
+test desk::tests::both_desks_give_every_receipt ... ok
+test runtime::tests::a_timer_calls_back_once ... ok
+test executor::tests::a_task_sleeps_and_wakes ... ok
+test executor::tests::a_waker_from_another_thread_wakes_the_loop ... ok
+mela: builds clean, no dependency the book does not allow (rustc 1.100.1 (20ddd0171 2026-11-25))

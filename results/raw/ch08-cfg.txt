@@ -1,0 +1,11 @@
+# mela echo --epoll --messages (the other kernel's flag); grep -c -E 'cfg\((not\()?target_os' mela/src/*.rs mela/src/sys/*.rs; wc -l
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+mela: error: this machine has kqueue: --kqueue
+mela/src/desk.rs: 0 lines that name a kernel, 424 lines in all
+mela/src/executor.rs: 0 lines that name a kernel, 471 lines in all
+mela/src/poller.rs: 8 lines that name a kernel, 206 lines in all
+mela/src/runtime.rs: 0 lines that name a kernel, 376 lines in all
+mela/src/waker.rs: 8 lines that name a kernel, 276 lines in all
+mela/src/sys/memory.rs: 2 lines that name a kernel, 60 lines in all
+mela/src/sys/mod.rs: 2 lines that name a kernel, 15 lines in all
+mela/src/sys/wake.rs: 2 lines that name a kernel, 95 lines in all

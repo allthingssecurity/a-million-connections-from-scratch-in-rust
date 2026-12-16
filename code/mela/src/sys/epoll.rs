@@ -55,6 +55,32 @@ impl Epoll {
         Ok(())
     }
 
+    /// Chapter 8: puts `fd` on the interest list for both, something to
+    /// read and room to write, once and for good, edge-triggered (EPOLLET):
+    /// the library's way, and mio's. EPOLLRDHUP: the far end hung up.
+    pub fn watch_both(&self, fd: RawFd) -> io::Result<()> {
+        let events =
+            libc::EPOLLIN | libc::EPOLLOUT | libc::EPOLLRDHUP | libc::EPOLLET;
+        let mut ev = libc::epoll_event {
+            events: events as u32,
+            u64: fd as u64,
+        };
+        // SAFETY: `ev` is a live local; the kernel copies it and keeps no
+        // pointer to it.
+        let r = unsafe {
+            libc::epoll_ctl(
+                self.ep.as_raw_fd(),
+                libc::EPOLL_CTL_ADD,
+                fd,
+                &mut ev,
+            )
+        };
+        if r < 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(())
+    }
+
     /// Chapter 5: what to watch `fd` for from now on: something to read
     /// (EPOLLIN), room to write (EPOLLOUT), both or neither. The line stays
     /// on the interest list either way (EPOLL_CTL_MOD).

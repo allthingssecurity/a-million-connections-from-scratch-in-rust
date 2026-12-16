@@ -1,0 +1,13 @@
+# The loop's referee for chapter 8: mio, the library under Tokio, over the
+# same kqueue and epoll calls as mela's loop. Its own workspace, so that
+# `cargo build` in code/ never downloads it.
+[package]
+name = "mio-echo"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+mio = { version = "=1.2.6", features = ["net", "os-poll"] }
+
+[workspace]

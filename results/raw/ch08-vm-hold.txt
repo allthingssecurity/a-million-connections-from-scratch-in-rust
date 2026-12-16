@@ -1,0 +1,45 @@
+# mela desk [--async] --register FILE --no-sync [--ports 2]; mela load --framed --phones N --hold 3 [--ports 2]; the desk's report
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+callbacks, 1000 phones, run 1: Chetan's count: 1000 phones connected, 1000 replied, 0 refused, in 0.108 s; the desk: resident 10372 KiB before, 10684 KiB holding them: 319 bytes a phone
+callbacks, 1000 phones, run 2: Chetan's count: 1000 phones connected, 1000 replied, 0 refused, in 0.108 s; the desk: resident 10392 KiB before, 10704 KiB holding them: 319 bytes a phone
+callbacks, 1000 phones, run 3: Chetan's count: 1000 phones connected, 1000 replied, 0 refused, in 0.121 s; the desk: resident 10392 KiB before, 10704 KiB holding them: 319 bytes a phone
+callbacks, 1000 phones, run 4: Chetan's count: 1000 phones connected, 1000 replied, 0 refused, in 0.120 s; the desk: resident 10392 KiB before, 10704 KiB holding them: 319 bytes a phone
+callbacks, 1000 phones, run 5: Chetan's count: 1000 phones connected, 1000 replied, 0 refused, in 0.113 s; the desk: resident 10380 KiB before, 10692 KiB holding them: 319 bytes a phone
+callbacks, 1000 phones, Chetan's time, all runs: the median of the runs 0.113 s (0.108 to 0.121)
+callbacks, 1000 phones, memory a phone, all runs: the median of the runs 319 bytes (319 to 319)
+async, 1000 phones, run 1: Chetan's count: 1000 phones connected, 1000 replied, 0 refused, in 0.115 s; the desk: resident 12404 KiB before, 12408 KiB holding them: 4 bytes a phone
+async, 1000 phones, run 2: Chetan's count: 1000 phones connected, 1000 replied, 0 refused, in 0.137 s; the desk: resident 10396 KiB before, 10960 KiB holding them: 578 bytes a phone
+async, 1000 phones, run 3: Chetan's count: 1000 phones connected, 1000 replied, 0 refused, in 0.113 s; the desk: resident 10396 KiB before, 10960 KiB holding them: 578 bytes a phone
+async, 1000 phones, run 4: Chetan's count: 1000 phones connected, 1000 replied, 0 refused, in 0.110 s; the desk: resident 10396 KiB before, 12848 KiB holding them: 2511 bytes a phone
+async, 1000 phones, run 5: Chetan's count: 1000 phones connected, 1000 replied, 0 refused, in 0.115 s; the desk: resident 10392 KiB before, 10960 KiB holding them: 582 bytes a phone
+async, 1000 phones, Chetan's time, all runs: the median of the runs 0.115 s (0.110 to 0.137)
+async, 1000 phones, memory a phone, all runs: the median of the runs 578 bytes (4 to 2511)
+callbacks, 10000 phones, run 1: Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 0.913 s; the desk: resident 10392 KiB before, 13612 KiB holding them: 330 bytes a phone
+callbacks, 10000 phones, run 2: Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 0.853 s; the desk: resident 10392 KiB before, 13660 KiB holding them: 335 bytes a phone
+callbacks, 10000 phones, run 3: Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 0.867 s; the desk: resident 10392 KiB before, 13720 KiB holding them: 341 bytes a phone
+callbacks, 10000 phones, run 4: Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 0.867 s; the desk: resident 10376 KiB before, 14280 KiB holding them: 400 bytes a phone
+callbacks, 10000 phones, run 5: Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 0.841 s; the desk: resident 10388 KiB before, 14976 KiB holding them: 470 bytes a phone
+callbacks, 10000 phones, Chetan's time, all runs: the median of the runs 0.867 s (0.841 to 0.913)
+callbacks, 10000 phones, memory a phone, all runs: the median of the runs 341 bytes (330 to 470)
+async, 10000 phones, run 1: Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 0.892 s; the desk: resident 10396 KiB before, 16328 KiB holding them: 607 bytes a phone
+async, 10000 phones, run 2: Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 0.961 s; the desk: resident 10392 KiB before, 17488 KiB holding them: 727 bytes a phone
+async, 10000 phones, run 3: Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 1.172 s; the desk: resident 10396 KiB before, 18096 KiB holding them: 788 bytes a phone
+async, 10000 phones, run 4: Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 0.884 s; the desk: resident 10396 KiB before, 16612 KiB holding them: 637 bytes a phone
+async, 10000 phones, run 5: Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 0.865 s; the desk: resident 10392 KiB before, 16476 KiB holding them: 623 bytes a phone
+async, 10000 phones, Chetan's time, all runs: the median of the runs 0.892 s (0.865 to 1.172)
+async, 10000 phones, memory a phone, all runs: the median of the runs 637 bytes (607 to 788)
+callbacks, 100000 phones, run 1: Chetan's count: 100000 phones connected, 100000 replied, 0 refused, in 65.022 s; the desk: resident 10396 KiB before, 44776 KiB holding them: 352 bytes a phone
+callbacks, 100000 phones, run 2: Chetan's count: 100000 phones connected, 100000 replied, 0 refused, in 65.919 s; the desk: resident 10396 KiB before, 44876 KiB holding them: 353 bytes a phone
+callbacks, 100000 phones, run 3: Chetan's count: 100000 phones connected, 100000 replied, 0 refused, in 74.884 s; the desk: resident 10396 KiB before, 44208 KiB holding them: 346 bytes a phone
+callbacks, 100000 phones, run 4: Chetan's count: 100000 phones connected, 100000 replied, 0 refused, in 79.853 s; the desk: resident 10388 KiB before, 44660 KiB holding them: 351 bytes a phone
+callbacks, 100000 phones, run 5: Chetan's count: 100000 phones connected, 100000 replied, 0 refused, in 70.712 s; the desk: resident 10384 KiB before, 43360 KiB holding them: 338 bytes a phone
+callbacks, 100000 phones, Chetan's time, all runs: the median of the runs 70.712 s (65.022 to 79.853)
+callbacks, 100000 phones, memory a phone, all runs: the median of the runs 351 bytes (338 to 353)
+async, 100000 phones, run 1: Chetan's count: 100000 phones connected, 100000 replied, 0 refused, in 75.047 s; the desk: resident 10396 KiB before, 69076 KiB holding them: 601 bytes a phone
+async, 100000 phones, run 2: Chetan's count: 100000 phones connected, 100000 replied, 0 refused, in 79.502 s; the desk: resident 10388 KiB before, 69508 KiB holding them: 605 bytes a phone
+async, 100000 phones, run 3: Chetan's count: 100000 phones connected, 100000 replied, 0 refused, in 75.477 s; the desk: resident 10380 KiB before, 70480 KiB holding them: 615 bytes a phone
+async, 100000 phones, run 4: Chetan's count: 100000 phones connected, 100000 replied, 0 refused, in 68.734 s; the desk: resident 10380 KiB before, 70592 KiB holding them: 617 bytes a phone
+async, 100000 phones, run 5: Chetan's count: 100000 phones connected, 100000 replied, 0 refused, in 62.791 s; the desk: resident 10380 KiB before, 68692 KiB holding them: 597 bytes a phone
+async, 100000 phones, Chetan's time, all runs: the median of the runs 75.047 s (62.791 to 79.502)
+async, 100000 phones, memory a phone, all runs: the median of the runs 605 bytes (597 to 617)

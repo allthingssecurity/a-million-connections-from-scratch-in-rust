@@ -1,0 +1,24 @@
+# mio-echo PORT (mio 1.2.6), mela desk, mela desk --async (no register); mela crowd --phones 1000 --for 5
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+mio, run 1: Chetan's count: 581366 messages back: 116273.2 a second; each back in: median 8.708 ms, lowest 0.014 ms, highest 25.251 ms
+mio, run 2: Chetan's count: 576659 messages back: 115331.8 a second; each back in: median 8.729 ms, lowest 0.010 ms, highest 13.776 ms
+mio, run 3: Chetan's count: 593749 messages back: 118749.8 a second; each back in: median 8.556 ms, lowest 0.010 ms, highest 20.712 ms
+mio, run 4: Chetan's count: 660373 messages back: 132074.6 a second; each back in: median 7.514 ms, lowest 0.013 ms, highest 10.679 ms
+mio, run 5: Chetan's count: 548058 messages back: 109611.6 a second; each back in: median 9.102 ms, lowest 0.008 ms, highest 24.200 ms
+mio, messages a second, all runs: the median of the runs 116273.2 a second (109611.6 to 132074.6)
+mio, median time back, all runs: the median of the runs 8.708 ms (7.514 to 9.102)
+callbacks, run 1: Chetan's count: 571632 messages back: 114326.4 a second; each back in: median 8.815 ms, lowest 0.063 ms, highest 18.015 ms
+callbacks, run 2: Chetan's count: 668640 messages back: 133728.0 a second; each back in: median 7.372 ms, lowest 0.007 ms, highest 13.132 ms
+callbacks, run 3: Chetan's count: 688612 messages back: 137722.4 a second; each back in: median 7.225 ms, lowest 0.501 ms, highest 14.912 ms
+callbacks, run 4: Chetan's count: 652972 messages back: 130594.4 a second; each back in: median 7.596 ms, lowest 0.053 ms, highest 11.930 ms
+callbacks, run 5: Chetan's count: 669997 messages back: 133999.4 a second; each back in: median 7.378 ms, lowest 0.151 ms, highest 14.818 ms
+callbacks, messages a second, all runs: the median of the runs 133728 a second (114326.4 to 137722.4)
+callbacks, median time back, all runs: the median of the runs 7.378 ms (7.225 to 8.815)
+async, run 1: Chetan's count: 632340 messages back: 126468.0 a second; each back in: median 7.772 ms, lowest 0.012 ms, highest 22.100 ms
+async, run 2: Chetan's count: 638374 messages back: 127674.8 a second; each back in: median 7.629 ms, lowest 0.006 ms, highest 23.975 ms
+async, run 3: Chetan's count: 567658 messages back: 113531.6 a second; each back in: median 9.029 ms, lowest 0.011 ms, highest 31.634 ms
+async, run 4: Chetan's count: 538402 messages back: 107680.4 a second; each back in: median 9.400 ms, lowest 0.010 ms, highest 18.495 ms
+async, run 5: Chetan's count: 581876 messages back: 116375.2 a second; each back in: median 8.674 ms, lowest 0.009 ms, highest 15.069 ms
+async, messages a second, all runs: the median of the runs 116375.2 a second (107680.4 to 127674.8)
+async, median time back, all runs: the median of the runs 8.674 ms (7.629 to 9.400)
