@@ -1,0 +1,52 @@
+# mela db --show; an SSLRequest by hand (python3), then one psql session: -c "INSERT INTO notices VALUES (1, '...')" -c "SELECT * FROM notices WHERE id = 1" (slow motion)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+SSLRequest sent: 00 00 00 08 04 d2 16 2f ; the answer: b'N'
+INSERT 0 1
+ id |                                         notice                                          
+----+-----------------------------------------------------------------------------------------
+  1 | Gudiya, 5 years, red frock, lost near ghat 3. Her mother waits at the khoya-paaya tent.
+(1 row)
+
+== the server's log
+mela db: 0.000 s: db on 127.0.0.1:10000, epoll underneath; data in code/lab/out/ch11/data-show; commit log: group commit: one sync for every write waiting, then their answers; memtable 4096 KiB; 4 workers; 152 bytes a line
+mela db: 0.000 s: store: 0 SSTables (0 rows); commit log: 0 segments replayed (0 writes), 0 skipped (already in an SSTable), torn tail: 0 bytes cut
+mela db: 0.000 s: resident 2296 KiB before the first phone
+mela db: 0.130 s: phone 1: accepted from 127.0.0.1:PORT, fd 7
+mela db: 0.130 s: phone 1: read 8 bytes
+mela db: 0.130 s: phone 1: SslRequest, 8 bytes
+mela db: 0.130 s: phone 1: queued N (1 byte: no SSL)
+mela db: 0.130 s: phone 1: write -> 1 bytes
+mela db: 0.131 s: phone 1: hung up: the phone hung up
+mela db: 0.340 s: phone 2: accepted from 127.0.0.1:PORT, fd 7
+mela db: 0.340 s: phone 2: read 8 bytes
+mela db: 0.340 s: phone 2: SslRequest, 8 bytes
+mela db: 0.340 s: phone 2: queued N (1 byte: no SSL)
+mela db: 0.340 s: phone 2: write -> 1 bytes
+mela db: 0.340 s: phone 2: read 56 bytes
+mela db: 0.340 s: phone 2: startup message, protocol 3.0, user=khoya database=desk application_name=psql
+mela db: 0.340 s: phone 2: queued R AuthenticationOk (9 bytes)
+mela db: 0.340 s: phone 2: queued S ParameterStatus server_version=19.0 (mela) (32 bytes)
+mela db: 0.340 s: phone 2: queued S ParameterStatus server_encoding=UTF8 (26 bytes)
+mela db: 0.340 s: phone 2: queued S ParameterStatus client_encoding=UTF8 (26 bytes)
+mela db: 0.340 s: phone 2: queued S ParameterStatus DateStyle=ISO, MDY (24 bytes)
+mela db: 0.340 s: phone 2: queued S ParameterStatus integer_datetimes=on (26 bytes)
+mela db: 0.340 s: phone 2: queued S ParameterStatus standard_conforming_strings=on (36 bytes)
+mela db: 0.340 s: phone 2: queued K BackendKeyData (13 bytes)
+mela db: 0.340 s: phone 2: queued Z ReadyForQuery (6 bytes)
+mela db: 0.340 s: phone 2: write -> 198 bytes
+mela db: 0.340 s: phone 2: read 127 bytes
+mela db: 0.340 s: phone 2: query: INSERT INTO notices VALUES (1, 'Gudiya, 5 years, red frock, lost near ghat 3. Her mother waits at the khoya-paaya tent.')
+mela db: 0.353 s: store: commit log: 1 writes, 104 bytes appended; synced (2 sync calls)
+mela db: 0.353 s: phone 2: queued C CommandComplete INSERT 0 1 (16 bytes)
+mela db: 0.353 s: phone 2: queued Z ReadyForQuery (6 bytes)
+mela db: 0.353 s: phone 2: write -> 22 bytes
+mela db: 0.353 s: phone 2: read 40 bytes
+mela db: 0.353 s: phone 2: query: SELECT * FROM notices WHERE id = 1
+mela db: 0.353 s: store: read 1: in memory
+mela db: 0.353 s: phone 2: queued T RowDescription (53 bytes)
+mela db: 0.353 s: phone 2: queued D DataRow (103 bytes)
+mela db: 0.353 s: phone 2: queued C CommandComplete SELECT 1 (14 bytes)
+mela db: 0.353 s: phone 2: queued Z ReadyForQuery (6 bytes)
+mela db: 0.353 s: phone 2: write -> 176 bytes
+mela db: 0.353 s: phone 2: read 5 bytes
+mela db: 0.353 s: phone 2: hung up: Terminate, the phone left

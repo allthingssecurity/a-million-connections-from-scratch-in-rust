@@ -1,0 +1,82 @@
+# postgres -c max_connections=10100 (a new data folder, initdb --auth=trust); mela load --db --port 5432 --phones N --every 1000 --for 10 --pace 64 (5 runs each)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+PostgreSQL 18.7 (Ubuntu 18.7-0ubuntu0.26.04.1) on aarch64-unknown-linux-gnu, compiled by gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0, 64-bit
+max_connections = 10100
+shared_buffers = 128MB
+work_mem = 4MB
+synchronous_commit = on
+wal_sync_method = fdatasync
+commit_delay = 0
+run 1: Chetan's count: 100 phones connected, 0 refused; 100 ready (startup answered), all in 0.027 s
+100 phones, run 1: 108 processes under the postmaster; their resident memory added up: 1747664 KiB; each page counted once: 275270 KiB (2753 KiB a connection); 99.9 queries a second; median 0.124 ms, 99th percentile 0.641 ms
+run 2: Chetan's count: 100 phones connected, 0 refused; 100 ready (startup answered), all in 0.023 s
+100 phones, run 2: 108 processes under the postmaster; their resident memory added up: 1765992 KiB; each page counted once: 275442 KiB (2754 KiB a connection); 99.9 queries a second; median 0.099 ms, 99th percentile 0.350 ms
+run 3: Chetan's count: 100 phones connected, 0 refused; 100 ready (startup answered), all in 0.019 s
+100 phones, run 3: 108 processes under the postmaster; their resident memory added up: 1778352 KiB; each page counted once: 275914 KiB (2759 KiB a connection); 99.9 queries a second; median 0.106 ms, 99th percentile 0.333 ms
+run 4: Chetan's count: 100 phones connected, 0 refused; 100 ready (startup answered), all in 0.018 s
+100 phones, run 4: 108 processes under the postmaster; their resident memory added up: 1784416 KiB; each page counted once: 277861 KiB (2779 KiB a connection); 99.9 queries a second; median 0.099 ms, 99th percentile 0.317 ms
+run 5: Chetan's count: 100 phones connected, 0 refused; 100 ready (startup answered), all in 0.018 s
+100 phones, run 5: 108 processes under the postmaster; their resident memory added up: 1785508 KiB; each page counted once: 278071 KiB (2781 KiB a connection); 99.9 queries a second; median 0.108 ms, 99th percentile 0.384 ms
+postgres, 100 phones, queries a second, all runs: the median of the runs 99.9 a second (99.9 to 99.9)
+postgres, 100 phones, median, all runs: the median of the runs 0.106 ms (0.099 to 0.124)
+postgres, 100 phones, 99th percentile, all runs: the median of the runs 0.35 ms (0.317 to 0.641)
+postgres, 100 phones, memory a connection (each page once), all runs: the median of the runs 2759 KiB (2753 to 2781)
+postgres, 100 phones, all connected and ready, all runs: the median of the runs 0.019 s (0.018 to 0.027)
+run 1: Chetan's count: 1000 phones connected, 0 refused; 1000 ready (startup answered), all in 0.195 s
+1000 phones, run 1: 1008 processes under the postmaster; their resident memory added up: 17150068 KiB; each page counted once: 2454375 KiB (2454 KiB a connection); 999.8 queries a second; median 0.099 ms, 99th percentile 0.365 ms
+run 2: Chetan's count: 1000 phones connected, 0 refused; 1000 ready (startup answered), all in 0.198 s
+1000 phones, run 2: 1008 processes under the postmaster; their resident memory added up: 17182924 KiB; each page counted once: 2454333 KiB (2454 KiB a connection); 999.8 queries a second; median 0.086 ms, 99th percentile 0.327 ms
+run 3: Chetan's count: 1000 phones connected, 0 refused; 1000 ready (startup answered), all in 0.163 s
+1000 phones, run 3: 1008 processes under the postmaster; their resident memory added up: 17215724 KiB; each page counted once: 2454756 KiB (2455 KiB a connection); 999.8 queries a second; median 0.091 ms, 99th percentile 0.322 ms
+run 4: Chetan's count: 1000 phones connected, 0 refused; 1000 ready (startup answered), all in 0.154 s
+1000 phones, run 4: 1008 processes under the postmaster; their resident memory added up: 17274736 KiB; each page counted once: 2454975 KiB (2455 KiB a connection); 999.9 queries a second; median 0.087 ms, 99th percentile 0.315 ms
+run 5: Chetan's count: 1000 phones connected, 0 refused; 1000 ready (startup answered), all in 0.161 s
+1000 phones, run 5: 1008 processes under the postmaster; their resident memory added up: 17272024 KiB; each page counted once: 2454980 KiB (2455 KiB a connection); 999.8 queries a second; median 0.095 ms, 99th percentile 0.305 ms
+postgres, 1000 phones, queries a second, all runs: the median of the runs 999.8 a second (999.8 to 999.9)
+postgres, 1000 phones, median, all runs: the median of the runs 0.091 ms (0.086 to 0.099)
+postgres, 1000 phones, 99th percentile, all runs: the median of the runs 0.322 ms (0.305 to 0.365)
+postgres, 1000 phones, memory a connection (each page once), all runs: the median of the runs 2455 KiB (2454 to 2455)
+postgres, 1000 phones, all connected and ready, all runs: the median of the runs 0.163 s (0.154 to 0.198)
+== 10,000 phones, 64 opening at a time, once; every second: processes under the postmaster, memory available (free -m)
+0 s: 8 processes; 14893 MiB available
+1 s: 4652 processes; 1797 MiB available
+2 s: 5204 processes; 445 MiB available
+3 s: 5257 processes; 287 MiB available
+4 s: 5349 processes; 142 MiB available
+5 s: 941 processes; 47 MiB available
+6 s: 0 processes; 1396 MiB available
+7 s: 0 processes; 1396 MiB available
+8 s: 0 processes; 1401 MiB available
+9 s: 0 processes; 1401 MiB available
+10 s: 0 processes; 1405 MiB available
+11 s: 0 processes; 1414 MiB available
+12 s: 0 processes; 1414 MiB available
+13 s: 0 processes; 1421 MiB available
+14 s: 0 processes; 1425 MiB available
+15 s: 0 processes; 1425 MiB available
+16 s: 0 processes; 1440 MiB available
+17 s: 0 processes; 1445 MiB available
+18 s: 0 processes; 1442 MiB available
+19 s: 0 processes; 1445 MiB available
+20 s: 0 processes; 1448 MiB available
+21 s: 0 processes; 1446 MiB available
+22 s: 0 processes; 1446 MiB available
+23 s: 0 processes; 1460 MiB available
+24 s: 0 processes; 1460 MiB available
+25 s: 0 processes; 1455 MiB available
+10000 phones: Chetan's count: 5444 phones connected, 4556 refused; 5417 ready (startup answered), all in 20.477 s
+10000 phones: Chetan's count: first error: Connection refused (os error 111)
+10000 phones: Chetan's count: for 10 s, each phone one query every 1000 ms (offered: 10000 a second); 4840 inserts and 0 point reads sent
+10000 phones: Chetan's count: 0 answered (0.0 a second), 5416 errors, 43560 late (still waiting when their turn came), 585 lines lost
+10000 phones: Chetan's count: each answered in: none
+10000 phones: Chetan's count: inserts: none; point reads: none
+10000 phones: Chetan's tool: 1 thread, 0.08 CPU-seconds in 20.0 s (0.4% of a core); resident 9580 KiB
+== the kernel's lines about memory since the 10,000 began (sudo dmesg)
+Out of memory: Killed process 100274 (postgres) total-vm:732032kB, anon-rss:4268kB, file-rss:3252kB, shmem-rss:8904kB, U
+systemd-journald[475]: /dev/kmsg buffer overrun, some messages lost.
+postmaster still running: no
+processes named postgres left running with parent 1 (no postmaster): 4862
+memory: 14494 MiB used, 1454 MiB available
+== the postmaster's log, the lines that are not routine
+   5417 FATAL:  terminating connection due to unexpected postmaster exit

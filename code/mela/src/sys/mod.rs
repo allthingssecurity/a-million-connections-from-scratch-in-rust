@@ -5,6 +5,7 @@
 
 pub mod connect;
 pub mod cpu;
+pub mod disk;
 #[cfg(target_os = "linux")]
 pub mod epoll;
 #[cfg(target_os = "macos")]

@@ -31,12 +31,19 @@
 //! protocol Redis's clients speak, read as it arrives in pieces, and
 //! `broker`: publish and subscribe on the loop, one message made once and
 //! shared by every subscriber's write queue, the limits that cut off a
-//! subscriber that does not read, and Chetan's 100,000 subscribers. It is
+//! subscriber that does not read, and Chetan's 100,000 subscribers.
+//! Chapter 11 adds `pgwire`, the startup message and simple query protocol
+//! of PostgreSQL; `sql`, the six sentences of SQL mela reads; `store`, the
+//! ScyllaDB way of keeping rows on one loop (a commit log with group
+//! commit in the back room, a memtable, SSTables, compaction and replay);
+//! `db`, the server that `psql` talks to; and `pgload`, Chetan's phones
+//! that speak PostgreSQL's protocol, any number on one loop. It is
 //! learning code: not audited, and not meant to carry real traffic.
 #![deny(unsafe_code)]
 
 pub mod broker;
 pub mod buffer;
+pub mod db;
 pub mod desk;
 pub mod echo;
 pub mod event_loop;
@@ -44,11 +51,15 @@ pub mod executor;
 pub mod http;
 pub mod messages;
 pub mod nonblocking;
+pub mod pgload;
+pub mod pgwire;
 pub mod poller;
 pub mod pool;
 pub mod readiness;
 pub mod resp;
 pub mod runtime;
+pub mod sql;
+pub mod store;
 pub mod sys;
 pub mod timer;
 pub mod waker;

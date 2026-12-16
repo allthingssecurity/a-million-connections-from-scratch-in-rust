@@ -1,0 +1,22 @@
+# mela db; pgbench -h 127.0.0.1 -p 2354 -U khoya -n -M simple -f insert.sql -c 100 -j 4 -T 5 desk (pgbench (PostgreSQL) 19.0 (Homebrew)); insert.sql:
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+\set id random(1, 1000000)
+INSERT INTO notices VALUES (:id, 'Gudiya, 5 years, red frock, lost near ghat 3. Her mother waits at the khoya-paaya tent.');
+scaling factor: 1
+query mode: simple
+number of clients: 100
+number of threads: 4
+maximum number of tries: 1
+duration: 5 s
+number of transactions actually processed: 60776
+number of failed transactions: 0 (0.000%)
+latency average = 8.183 ms
+initial connection time = 37.659 ms
+tps = 12220.646450 (without initial connection time)
+== the server's reports
+mela db: 1.002 s: phones on the line: 100, queries: 8776 (8764 a second), writes: 8702 (8690 a second), syncs: 175 (49.7 writes a sync); memtable rows: 8647, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 14.7% of a core; resident 4880 KiB
+mela db: 2.005 s: phones on the line: 100, queries: 20976 (12164 a second), writes: 20876 (12138 a second), syncs: 419 (49.9 writes a sync); memtable rows: 20651, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 19.4% of a core; resident 6656 KiB
+mela db: 3.006 s: phones on the line: 100, queries: 33504 (12513 a second), writes: 33404 (12513 a second), syncs: 670 (49.9 writes a sync); memtable rows: 32851, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 19.1% of a core; resident 8432 KiB
+mela db: 4.007 s: phones on the line: 100, queries: 46776 (13262 a second), writes: 46704 (13290 a second), syncs: 936 (50.0 writes a sync); memtable rows: 6308, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 20.3% of a core; resident 15264 KiB
+mela db: 5.007 s: phones on the line: 100, queries: 58758 (11986 a second), writes: 58676 (11976 a second), syncs: 1175 (50.1 writes a sync); memtable rows: 18128, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 19.8% of a core; resident 15264 KiB

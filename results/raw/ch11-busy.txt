@@ -1,0 +1,41 @@
+# mela db [--ports 10]; mela load --db --phones N --busy N --for 8 --threads 4 (5 runs each)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+100 busy phones, run 1: 25456.8 queries a second; median 4.963 ms, 99th percentile 8.124 ms; 50 writes a sync; the loop's CPU 40.6%; the load tool's CPU 65.5% (4 threads)
+100 busy phones, run 2: 25429.7 queries a second; median 4.685 ms, 99th percentile 8.712 ms; 50 writes a sync; the loop's CPU 40.5%; the load tool's CPU 65.8% (4 threads)
+100 busy phones, run 3: 25226.3 queries a second; median 4.783 ms, 99th percentile 8.813 ms; 50 writes a sync; the loop's CPU 39.7%; the load tool's CPU 63.2% (4 threads)
+100 busy phones, run 4: 25309.8 queries a second; median 4.604 ms, 99th percentile 9.032 ms; 50 writes a sync; the loop's CPU 40%; the load tool's CPU 64.8% (4 threads)
+100 busy phones, run 5: 25300.2 queries a second; median 4.712 ms, 99th percentile 8.922 ms; 49.95 writes a sync; the loop's CPU 40.15%; the load tool's CPU 65.4% (4 threads)
+100 busy phones, queries a second, all runs: the median of the runs 25309.8 a second (25226.3 to 25456.8)
+100 busy phones, median, all runs: the median of the runs 4.712 ms (4.604 to 4.963)
+100 busy phones, 99th percentile, all runs: the median of the runs 8.813 ms (8.124 to 9.032)
+100 busy phones, writes a sync, all runs: the median of the runs 50  (49.95 to 50)
+100 busy phones, the loop's CPU, all runs: the median of the runs 40.15 % of a core (39.7 to 40.6)
+100 busy phones, the load tool's CPU, all runs: the median of the runs 65.4 % of a core (63.2 to 65.8)
+1000 busy phones, run 1: 67564.4 queries a second; median 14.613 ms, 99th percentile 25.879 ms; 314 writes a sync; the loop's CPU 99.7%; the load tool's CPU 139.4% (4 threads)
+1000 busy phones, run 2: 66836.2 queries a second; median 14.724 ms, 99th percentile 26.157 ms; 312.8 writes a sync; the loop's CPU 99.6%; the load tool's CPU 140.1% (4 threads)
+1000 busy phones, run 3: 67707.8 queries a second; median 14.843 ms, 99th percentile 25.899 ms; 315.45 writes a sync; the loop's CPU 99.6%; the load tool's CPU 139.0% (4 threads)
+1000 busy phones, run 4: 65458.2 queries a second; median 14.906 ms, 99th percentile 26.733 ms; 314.15 writes a sync; the loop's CPU 99.6%; the load tool's CPU 139.8% (4 threads)
+1000 busy phones, run 5: 67542.5 queries a second; median 14.464 ms, 99th percentile 25.659 ms; 314.5 writes a sync; the loop's CPU 99.65%; the load tool's CPU 138.6% (4 threads)
+1000 busy phones, queries a second, all runs: the median of the runs 67542.5 a second (65458.2 to 67707.8)
+1000 busy phones, median, all runs: the median of the runs 14.724 ms (14.464 to 14.906)
+1000 busy phones, 99th percentile, all runs: the median of the runs 25.899 ms (25.659 to 26.733)
+1000 busy phones, writes a sync, all runs: the median of the runs 314.15  (312.8 to 315.45)
+1000 busy phones, the loop's CPU, all runs: the median of the runs 99.6 % of a core (99.6 to 99.7)
+1000 busy phones, the load tool's CPU, all runs: the median of the runs 139.4 % of a core (138.6 to 140.1)
+10000 busy phones, run 1: 60176.3 queries a second; median 172.769 ms, 99th percentile 337.912 ms; 2718.45 writes a sync; the loop's CPU 84.05%; the load tool's CPU 130.3% (4 threads)
+10000 busy phones, run 2: 62076.1 queries a second; median 170.529 ms, 99th percentile 263.324 ms; 2779.05 writes a sync; the loop's CPU 85.25%; the load tool's CPU 133.2% (4 threads)
+10000 busy phones, run 3: 62325.1 queries a second; median 167.178 ms, 99th percentile 264.646 ms; 2772.45 writes a sync; the loop's CPU 85.95%; the load tool's CPU 134.3% (4 threads)
+10000 busy phones, run 4: 61397.4 queries a second; median 174.676 ms, 99th percentile 272.134 ms; 2831.6 writes a sync; the loop's CPU 84.65%; the load tool's CPU 132.3% (4 threads)
+10000 busy phones, run 5: 60898.4 queries a second; median 169.685 ms, 99th percentile 307.351 ms; 2715.3 writes a sync; the loop's CPU 85.1%; the load tool's CPU 131.9% (4 threads)
+10000 busy phones, queries a second, all runs: the median of the runs 61397.4 a second (60176.3 to 62325.1)
+10000 busy phones, median, all runs: the median of the runs 170.529 ms (167.178 to 174.676)
+10000 busy phones, 99th percentile, all runs: the median of the runs 272.134 ms (263.324 to 337.912)
+10000 busy phones, writes a sync, all runs: the median of the runs 2772.45  (2715.3 to 2831.6)
+10000 busy phones, the loop's CPU, all runs: the median of the runs 85.1 % of a core (84.05 to 85.95)
+10000 busy phones, the load tool's CPU, all runs: the median of the runs 132.3 % of a core (130.3 to 134.3)
+== sample 52623 2 (macOS sample(1)) with 10,000 busy phones: the loop's thread, 1075 samples; in sendto (the replies) 741; in recvfrom (the queries) 134; in kevent (waiting) 30
+Chetan's count: 10000 phones connected, 0 refused; 10000 ready (startup answered), all in 0.585 s
+Chetan's count: for 8 s, 10000 phones asking again as soon as answered; 241384 inserts and 231208 point reads sent
+Chetan's count: 472592 answered (58098.8 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+Chetan's count: each answered in: median 173.999 ms, 99th percentile 373.090 ms, highest 398.221 ms

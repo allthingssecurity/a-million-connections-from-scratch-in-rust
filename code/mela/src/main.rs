@@ -126,6 +126,14 @@ const USAGE: &str =
                  [--from-ips N] [TEXT]
        mela slow [--port P] [--photos N] [--every MS] [--for SECONDS]
                  [--rcvbuf BYTES]
+       mela db [--port P] [--ports N] [--dir DIR] [--commit each|group
+               |periodic [--every MS]] [--memtable-kib N] [--compact-at N]
+               [--workers N] [--sync full|plain] [--witness] [--show]
+       mela powercut --dir DIR
+       mela load --db [--port P] [--ports N] [--phones N] [--for SECONDS]
+                 [--every MS | --busy N] [--reads PERCENT] [--first-id N]
+                 [--acked FILE] [--check FILE] [--pace N]
+                 [--threads N]
        mela --version";
 
 fn main() -> ExitCode {
@@ -381,6 +389,13 @@ fn run(args: &[String]) -> Result<(), String> {
     if cmd == "--version" {
         println!("mela {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
+    }
+    // Chapter 11: the database and its tools read their own options.
+    match cmd.as_str() {
+        "db" => return db(rest),
+        "powercut" => return powercut(rest),
+        "load" if rest.iter().any(|a| a == "--db") => return db_load(rest),
+        _ => {}
     }
     let mut o = parse(rest)?;
     // Chapter 9: the HTTP server and its phones use port 2380 (env.sh).
@@ -1584,6 +1599,345 @@ fn slow(at: SocketAddr, o: &Opts) -> Result<(), String> {
         } else {
             "was still open"
         }
+    );
+    Ok(())
+}
+
+// --- Chapter 11: the database, the power cut, and Chetan's PG phones ---
+
+/// The options of `mela db`, `mela powercut` and `mela load --db`: NAME
+/// VALUE pairs and a few lone flags.
+struct DbOpts {
+    pairs: Vec<(String, String)>,
+    flags: Vec<String>,
+}
+
+fn db_opts(args: &[String], lone: &[&str]) -> Result<DbOpts, String> {
+    let mut o = DbOpts {
+        pairs: Vec::new(),
+        flags: Vec::new(),
+    };
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        if lone.contains(&a.as_str()) {
+            o.flags.push(a.clone());
+        } else if a.starts_with("--") {
+            let v = it.next().ok_or(format!("{a}: a value"))?;
+            o.pairs.push((a.clone(), v.clone()));
+        } else {
+            return Err(format!("unknown {a}"));
+        }
+    }
+    Ok(o)
+}
+
+impl DbOpts {
+    fn get(&self, name: &str) -> Option<&str> {
+        self.pairs
+            .iter()
+            .rev()
+            .find(|(k, _)| k == name)
+            .map(|(_, v)| v.as_str())
+    }
+
+    fn num<T: std::str::FromStr>(
+        &self,
+        name: &str,
+        or: T,
+    ) -> Result<T, String> {
+        self.get(name).map_or(Ok(or), |v| {
+            v.parse().map_err(|_| format!("{name}: not a number: {v}"))
+        })
+    }
+
+    fn has(&self, flag: &str) -> bool {
+        self.flags.iter().any(|f| f == flag)
+    }
+
+    fn check(&self, known: &[&str]) -> Result<(), String> {
+        match self
+            .pairs
+            .iter()
+            .find(|(k, _)| !known.contains(&k.as_str()))
+        {
+            Some((k, _)) => Err(format!("unknown {k}")),
+            None => Ok(()),
+        }
+    }
+
+    /// `--port` (2354, env.sh's PORT_DB) and `--ports`: the addresses.
+    fn addrs(&self) -> Result<Vec<SocketAddr>, String> {
+        let port: u16 = self.num("--port", 2354)?;
+        let ports: u16 = self.num("--ports", 1)?;
+        if ports == 0 {
+            return Err("--ports from 1".into());
+        }
+        (0..ports)
+            .map(|k| {
+                let p = port.checked_add(k).ok_or("--ports: past 65535")?;
+                Ok(SocketAddr::from(([127, 0, 0, 1], p)))
+            })
+            .collect()
+    }
+}
+
+/// `mela db`: the tiny database server, on port 2354.
+fn db(args: &[String]) -> Result<(), String> {
+    use mela::store::{Commit, log::Sync};
+    echo::set_name("db");
+    let o = db_opts(args, &["--witness", "--show"])?;
+    o.check(&[
+        "--port",
+        "--ports",
+        "--dir",
+        "--commit",
+        "--every",
+        "--memtable-kib",
+        "--compact-at",
+        "--workers",
+        "--sync",
+    ])?;
+    let every: u64 = o.num("--every", 10_000)?;
+    let commit = match o.get("--commit").unwrap_or("group") {
+        "each" => Commit::Each,
+        "group" => Commit::Group,
+        "periodic" if every > 0 => Commit::Periodic(every),
+        _ => return Err("--commit each, group or periodic".into()),
+    };
+    let sync = match o.get("--sync").unwrap_or("full") {
+        "full" => Sync::Full,
+        "plain" => Sync::Plain,
+        _ => return Err("--sync full or plain".into()),
+    };
+    let kib: usize = o.num("--memtable-kib", 4096)?;
+    let workers: usize = o.num("--workers", 4)?;
+    let compact_at: usize = o.num("--compact-at", 4)?;
+    if kib == 0 || workers == 0 || compact_at < 2 {
+        return Err(
+            "--memtable-kib and --workers from 1, --compact-at 2".into()
+        );
+    }
+    let dir = o.get("--dir").unwrap_or("ch11-database/data");
+    let opts = mela::db::Options {
+        store: mela::store::Options {
+            dir: dir.into(),
+            commit,
+            memtable_bytes: kib * 1024,
+            compact_at,
+            sync,
+            witness: o.has("--witness"),
+            show: o.has("--show"),
+        },
+        workers,
+        show: o.has("--show"),
+    };
+    let addrs = o.addrs()?;
+    let mut listeners = Vec::new();
+    for a in &addrs {
+        let l = TcpListener::bind(a).map_err(|e| format!("{a}: {e}"))?;
+        // Chapter 10: room for many calls answered but not yet accepted.
+        mela::sys::connect::waiting_room(&l, 65535)
+            .map_err(|e| format!("{a}: {e}"))?;
+        listeners.push(l);
+    }
+    let ports = if addrs.len() == 1 {
+        String::new()
+    } else {
+        format!(" to {}", addrs[addrs.len() - 1].port())
+    };
+    let how = match commit {
+        Commit::Each => "each write synced alone, then answered".to_string(),
+        Commit::Group => "group commit: one sync for every write waiting, \
+                          then their answers"
+            .to_string(),
+        Commit::Periodic(ms) => {
+            format!("periodic: answered at once, synced every {ms} ms")
+        }
+    };
+    echo::say(&format!(
+        "db on {}{ports}, {KERNEL} underneath; data in {dir}; commit log: \
+         {how}{}; memtable {kib} KiB; {workers} workers; {} bytes a line",
+        addrs[0],
+        if sync == Sync::Plain {
+            " (plain fsync, not F_FULLFSYNC)"
+        } else {
+            ""
+        },
+        mela::db::line_bytes()
+    ));
+    mela::db::serve(listeners, opts).map_err(|e| e.to_string())
+}
+
+/// `mela powercut --dir DIR`: the commit log cut back to what was synced.
+fn powercut(args: &[String]) -> Result<(), String> {
+    let o = db_opts(args, &[])?;
+    o.check(&["--dir"])?;
+    let dir = o.get("--dir").ok_or("--dir DIR")?;
+    let cut = mela::store::power_cut(std::path::Path::new(dir))
+        .map_err(|e| format!("{dir}: {e}"))?;
+    for (s, had, kept) in cut {
+        println!(
+            "mela powercut: segment {s}: {had} bytes written, {kept} synced: \
+             {} bytes cut",
+            had - kept
+        );
+    }
+    Ok(())
+}
+
+/// `mela load --db`: Chetan's phones speaking PostgreSQL's protocol.
+fn db_load(args: &[String]) -> Result<(), String> {
+    let o = db_opts(args, &["--db"])?;
+    o.check(&[
+        "--port",
+        "--ports",
+        "--phones",
+        "--for",
+        "--every",
+        "--busy",
+        "--reads",
+        "--first-id",
+        "--acked",
+        "--check",
+        "--pace",
+        "--threads",
+    ])?;
+    let to = o.addrs()?;
+    if let Some(file) = o.get("--check") {
+        return db_check(to[0], file);
+    }
+    let phones: usize = o.num("--phones", 100)?;
+    let every: Option<u64> =
+        o.get("--every").map(|_| o.num("--every", 0)).transpose()?;
+    let busy: usize = o.num("--busy", 0)?;
+    let reads: u64 = o.num("--reads", 50)?;
+    let secs: f64 = o.num("--for", 10.0)?;
+    if phones == 0
+        || every == Some(0)
+        || reads > 100
+        || secs.is_nan()
+        || secs <= 0.0
+    {
+        return Err("--phones and --every from 1, --reads 0 to 100".into());
+    }
+    if every.is_some() == (busy > 0) {
+        return Err("one of --every MS and --busy N".into());
+    }
+    let acked = o.get("--acked");
+    let opts = mela::pgload::Options {
+        to,
+        phones,
+        every,
+        busy: busy.min(phones),
+        reads_percent: if acked.is_some() { 0 } else { reads },
+        secs,
+        first_id: o.num("--first-id", 1)?,
+        keep_acked: acked.is_some(),
+        pace: o.num("--pace", 0)?,
+        threads: o.num("--threads", 1)?,
+    };
+    let how = match every {
+        Some(ms) => format!(
+            "each phone one query every {ms} ms (offered: {:.0} a second)",
+            phones as f64 * 1000.0 / ms as f64
+        ),
+        None => {
+            format!("{} phones asking again as soon as answered", opts.busy)
+        }
+    };
+    let mut c = mela::pgload::run(opts).map_err(|e| e.to_string())?;
+    println!(
+        "Chetan's count: {} phones connected, {} refused; {} ready (startup \
+         answered), all in {:.3} s",
+        c.connected, c.refused, c.ready, c.connect_secs
+    );
+    if let Some(e) = &c.first_error {
+        println!("Chetan's count: first error: {e}");
+    }
+    println!(
+        "Chetan's count: for {secs:.0} s, {how}; {} inserts and {} point \
+         reads sent",
+        c.inserts, c.reads
+    );
+    let ms = |us: u32| us as f64 / 1000.0;
+    // The median, the 99th percentile (nearest rank) and the highest.
+    let spread = |t: &mut Vec<u32>| {
+        t.sort_unstable();
+        let n = t.len();
+        if n == 0 {
+            return "none".to_string();
+        }
+        format!(
+            "median {:.3} ms, 99th percentile {:.3} ms, highest {:.3} ms",
+            ms(t[(n - 1) / 2]),
+            ms(t[(n * 99).div_ceil(100).max(1) - 1]),
+            ms(t[n - 1])
+        )
+    };
+    println!(
+        "Chetan's count: {} answered ({:.1} a second), {} errors, {} late \
+         (still waiting when their turn came), {} lines lost",
+        c.answered,
+        c.answered as f64 / c.run_secs.max(1e-9),
+        c.errors,
+        c.late,
+        c.lost_lines
+    );
+    println!(
+        "Chetan's count: each answered in: {}",
+        spread(&mut c.took_us)
+    );
+    println!(
+        "Chetan's count: inserts: {}; point reads: {}",
+        spread(&mut c.insert_us),
+        spread(&mut c.read_us)
+    );
+    println!(
+        "Chetan's tool: {} thread{}, {:.2} CPU-seconds in {:.1} s ({:.1}% \
+         of a core); resident {} KiB",
+        c.threads,
+        if c.threads == 1 { "" } else { "s" },
+        c.cpu_secs,
+        c.run_secs,
+        100.0 * c.cpu_secs / c.run_secs.max(1e-9),
+        c.resident_kib
+    );
+    if let Some(file) = acked {
+        let mut s = String::with_capacity(c.acked.len() * 8);
+        for id in &c.acked {
+            s.push_str(&format!("{id}\n"));
+        }
+        std::fs::write(file, s).map_err(|e| format!("{file}: {e}"))?;
+        println!(
+            "Chetan's count: {} inserts acknowledged, their ids in {file}",
+            c.acked.len()
+        );
+    }
+    Ok(())
+}
+
+/// `mela load --db --check FILE`: after a restart, which acknowledged ids
+/// are in the table.
+fn db_check(to: SocketAddr, file: &str) -> Result<(), String> {
+    let acked: Vec<i64> = std::fs::read_to_string(file)
+        .map_err(|e| format!("{file}: {e}"))?
+        .lines()
+        .filter_map(|l| l.parse().ok())
+        .collect();
+    let mut ids = mela::pgload::every_id(to).map_err(|e| e.to_string())?;
+    ids.sort_unstable();
+    let found = acked
+        .iter()
+        .filter(|id| ids.binary_search(id).is_ok())
+        .count();
+    println!(
+        "Chetan's count: acknowledged before the crash: {}; in the table \
+         after the restart: {found}; lost: {}; rows in the table: {} ({} \
+         written but never acknowledged)",
+        acked.len(),
+        acked.len() - found,
+        ids.len(),
+        ids.len().saturating_sub(found)
     );
     Ok(())
 }

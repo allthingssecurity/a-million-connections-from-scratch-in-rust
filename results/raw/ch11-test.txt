@@ -1,0 +1,27 @@
+# cargo test -q --lib (db, pgwire, sql, store) (in code/)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+test pgwire::tests::a_startup_and_a_query_split_across_three_reads ... ok
+test pgwire::tests::the_ssl_request_is_8_bytes ... ok
+test pgwire::tests::psqls_startup_message_is_56_bytes ... ok
+test pgwire::tests::bad_messages_are_refused_where_they_are ... ok
+test sql::tests::a_quote_inside_a_notice ... ok
+test pgwire::tests::the_server_messages_and_their_sizes ... ok
+test store::log::tests::a_changed_byte_fails_the_checksum ... ok
+test sql::tests::the_six_sentences ... ok
+test sql::tests::what_mela_refuses ... ok
+test store::log::tests::a_torn_tail_is_cut_at_the_last_whole_entry ... ok
+test store::log::tests::crc32_of_the_standard_check ... ok
+test store::log::tests::gudiyas_notice_is_104_bytes_in_the_log ... ok
+test store::log::tests::three_entries_come_back_in_order ... ok
+test store::log::tests::random_bytes_never_panic ... ok
+test pgwire::tests::random_bytes_never_panic ... ok
+test sql::tests::random_text_never_panics ... ok
+test store::table::tests::one_row_is_13_bytes_and_its_text ... ok
+test store::table::tests::a_hundred_rows_and_their_index_of_seven ... ok
+test db::tests::a_session_from_startup_to_terminate ... ok
+test store::tests::the_commit_log_brings_back_what_was_not_flushed ... ok
+test store::table::tests::a_damaged_footer_is_an_error_not_a_panic ... ok
+test store::table::tests::the_newest_table_wins_and_tombstones_go ... ok
+test store::tests::a_scan_lays_memory_over_the_tables ... ok
+test store::tests::writes_flushes_compaction_and_reads_back ... ok
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 106 filtered out; finished in 0.33s

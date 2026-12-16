@@ -1,0 +1,56 @@
+# mela db --commit MODE --witness; mela load --db --phones 1000 --every 100 --for 15 --acked FILE; kill -9 after 10 s; [mela powercut;] mela db again; mela load --db --check FILE (3 runs each)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+== group, kill, run 1
+Chetan's count: 99592 inserts acknowledged
+mela db: 0.004 s: store: 2 SSTables (80663 rows); commit log: 1 segments replayed (18933 writes), 0 skipped (already in an SSTable), torn tail: 0 bytes cut
+Chetan's count: acknowledged before the crash: 99592; in the table after the restart: 99592; lost: 0; rows in the table: 99596 (4 written but never acknowledged)
+== group, kill, run 2
+Chetan's count: 99484 inserts acknowledged
+mela db: 0.007 s: store: 2 SSTables (80662 rows); commit log: 1 segments replayed (18825 writes), 0 skipped (already in an SSTable), torn tail: 88 bytes cut
+Chetan's count: acknowledged before the crash: 99484; in the table after the restart: 99484; lost: 0; rows in the table: 99487 (3 written but never acknowledged)
+== group, kill, run 3
+Chetan's count: 99598 inserts acknowledged
+mela db: 0.005 s: store: 2 SSTables (80660 rows); commit log: 1 segments replayed (18941 writes), 0 skipped (already in an SSTable), torn tail: 0 bytes cut
+Chetan's count: acknowledged before the crash: 99598; in the table after the restart: 99598; lost: 0; rows in the table: 99601 (3 written but never acknowledged)
+== periodic, kill, run 1
+Chetan's count: 99510 inserts acknowledged
+mela db: 0.005 s: store: 2 SSTables (80660 rows); commit log: 1 segments replayed (18850 writes), 0 skipped (already in an SSTable), torn tail: 0 bytes cut
+Chetan's count: acknowledged before the crash: 99510; in the table after the restart: 99510; lost: 0; rows in the table: 99510 (0 written but never acknowledged)
+== periodic, kill, run 2
+Chetan's count: 99581 inserts acknowledged
+mela db: 0.004 s: store: 2 SSTables (80660 rows); commit log: 1 segments replayed (18921 writes), 0 skipped (already in an SSTable), torn tail: 0 bytes cut
+Chetan's count: acknowledged before the crash: 99581; in the table after the restart: 99581; lost: 0; rows in the table: 99581 (0 written but never acknowledged)
+== periodic, kill, run 3
+Chetan's count: 99610 inserts acknowledged
+mela db: 0.005 s: store: 2 SSTables (80660 rows); commit log: 1 segments replayed (18950 writes), 0 skipped (already in an SSTable), torn tail: 0 bytes cut
+Chetan's count: acknowledged before the crash: 99610; in the table after the restart: 99610; lost: 0; rows in the table: 99610 (0 written but never acknowledged)
+== group, powercut, run 1
+Chetan's count: 99532 inserts acknowledged
+mela powercut: segment 3: 1962688 bytes written, 1962688 synced: 0 bytes cut
+mela db: 0.005 s: store: 2 SSTables (80665 rows); commit log: 1 segments replayed (18872 writes), 0 skipped (already in an SSTable), torn tail: 0 bytes cut
+Chetan's count: acknowledged before the crash: 99532; in the table after the restart: 99532; lost: 0; rows in the table: 99537 (5 written but never acknowledged)
+== group, powercut, run 2
+Chetan's count: 99575 inserts acknowledged
+mela powercut: segment 3: 1967472 bytes written, 1967056 synced: 416 bytes cut
+mela db: 0.005 s: store: 2 SSTables (80661 rows); commit log: 1 segments replayed (18914 writes), 0 skipped (already in an SSTable), torn tail: 0 bytes cut
+Chetan's count: acknowledged before the crash: 99575; in the table after the restart: 99575; lost: 0; rows in the table: 99575 (0 written but never acknowledged)
+== group, powercut, run 3
+Chetan's count: 99533 inserts acknowledged
+mela powercut: segment 3: 1963520 bytes written, 1962480 synced: 1040 bytes cut
+mela db: 0.005 s: store: 2 SSTables (80663 rows); commit log: 1 segments replayed (18870 writes), 0 skipped (already in an SSTable), torn tail: 0 bytes cut
+Chetan's count: acknowledged before the crash: 99533; in the table after the restart: 99533; lost: 0; rows in the table: 99533 (0 written but never acknowledged)
+== periodic, powercut, run 1
+Chetan's count: 99526 inserts acknowledged
+mela powercut: segment 3: 1962064 bytes written, 0 synced: 1962064 bytes cut
+mela db: 0.000 s: store: 2 SSTables (80660 rows); commit log: 0 segments replayed (0 writes), 0 skipped (already in an SSTable), torn tail: 0 bytes cut
+Chetan's count: acknowledged before the crash: 99526; in the table after the restart: 80660; lost: 18866; rows in the table: 80660 (0 written but never acknowledged)
+== periodic, powercut, run 2
+Chetan's count: 99578 inserts acknowledged
+mela powercut: segment 3: 1967472 bytes written, 0 synced: 1967472 bytes cut
+mela db: 0.000 s: store: 2 SSTables (80660 rows); commit log: 0 segments replayed (0 writes), 0 skipped (already in an SSTable), torn tail: 0 bytes cut
+Chetan's count: acknowledged before the crash: 99578; in the table after the restart: 80660; lost: 18918; rows in the table: 80660 (0 written but never acknowledged)
+== periodic, powercut, run 3
+Chetan's count: 99505 inserts acknowledged
+mela powercut: segment 3: 1959776 bytes written, 0 synced: 1959776 bytes cut
+mela db: 0.000 s: store: 2 SSTables (80660 rows); commit log: 0 segments replayed (0 writes), 0 skipped (already in an SSTable), torn tail: 0 bytes cut
+Chetan's count: acknowledged before the crash: 99505; in the table after the restart: 80660; lost: 18845; rows in the table: 80660 (0 written but never acknowledged)

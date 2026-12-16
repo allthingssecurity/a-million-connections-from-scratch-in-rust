@@ -1,0 +1,48 @@
+# mela db --commit MODE [--sync plain]; mela load --db --phones 100 --busy 100 --reads 0 --for 5 (5 runs each)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+each, sync full, run 1: 260.6 inserts a second; median 387.022 ms, 99th percentile 405.066 ms; 1 writes a sync
+each, sync full, run 2: 261.8 inserts a second; median 384.931 ms, 99th percentile 404.930 ms; 1 writes a sync
+each, sync full, run 3: 260.3 inserts a second; median 387.881 ms, 99th percentile 401.071 ms; 1 writes a sync
+each, sync full, run 4: 263.2 inserts a second; median 381.990 ms, 99th percentile 401.993 ms; 1 writes a sync
+each, sync full, run 5: 262.0 inserts a second; median 383.945 ms, 99th percentile 406.025 ms; 1 writes a sync
+each, sync full, inserts a second, all runs: the median of the runs 261.8 a second (260.3 to 263.2)
+each, sync full, median, all runs: the median of the runs 384.931 ms (381.990 to 387.881)
+each, sync full, 99th percentile, all runs: the median of the runs 404.93 ms (401.071 to 406.025)
+each, sync full, writes a sync, all runs: the median of the runs 1  (1 to 1)
+group, sync full, run 1: 11438.5 inserts a second; median 8.970 ms, 99th percentile 9.880 ms; 50.2 writes a sync
+group, sync full, run 2: 11398.5 inserts a second; median 8.976 ms, 99th percentile 11.932 ms; 50 writes a sync
+group, sync full, run 3: 11383.0 inserts a second; median 8.976 ms, 99th percentile 10.988 ms; 49.8 writes a sync
+group, sync full, run 4: 11555.8 inserts a second; median 8.950 ms, 99th percentile 11.945 ms; 50 writes a sync
+group, sync full, run 5: 11449.8 inserts a second; median 8.971 ms, 99th percentile 10.059 ms; 49.8 writes a sync
+group, sync full, inserts a second, all runs: the median of the runs 11438.5 a second (11383.0 to 11555.8)
+group, sync full, median, all runs: the median of the runs 8.971 ms (8.950 to 8.976)
+group, sync full, 99th percentile, all runs: the median of the runs 10.988 ms (9.880 to 11.945)
+group, sync full, writes a sync, all runs: the median of the runs 50  (49.8 to 50.2)
+periodic, sync full, run 1: 67767.1 inserts a second; median 1.475 ms, 99th percentile 1.904 ms; 0 writes a sync
+periodic, sync full, run 2: 67957.1 inserts a second; median 1.495 ms, 99th percentile 1.846 ms; 0 writes a sync
+periodic, sync full, run 3: 69458.7 inserts a second; median 1.407 ms, 99th percentile 1.852 ms; 0 writes a sync
+periodic, sync full, run 4: 66518.3 inserts a second; median 1.520 ms, 99th percentile 1.970 ms; 0 writes a sync
+periodic, sync full, run 5: 70258.3 inserts a second; median 1.310 ms, 99th percentile 1.838 ms; 0 writes a sync
+periodic, sync full, inserts a second, all runs: the median of the runs 67957.1 a second (66518.3 to 70258.3)
+periodic, sync full, median, all runs: the median of the runs 1.475 ms (1.310 to 1.520)
+periodic, sync full, 99th percentile, all runs: the median of the runs 1.852 ms (1.838 to 1.970)
+periodic, sync full, writes a sync, all runs: the median of the runs 0  (0 to 0)
+each, sync plain, run 1: 21581.9 inserts a second; median 4.532 ms, 99th percentile 6.225 ms; 1 writes a sync
+each, sync plain, run 2: 23831.3 inserts a second; median 4.128 ms, 99th percentile 5.788 ms; 1 writes a sync
+each, sync plain, run 3: 22489.1 inserts a second; median 4.324 ms, 99th percentile 6.890 ms; 1 writes a sync
+each, sync plain, run 4: 23157.6 inserts a second; median 4.215 ms, 99th percentile 7.188 ms; 1 writes a sync
+each, sync plain, run 5: 22193.0 inserts a second; median 4.396 ms, 99th percentile 6.878 ms; 1 writes a sync
+each, sync plain, inserts a second, all runs: the median of the runs 22489.1 a second (21581.9 to 23831.3)
+each, sync plain, median, all runs: the median of the runs 4.324 ms (4.128 to 4.532)
+each, sync plain, 99th percentile, all runs: the median of the runs 6.878 ms (5.788 to 7.188)
+each, sync plain, writes a sync, all runs: the median of the runs 1  (1 to 1)
+group, sync plain, run 1: 63813.8 inserts a second; median 1.564 ms, 99th percentile 2.891 ms; 9.3 writes a sync
+group, sync plain, run 2: 62797.6 inserts a second; median 1.567 ms, 99th percentile 3.437 ms; 9.2 writes a sync
+group, sync plain, run 3: 62057.8 inserts a second; median 1.578 ms, 99th percentile 4.041 ms; 9.5 writes a sync
+group, sync plain, run 4: 64130.3 inserts a second; median 1.562 ms, 99th percentile 2.850 ms; 8.7 writes a sync
+group, sync plain, run 5: 64403.7 inserts a second; median 1.560 ms, 99th percentile 2.916 ms; 9.1 writes a sync
+group, sync plain, inserts a second, all runs: the median of the runs 63813.8 a second (62057.8 to 64403.7)
+group, sync plain, median, all runs: the median of the runs 1.564 ms (1.560 to 1.578)
+group, sync plain, 99th percentile, all runs: the median of the runs 2.916 ms (2.850 to 4.041)
+group, sync plain, writes a sync, all runs: the median of the runs 9.2  (8.7 to 9.5)

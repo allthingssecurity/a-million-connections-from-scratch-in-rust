@@ -1,0 +1,42 @@
+# mela db; psql (PostgreSQL) 18.7 (Ubuntu 18.7-0ubuntu0.26.04.1) against it
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+== psql -c "INSERT INTO notices VALUES (1, 'Gudiya, 5 years, red frock, lost near ghat 3. Her mother waits at the khoya-paaya tent.')"
+INSERT 0 1
+== psql -c "INSERT INTO notices VALUES (2, 'Boy, 8 years, blue shirt, near pontoon bridge 2.'); INSERT INTO notices VALUES (3, 'Old man, white kurta, hearing aid, ghat 5.')"
+INSERT 0 1
+INSERT 0 1
+== psql -c "SELECT * FROM notices WHERE id = 1"
+ id |                                         notice                                          
+----+-----------------------------------------------------------------------------------------
+  1 | Gudiya, 5 years, red frock, lost near ghat 3. Her mother waits at the khoya-paaya tent.
+(1 row)
+
+== psql -c "SELECT * FROM notices WHERE id BETWEEN 1 AND 3"
+ id |                                         notice                                          
+----+-----------------------------------------------------------------------------------------
+  1 | Gudiya, 5 years, red frock, lost near ghat 3. Her mother waits at the khoya-paaya tent.
+  2 | Boy, 8 years, blue shirt, near pontoon bridge 2.
+  3 | Old man, white kurta, hearing aid, ghat 5.
+(3 rows)
+
+== psql -c "DELETE FROM notices WHERE id = 2"
+DELETE 1
+== psql -c "SELECT * FROM notices WHERE id = 2"
+ id | notice 
+----+--------
+(0 rows)
+
+== psql -c "SELECT count(*) FROM notices"
+ count 
+-------
+     2
+(1 row)
+
+== psql -c "UPDATE notices SET notice = 'found' WHERE id = 1"
+ERROR:  mela reads INSERT, SELECT and DELETE on notices, not UPDATE
+== psql -c "SELECT * FROM pg_class"
+ERROR:  relation "pg_class" does not exist (mela has one table, notices)
+== psql -c "SELECT * FROM notices WHERE id = 'one'"
+ERROR:  syntax error at or near "'one'": mela expected an id, a whole number
+== echo '\d' | psql
+ERROR:  mela has no catalog (pg_catalog), only one table, notices

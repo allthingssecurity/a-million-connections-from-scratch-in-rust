@@ -1,0 +1,69 @@
+# mela db [--ports 10]; mela load --db --phones N --every 1000 --for 10 --threads 1 (5 runs each)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+run 1: Chetan's count: 100 phones connected, 0 refused; 100 ready (startup answered), all in 0.018 s
+run 1: Chetan's count: 999 answered (99.9 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+100 phones, run 1: 99.9 queries a second; median 0.188 ms, 99th percentile 4.555 ms; 1 writes a sync; the loop's CPU 0.3%; 5.28 KiB a phone; the load tool's CPU 0.6%
+run 2: Chetan's count: 100 phones connected, 0 refused; 100 ready (startup answered), all in 0.016 s
+run 2: Chetan's count: 999 answered (99.9 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+100 phones, run 2: 99.9 queries a second; median 0.187 ms, 99th percentile 4.741 ms; 1 writes a sync; the loop's CPU 0.3%; 5.60 KiB a phone; the load tool's CPU 0.6%
+run 3: Chetan's count: 100 phones connected, 0 refused; 100 ready (startup answered), all in 0.020 s
+run 3: Chetan's count: 999 answered (99.9 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+100 phones, run 3: 99.9 queries a second; median 0.207 ms, 99th percentile 4.618 ms; 1 writes a sync; the loop's CPU 0.4%; 5.12 KiB a phone; the load tool's CPU 0.7%
+run 4: Chetan's count: 100 phones connected, 0 refused; 100 ready (startup answered), all in 0.016 s
+run 4: Chetan's count: 999 answered (99.9 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+100 phones, run 4: 99.9 queries a second; median 0.242 ms, 99th percentile 6.607 ms; 1 writes a sync; the loop's CPU 0.45%; 5.60 KiB a phone; the load tool's CPU 0.8%
+run 5: Chetan's count: 100 phones connected, 0 refused; 100 ready (startup answered), all in 0.020 s
+run 5: Chetan's count: 999 answered (99.9 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+100 phones, run 5: 99.9 queries a second; median 0.235 ms, 99th percentile 4.735 ms; 1 writes a sync; the loop's CPU 0.4%; 5.44 KiB a phone; the load tool's CPU 0.7%
+100 phones, queries a second, all runs: the median of the runs 99.9 a second (99.9 to 99.9)
+100 phones, median, all runs: the median of the runs 0.207 ms (0.187 to 0.242)
+100 phones, 99th percentile, all runs: the median of the runs 4.735 ms (4.555 to 6.607)
+100 phones, writes a sync, all runs: the median of the runs 1  (1 to 1)
+100 phones, the loop's CPU, all runs: the median of the runs 0.4 % of a core (0.3 to 0.45)
+100 phones, memory a phone, all runs: the median of the runs 5.44 KiB (5.12 to 5.60)
+100 phones, the load tool's CPU, all runs: the median of the runs 0.7 % of a core (0.6 to 0.8)
+run 1: Chetan's count: 1000 phones connected, 0 refused; 1000 ready (startup answered), all in 0.097 s
+run 1: Chetan's count: 9998 answered (999.2 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+1000 phones, run 1: 999.2 queries a second; median 0.374 ms, 99th percentile 7.522 ms; 1.9 writes a sync; the loop's CPU 2.65%; 0.88 KiB a phone; the load tool's CPU 3.0%
+run 2: Chetan's count: 1000 phones connected, 0 refused; 1000 ready (startup answered), all in 0.097 s
+run 2: Chetan's count: 9998 answered (999.8 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+1000 phones, run 2: 999.8 queries a second; median 0.319 ms, 99th percentile 8.013 ms; 1.95 writes a sync; the loop's CPU 2.8%; 0.90 KiB a phone; the load tool's CPU 3.0%
+run 3: Chetan's count: 1000 phones connected, 0 refused; 1000 ready (startup answered), all in 0.100 s
+run 3: Chetan's count: 9999 answered (999.6 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+1000 phones, run 3: 999.6 queries a second; median 0.338 ms, 99th percentile 7.837 ms; 1.9 writes a sync; the loop's CPU 2.7%; 0.96 KiB a phone; the load tool's CPU 2.9%
+run 4: Chetan's count: 1000 phones connected, 0 refused; 1000 ready (startup answered), all in 0.101 s
+run 4: Chetan's count: 9999 answered (999.5 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+1000 phones, run 4: 999.5 queries a second; median 0.291 ms, 99th percentile 7.940 ms; 1.85 writes a sync; the loop's CPU 2.8%; 0.88 KiB a phone; the load tool's CPU 2.9%
+run 5: Chetan's count: 1000 phones connected, 0 refused; 1000 ready (startup answered), all in 0.101 s
+run 5: Chetan's count: 9999 answered (999.5 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+1000 phones, run 5: 999.5 queries a second; median 0.292 ms, 99th percentile 7.977 ms; 1.9 writes a sync; the loop's CPU 2.8%; 0.86 KiB a phone; the load tool's CPU 3.0%
+1000 phones, queries a second, all runs: the median of the runs 999.5 a second (999.2 to 999.8)
+1000 phones, median, all runs: the median of the runs 0.319 ms (0.291 to 0.374)
+1000 phones, 99th percentile, all runs: the median of the runs 7.94 ms (7.522 to 8.013)
+1000 phones, writes a sync, all runs: the median of the runs 1.9  (1.85 to 1.95)
+1000 phones, the loop's CPU, all runs: the median of the runs 2.8 % of a core (2.65 to 2.8)
+1000 phones, memory a phone, all runs: the median of the runs 0.88 KiB (0.86 to 0.96)
+1000 phones, the load tool's CPU, all runs: the median of the runs 3 % of a core (2.9 to 3.0)
+run 1: Chetan's count: 10000 phones connected, 0 refused; 10000 ready (startup answered), all in 0.935 s
+run 1: Chetan's count: 99990 answered (9993.7 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+10000 phones, run 1: 9993.7 queries a second; median 3.294 ms, 99th percentile 9.178 ms; 19.65 writes a sync; the loop's CPU 16.4%; 0.42 KiB a phone; the load tool's CPU 18.2%
+run 2: Chetan's count: 10000 phones connected, 0 refused; 10000 ready (startup answered), all in 1.120 s
+run 2: Chetan's count: 99996 answered (9992.8 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+10000 phones, run 2: 9992.8 queries a second; median 3.846 ms, 99th percentile 9.742 ms; 19.9 writes a sync; the loop's CPU 16.55%; 0.43 KiB a phone; the load tool's CPU 18.8%
+run 3: Chetan's count: 10000 phones connected, 0 refused; 10000 ready (startup answered), all in 0.923 s
+run 3: Chetan's count: 99998 answered (9994.7 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+10000 phones, run 3: 9994.7 queries a second; median 3.106 ms, 99th percentile 9.439 ms; 19.7 writes a sync; the loop's CPU 16.4%; 0.43 KiB a phone; the load tool's CPU 18.1%
+run 4: Chetan's count: 10000 phones connected, 0 refused; 10000 ready (startup answered), all in 0.905 s
+run 4: Chetan's count: 99994 answered (9993.5 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+10000 phones, run 4: 9993.5 queries a second; median 3.012 ms, 99th percentile 9.038 ms; 19.8 writes a sync; the loop's CPU 16.7%; 0.42 KiB a phone; the load tool's CPU 18.4%
+run 5: Chetan's count: 10000 phones connected, 0 refused; 10000 ready (startup answered), all in 0.915 s
+run 5: Chetan's count: 99991 answered (9992.4 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+10000 phones, run 5: 9992.4 queries a second; median 3.162 ms, 99th percentile 9.322 ms; 19.5 writes a sync; the loop's CPU 16.6%; 0.42 KiB a phone; the load tool's CPU 18.5%
+10000 phones, queries a second, all runs: the median of the runs 9993.5 a second (9992.4 to 9994.7)
+10000 phones, median, all runs: the median of the runs 3.162 ms (3.012 to 3.846)
+10000 phones, 99th percentile, all runs: the median of the runs 9.322 ms (9.038 to 9.742)
+10000 phones, writes a sync, all runs: the median of the runs 19.7  (19.5 to 19.9)
+10000 phones, the loop's CPU, all runs: the median of the runs 16.55 % of a core (16.4 to 16.7)
+10000 phones, memory a phone, all runs: the median of the runs 0.42 KiB (0.42 to 0.43)
+10000 phones, the load tool's CPU, all runs: the median of the runs 18.4 % of a core (18.1 to 18.8)

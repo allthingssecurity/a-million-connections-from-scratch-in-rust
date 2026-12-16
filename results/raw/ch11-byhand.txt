@@ -1,0 +1,48 @@
+# python3 code/ch11-database/byhand.py --answers (Python 3.15.2)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+§11.1 SSLRequest: 4 bytes of length (8) + 4 of code: 80,877,103 = 1234 × 65,536 + 5679 (0x04d2162f)
+§11.1 psql's startup message: 4 + 4 + 11 + 14 + 22 + 1 = 56 bytes; version 3.0 = 3 × 65,536 = 196608
+§11.1 mela's answer: 9 + 32 + 26 + 26 + 24 + 26 + 36 + 13 + 6 = 198 bytes in one write
+§11.1 the query 'SELECT * FROM notices WHERE id = 1': 1 + 4 + 34 + 1 = 40 bytes
+§11.1 CommandComplete 'INSERT 0 1': 1 + 4 + 10 + 1 = 16 bytes; ReadyForQuery: 1 + 4 + 1 = 6
+§11.3 Gudiya's notice in the commit log: 4 + 4 + 1 + 8 + 87 = 104 bytes (CRC-32 b1d4e4fc)
+§11.3 one write a sync, 4 ms a sync: 1,000 / 4 = 250 writes a second at most
+§11.3 (ch11-commit.txt) each: 1,000 / 261.8 = 3.82 ms a fsync; 100 phones / 261.8 = 382 ms (chapter 8's rule)
+§11.3 group: 11,438.5 / 261.8 = 44 times as many; 11,438.5 / 50 = 229 fsyncs a second, 1,000 / 229 = 4.37 ms each; 2 × 4.37 = 8.7 ms
+§11.3 plain fsync, one write a sync: 1,000,000 / 22,489.1 = 44 µs; F_FULLFSYNC 3,820 µs, 86 times as long
+§11.5 one row in an SSTable: 13 + 87 = 100 bytes; the index: one entry of 16 bytes every 16 rows; footer 48 bytes
+§11.5 1,000,000 rows: index entries 1,000,000 / 16 = 62,500, × 16 = 1,000,000 bytes in memory; one read: at most 16 rows × 100 = 1,600 bytes
+§11.5 a memtable of 4,096 KiB of log holds about 4,194,304 / 104 = 40,330 notices of Gudiya's size
+§11.8 periodic, synced every 10 s, 1,000 writes a second: at worst 1,000 × 10 = 10,000 acknowledged writes lost, 5,000 on average
+§11.8 periodic, synced every 10 s, 10,000 writes a second: at worst 10,000 × 10 = 100,000 acknowledged writes lost, 50,000 on average
+§11.8 (ch11-crash.txt) a cut: 1,900,912 - 1,895,816 = 5,096 bytes, / 104 = 49 entries
+§11.8 (ch11-crash.txt) a cut: 1,886,352 - 1,883,440 = 2,912 bytes, / 104 = 28 entries
+§11.8 (ch11-crash.txt) a cut: 1,891,240 - 1,885,624 = 5,616 bytes, / 104 = 54 entries
+§11.8 (ch11-crash.txt) a cut: 1,893,632 - 0 = 1,893,632 bytes, / 104 = 18208 entries
+§11.8 (ch11-crash.txt) a cut: 1,902,888 - 0 = 1,902,888 bytes, / 104 = 18297 entries
+§11.8 (ch11-crash.txt) a cut: 1,899,872 - 0 = 1,899,872 bytes, / 104 = 18268 entries
+§11.8 lost 18,208 at 10,000 a second: 18,208 / 10,000 = 1.8 s of inserts
+§11.8 lost 18,297 at 10,000 a second: 18,297 / 10,000 = 1.8 s of inserts
+§11.8 lost 18,268 at 10,000 a second: 18,268 / 10,000 = 1.8 s of inserts
+§11.9 100 phones, one query a second each: 100 queries a second offered
+§11.9 1,000 phones, one query a second each: 1,000 queries a second offered
+§11.9 10,000 phones, one query a second each: 10,000 queries a second offered
+§11.9 100,000 phones, one query a second each: 100,000 queries a second offered
+§11.9 100 phones: 50 INSERTs a second, one every 1,000 / 50 = 20 ms, against a fsync of about 4 ms: 1 a fsync
+§11.9 10,000 phones: 5,000 INSERTs a second × 0.004 s = 20 writes waiting for each fsync
+§11.9 (ch11-ladder.txt) 0.42 × 10,000 = 4,200 KiB, 4.1 MiB; the loop: 0.1655 s a second / 9,993.5 = 16.6 µs a query
+§11.9 (ch11-busy.txt) a core's second / 67,542 queries = 14.7 µs of the loop a query; 1,000 busy phones / 67,542 a second = 14.8 ms each (chapter 8's rule)
+§11.9 (ch11-busy.txt) 10,000 busy phones / 61,397.4 a second = 163 ms each
+§11.9 (ch11-pgbench.txt) pgbench 12,220.6 against 11,438.5: 7% apart
+§11.3 (ch11-vm-commit.txt) the VM: 1,000 / 3,951.7 = 0.25 ms a fsync
+§11.9 (ch11-vm-ladder.txt) 0.58 × 100,000 = 58,000 KiB, 57 MiB; the loop: 0.9755 / 73,994.5 = 13.2 µs a query
+§11.9 (ch11-vm-busy.txt) 1 second / 94,545.5 = 10.6 µs a query; 100,000 busy phones / 73,676.3 a second = 1.36 s each
+§11.10 (ch11-pg.txt) 1,000 connections × 3,353 KiB = 3,353,000 KiB, 3.2 GiB
+§11.10 (ch11-vm-pg.txt) 1,000 connections × 2,455 KiB = 2,455,000 KiB, 2.3 GiB
+§11.10 1,000 phones: 3,353 KiB / 0.88 KiB = 3,810 times as much
+§11.10 (ch11-vm-pg.txt) 10,000 × 2,455 KiB = 24,550,000 KiB, 23 GiB
+§11.10 14,893 - 142 = 14,751 MiB with 5,349 processes: 2.8 MiB each
+-- answers --
+Your turn 1: 4 + 4 + 12 + 14 + 22 + 1 = 57 bytes
+Your turn 2: periodic: 2,000 × 10 = 20,000 at worst; group commit: 0, every answer waited for its sync
+Your turn 3: 4 + 4 + 1 + 8 + 200 = 217 bytes

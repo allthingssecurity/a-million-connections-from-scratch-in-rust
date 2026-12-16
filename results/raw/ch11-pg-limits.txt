@@ -1,0 +1,5 @@
+# the Mac's limits on processes (sysctl)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+kern.maxproc = 12000
+kern.maxprocperuid = 8000
+processes this login runs now: 787

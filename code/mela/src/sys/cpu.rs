@@ -23,6 +23,22 @@ pub fn own_cpu() -> io::Result<(Duration, Duration)> {
     Ok((t(u.ru_utime), t(u.ru_stime)))
 }
 
+/// Chapter 11: the CPU time of the thread that calls it (the loop's own,
+/// when the loop calls it), from clock_gettime(2) with
+/// CLOCK_THREAD_CPUTIME_ID, which Linux and the Mac both have.
+pub fn thread_cpu() -> io::Result<Duration> {
+    // SAFETY: timespec is plain integers, for which all zeroes is valid.
+    let mut ts: libc::timespec = unsafe { std::mem::zeroed() };
+    // SAFETY: `ts` is a live, writable timespec for the length of the
+    // call; the kernel writes one timespec into it and keeps no pointer.
+    let r =
+        unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut ts) };
+    if r != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(Duration::new(ts.tv_sec as u64, ts.tv_nsec as u32))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

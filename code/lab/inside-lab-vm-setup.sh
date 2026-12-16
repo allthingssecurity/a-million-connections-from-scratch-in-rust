@@ -37,10 +37,15 @@
 #             a service on port 6379; this part stops it and keeps it from
 #             starting at boot: chapter 10 starts its own, as the user, on
 #             a port of its own, saving nothing to disk
+#   postgresql chapter 11's referee: PostgreSQL's server (postgresql,
+#             with pgbench), from Ubuntu's packages. Ubuntu creates a
+#             database and starts it as a service on port 5432; this part
+#             stops it and keeps it from starting at boot: chapter 11
+#             starts its own, as the user, in a new folder of its own
 #   versions  print the versions and limits the chapters' "Tested on"
 #             lists quote
 #
-#   sh inside-lab-vm-setup.sh [--dry-run] [base] [rust] [limits] [defaults] [web] [broker] [versions]
+#   sh inside-lab-vm-setup.sh [--dry-run] [base] [rust] [limits] [defaults] [web] [broker] [postgresql] [versions]
 #   (no part: base rust limits versions)
 #
 # Every `sudo` here is inside the VM or on the reader's Linux machine, never
@@ -145,6 +150,17 @@ part_broker() {
   [ -n "$DRY" ] || say "broker: $(redis-server --version | cut -d ' ' -f 1-3); the redis-server service stopped and disabled"
 }
 
+part_postgresql() {
+  run sudo apt-get update -q
+  run sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends postgresql
+  run sudo systemctl disable --now postgresql
+  [ -n "$DRY" ] && return
+  # Ubuntu keeps the server's programs out of PATH, in a folder named for
+  # its major version.
+  pgbin=$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -n 1)
+  say "postgresql: $("$pgbin/postgres" --version), in $pgbin; the postgresql service stopped and disabled"
+}
+
 part_versions() {
   [ -n "$DRY" ] && return
   [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
@@ -181,7 +197,8 @@ for part in $PARTS; do
     defaults) part_defaults ;;
     web) part_web ;;
     broker) part_broker ;;
+    postgresql) part_postgresql ;;
     versions) as_user versions ;;
-    *) echo "inside-lab-vm-setup: unknown part '$part' (base rust limits defaults web broker versions)" >&2; exit 1 ;;
+    *) echo "inside-lab-vm-setup: unknown part '$part' (base rust limits defaults web broker postgresql versions)" >&2; exit 1 ;;
   esac
 done
