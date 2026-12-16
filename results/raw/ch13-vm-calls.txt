@@ -1,0 +1,133 @@
+# SERVER; sudo strace -f -c -p PID, then sudo strace -f -e trace=epoll_pwait -p PID, each while mela load --echo --phones 5000 --from-ips 8 --every 1000 --for 5 --quiet 0
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), go1.26.8, 2026-12-16
+== desk: 24998 sent, 24998 answered; threads 5
+% time     seconds  usecs/call     calls    errors syscall
+------ ----------- ----------- --------- --------- ----------------
+ 45.26    0.481752          16     29998           sendto
+ 41.95    0.446534           7     60130     29998 recvfrom
+  4.66    0.049574           9      5001         1 accept4
+  4.01    0.042666           8      5000           epoll_ctl
+  3.18    0.033818           6      5000           ioctl
+  0.64    0.006785          16       422           epoll_pwait
+  0.28    0.003001          21       138           close
+  0.01    0.000095          19         5           write
+  0.01    0.000068           6        10           read
+100.00    1.064464          10    105716     29999 total
+-- desk: who waited in epoll_pwait (thread: calls, of them with lines lit; threads by calls)
+thread 1: 1114 calls, 1112 with lines lit
+== go: 24999 sent, 24999 answered; threads 14
+% time     seconds  usecs/call     calls    errors syscall
+------ ----------- ----------- --------- --------- ------------------
+ 70.34   32.285971         580     55644      3088 futex
+  8.66    3.976290         171     23236           nanosleep
+  6.60    3.030040          68     44535         1 epoll_pwait
+  5.85    2.684434          44     60430     29999 read
+  4.37    2.006220          66     30031           write
+  1.95    0.892837          59     15095           sched_yield
+  1.01    0.464352          18     25000           setsockopt
+  0.46    0.211716          39      5407           epoll_ctl
+  0.35    0.161009          32      5000           getsockname
+  0.23    0.107270          21      5001         1 accept4
+  0.12    0.054813         135       404           close
+100.00   45.900223         169    270459     33092 total
+-- go: who waited in epoll_pwait (thread: calls, of them with lines lit; threads by calls)
+thread 1: 7308 calls, 4355 with lines lit
+thread 2: 6651 calls, 3954 with lines lit
+thread 3: 6642 calls, 3877 with lines lit
+thread 4: 6478 calls, 3734 with lines lit
+thread 5: 5364 calls, 3236 with lines lit
+thread 6: 3652 calls, 2201 with lines lit
+thread 7: 2259 calls, 1436 with lines lit
+thread 8: 2247 calls, 1411 with lines lit
+thread 9: 2211 calls, 1410 with lines lit
+thread 10: 1693 calls, 1066 with lines lit
+thread 11: 875 calls, 562 with lines lit
+thread 12: 1 calls, 1 with lines lit
+== tokio: 24999 sent, 24999 answered; threads 9
+% time     seconds  usecs/call     calls    errors syscall
+------ ----------- ----------- --------- --------- ----------------
+ 84.06   17.571893         591     29687      1336 futex
+  5.43    1.135394          37     29999           sendto
+  4.92    1.029501          36     27931           epoll_pwait
+  3.49    0.730185          23     30452         2 recvfrom
+  0.93    0.193402          35      5447           epoll_ctl
+  0.77    0.161776          32      5001         1 accept4
+  0.27    0.056886         128       444           close
+  0.12    0.025764          34       756           write
+100.00   20.904943         161    129719      1339 total
+-- tokio: who waited in epoll_pwait (thread: calls, of them with lines lit; threads by calls)
+thread 1: 5457 calls, 5389 with lines lit
+thread 2: 5168 calls, 5115 with lines lit
+thread 3: 5099 calls, 5041 with lines lit
+thread 4: 4101 calls, 4043 with lines lit
+thread 5: 3214 calls, 3155 with lines lit
+thread 6: 3207 calls, 3171 with lines lit
+thread 7: 1185 calls, 1161 with lines lit
+thread 8: 423 calls, 417 with lines lit
+== nio: 24999 sent, 24999 answered; threads 18
+% time     seconds  usecs/call     calls    errors syscall
+------ ----------- ----------- --------- --------- ----------------
+ 86.49   11.502900        6184      1860       436 futex
+  3.50    0.465090          15     30071           write
+  1.75    0.233315           7     30065           read
+  0.90    0.120096           7     15778           epoll_pwait
+  0.75    0.099590           6     15000           fcntl
+  0.52    0.069597           6     10000           getsockname
+  0.39    0.052283          10      5079        79 accept
+  0.32    0.041995           8      5002           epoll_ctl
+  0.00    0.000364           5        66           getsockopt
+  0.00    0.000017           8         2           close
+100.00   13.300182         117    113032       519 total
+-- nio: who waited in epoll_pwait (thread: calls, of them with lines lit; threads by calls)
+thread 1: 14972 calls, 14971 with lines lit
+== virtual: 24999 sent, 24999 answered; threads 28
+% time     seconds  usecs/call     calls    errors syscall
+------ ----------- ----------- --------- --------- ----------------
+ 72.04   58.586336         512    114325     16800 futex
+  9.51    7.730831         125     61793           epoll_pwait
+  5.55    4.515410          75     60143     29999 read
+  5.35    4.349416          74     58517      5000 epoll_ctl
+  3.79    3.083392         102     30055           write
+  0.40    0.322231          21     15000           fcntl
+  0.24    0.197129          19     10000           getsockname
+  0.16    0.130657          26      5001         1 accept
+  0.02    0.013189          92       143           getsockopt
+  0.02    0.012343          90       137           close
+100.00   81.326661         228    355317     51805 total
+-- virtual: who waited in epoll_pwait (thread: calls, of them with lines lit; threads by calls)
+thread 1: 12401 calls, 12400 with lines lit
+thread 2: 6934 calls, 3782 with lines lit
+thread 3: 6413 calls, 3438 with lines lit
+thread 4: 5992 calls, 3086 with lines lit
+thread 5: 5767 calls, 2964 with lines lit
+thread 6: 5308 calls, 2604 with lines lit
+thread 7: 5104 calls, 2574 with lines lit
+thread 8: 4790 calls, 2337 with lines lit
+thread 9: 4610 calls, 2462 with lines lit
+== erlang: 24999 sent, 24999 answered; threads 32
+% time     seconds  usecs/call     calls    errors syscall
+------ ----------- ----------- --------- --------- ----------------
+ 52.66   48.392647       13015      3718       556 futex
+ 19.86   18.248737         910     20047           epoll_pwait
+  7.30    6.713554          34    192071           sched_yield
+  2.30    2.118352          35     60330     29999 recvfrom
+  2.30    2.110089          38     55329           epoll_ctl
+  1.88    1.730284          57     30023           writev
+  1.36    1.253561           9    135000           getsockopt
+  1.05    0.962778           9    105000           setsockopt
+  0.12    0.108017          65      1642       821 read
+  0.10    0.089252           8     10000           fcntl
+  0.07    0.068499          13      5001         1 accept
+  0.07    0.060542          73       821           write
+  0.04    0.033573         103       325           close
+100.00   91.904069         147    621028     31378 total
+-- erlang: who waited in epoll_pwait (thread: calls, of them with lines lit; threads by calls)
+thread 1: 19218 calls, 19218 with lines lit
+thread 2: 240 calls, 230 with lines lit
+thread 3: 151 calls, 138 with lines lit
+thread 4: 151 calls, 138 with lines lit
+thread 5: 134 calls, 119 with lines lit
+thread 6: 129 calls, 117 with lines lit
+thread 7: 112 calls, 103 with lines lit
+thread 8: 107 calls, 98 with lines lit
+thread 9: 72 calls, 57 with lines lit

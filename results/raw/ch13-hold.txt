@@ -1,0 +1,72 @@
+# mela load --port 2390 --phones 10000 --hold 6, against mela echo --kqueue --port 2390, go-echo 2390 and tokio-echo 2390 (Tokio 1.54.2), one at a time; ps -o rss=,time= and ps -M for the server
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), go1.26.0, 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+mela, 10000 phones, run 1: Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 1.229 s
+mela, 10000 phones, run 1: the server: resident 2432 KiB before, 2672 KiB holding them: 25 bytes a phone; threads 2 before, 2 holding them; 0.26 s of CPU while they came
+mela, 10000 phones, run 1: the server said, before: mela echo: 2.006 s: phones on the line: 0, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.01% of one core (kernel 0.00%, mela 0.00%)
+mela, 10000 phones, run 1: the server said, holding them: mela echo: 6.026 s: phones on the line: 10000, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.00% of one core (kernel 0.00%, mela 0.00%)
+mela, 10000 phones, run 2: Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 1.229 s
+mela, 10000 phones, run 2: the server: resident 2432 KiB before, 2672 KiB holding them: 25 bytes a phone; threads 2 before, 2 holding them; 0.26 s of CPU while they came
+mela, 10000 phones, run 2: the server said, before: mela echo: 2.010 s: phones on the line: 0, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.01% of one core (kernel 0.01%, mela 0.00%)
+mela, 10000 phones, run 2: the server said, holding them: mela echo: 6.027 s: phones on the line: 10000, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.01% of one core (kernel 0.00%, mela 0.00%)
+mela, 10000 phones, run 3: Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 1.320 s
+mela, 10000 phones, run 3: the server: resident 2432 KiB before, 2688 KiB holding them: 26 bytes a phone; threads 2 before, 2 holding them; 0.27 s of CPU while they came
+mela, 10000 phones, run 3: the server said, before: mela echo: 2.010 s: phones on the line: 0, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.00% of one core (kernel 0.00%, mela 0.00%)
+mela, 10000 phones, run 3: the server said, holding them: mela echo: 6.025 s: phones on the line: 10000, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.01% of one core (kernel 0.01%, mela 0.00%)
+mela, 10000 phones, run 4: Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 1.548 s
+mela, 10000 phones, run 4: the server: resident 2432 KiB before, 2672 KiB holding them: 25 bytes a phone; threads 2 before, 2 holding them; 0.35 s of CPU while they came
+mela, 10000 phones, run 4: the server said, before: mela echo: 2.002 s: phones on the line: 0, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.01% of one core (kernel 0.01%, mela 0.00%)
+mela, 10000 phones, run 4: the server said, holding them: mela echo: 6.006 s: phones on the line: 10000, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.01% of one core (kernel 0.01%, mela 0.00%)
+mela, 10000 phones, run 5: Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 1.542 s
+mela, 10000 phones, run 5: the server: resident 2448 KiB before, 2688 KiB holding them: 25 bytes a phone; threads 2 before, 2 holding them; 0.30 s of CPU while they came
+mela, 10000 phones, run 5: the server said, before: mela echo: 2.001 s: phones on the line: 0, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.01% of one core (kernel 0.00%, mela 0.00%)
+mela, 10000 phones, run 5: the server said, holding them: mela echo: 6.007 s: phones on the line: 10000, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.01% of one core (kernel 0.01%, mela 0.00%)
+mela, 10000 phones, Chetan's time, all runs: the median of the runs 1.32 s (1.229 to 1.548)
+mela, 10000 phones, memory a phone, all runs: the median of the runs 25 bytes (25 to 26)
+mela, 10000 phones, the server's CPU while they came, all runs: the median of the runs 0.27 s (0.26 to 0.35)
+go, 10000 phones, run 1: Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 2.066 s
+go, 10000 phones, run 1: the server: resident 5632 KiB before, 42560 KiB holding them: 3781 bytes a phone; threads 5 before, 14 holding them; 0.96 s of CPU while they came
+go, 10000 phones, run 1: the server said, before: go echo: phones 0, goroutines 2, threads started 5; stacks 256 KiB, heap 640 KiB in 248 objects, from the system 8210 KiB
+go, 10000 phones, run 1: the server said, holding them: go echo: phones 10000, goroutines 10002, threads started 14; stacks 20576 KiB, heap 10088 KiB in 81073 objects, from the system 48374 KiB
+go, 10000 phones, run 2: Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 1.644 s
+go, 10000 phones, run 2: the server: resident 5440 KiB before, 42624 KiB holding them: 3808 bytes a phone; threads 5 before, 14 holding them; 0.78 s of CPU while they came
+go, 10000 phones, run 2: the server said, before: go echo: phones 0, goroutines 2, threads started 5; stacks 224 KiB, heap 520 KiB in 248 objects, from the system 7954 KiB
+go, 10000 phones, run 2: the server said, holding them: go echo: phones 10000, goroutines 10002, threads started 14; stacks 20576 KiB, heap 10024 KiB in 81757 objects, from the system 44514 KiB
+go, 10000 phones, run 3: Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 1.660 s
+go, 10000 phones, run 3: the server: resident 5760 KiB before, 42688 KiB holding them: 3781 bytes a phone; threads 5 before, 14 holding them; 0.87 s of CPU while they came
+go, 10000 phones, run 3: the server said, before: go echo: phones 0, goroutines 2, threads started 5; stacks 256 KiB, heap 640 KiB in 248 objects, from the system 12306 KiB
+go, 10000 phones, run 3: the server said, holding them: go echo: phones 10000, goroutines 10002, threads started 14; stacks 20576 KiB, heap 10096 KiB in 81675 objects, from the system 49106 KiB
+go, 10000 phones, run 4: Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 1.725 s
+go, 10000 phones, run 4: the server: resident 5504 KiB before, 42512 KiB holding them: 3790 bytes a phone; threads 5 before, 14 holding them; 0.89 s of CPU while they came
+go, 10000 phones, run 4: the server said, before: go echo: phones 0, goroutines 2, threads started 5; stacks 224 KiB, heap 528 KiB in 248 objects, from the system 12050 KiB
+go, 10000 phones, run 4: the server said, holding them: go echo: phones 10000, goroutines 10002, threads started 14; stacks 20576 KiB, heap 10024 KiB in 81306 objects, from the system 49190 KiB
+go, 10000 phones, run 5: Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 1.888 s
+go, 10000 phones, run 5: the server: resident 5472 KiB before, 42672 KiB holding them: 3809 bytes a phone; threads 5 before, 14 holding them; 0.77 s of CPU while they came
+go, 10000 phones, run 5: the server said, before: go echo: phones 0, goroutines 2, threads started 5; stacks 224 KiB, heap 584 KiB in 248 objects, from the system 7954 KiB
+go, 10000 phones, run 5: the server said, holding them: go echo: phones 10000, goroutines 10002, threads started 14; stacks 20576 KiB, heap 10072 KiB in 81391 objects, from the system 49222 KiB
+go, 10000 phones, Chetan's time, all runs: the median of the runs 1.725 s (1.644 to 2.066)
+go, 10000 phones, memory a phone, all runs: the median of the runs 3790 bytes (3781 to 3809)
+go, 10000 phones, the server's CPU while they came, all runs: the median of the runs 0.87 s (0.77 to 0.96)
+tokio, 10000 phones, run 1: Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 1.566 s
+tokio, 10000 phones, run 1: the server: resident 2544 KiB before, 10704 KiB holding them: 836 bytes a phone; threads 13 before, 13 holding them; 0.43 s of CPU while they came
+tokio, 10000 phones, run 1: the server said, before: tokio echo: phones 0
+tokio, 10000 phones, run 1: the server said, holding them: tokio echo: phones 10000
+tokio, 10000 phones, run 2: Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 1.653 s
+tokio, 10000 phones, run 2: the server: resident 2560 KiB before, 10704 KiB holding them: 834 bytes a phone; threads 13 before, 13 holding them; 0.38 s of CPU while they came
+tokio, 10000 phones, run 2: the server said, before: tokio echo: phones 0
+tokio, 10000 phones, run 2: the server said, holding them: tokio echo: phones 10000
+tokio, 10000 phones, run 3: Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 1.948 s
+tokio, 10000 phones, run 3: the server: resident 2528 KiB before, 10720 KiB holding them: 839 bytes a phone; threads 13 before, 13 holding them; 0.55 s of CPU while they came
+tokio, 10000 phones, run 3: the server said, before: tokio echo: phones 0
+tokio, 10000 phones, run 3: the server said, holding them: tokio echo: phones 10000
+tokio, 10000 phones, run 4: Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 1.844 s
+tokio, 10000 phones, run 4: the server: resident 2560 KiB before, 10752 KiB holding them: 839 bytes a phone; threads 13 before, 13 holding them; 0.50 s of CPU while they came
+tokio, 10000 phones, run 4: the server said, before: tokio echo: phones 0
+tokio, 10000 phones, run 4: the server said, holding them: tokio echo: phones 10000
+tokio, 10000 phones, run 5: Chetan's count: 10000 phones connected, 10000 replied, 0 refused, in 1.546 s
+tokio, 10000 phones, run 5: the server: resident 2544 KiB before, 10720 KiB holding them: 837 bytes a phone; threads 13 before, 13 holding them; 0.39 s of CPU while they came
+tokio, 10000 phones, run 5: the server said, before: tokio echo: phones 0
+tokio, 10000 phones, run 5: the server said, holding them: tokio echo: phones 10000
+tokio, 10000 phones, Chetan's time, all runs: the median of the runs 1.653 s (1.546 to 1.948)
+tokio, 10000 phones, memory a phone, all runs: the median of the runs 837 bytes (834 to 839)
+tokio, 10000 phones, the server's CPU while they came, all runs: the median of the runs 0.43 s (0.38 to 0.55)

@@ -48,10 +48,15 @@
 #             loop on libuv, from PyPI into a venv of its own, $UVLOOP_VENV
 #             (as the user, never into the system's Python); pip keeps no
 #             cache
+#   go        chapter 13's runtimes: Go (golang-go), from Ubuntu's packages
+#   java      and OpenJDK 25 without its graphical parts
+#             (openjdk-25-jdk-headless, about 350 MB installed)
+#   erlang    and Erlang/OTP's runtime and compiler (erlang-base); each
+#             part cleans apt's download cache afterwards
 #   versions  print the versions and limits the chapters' "Tested on"
 #             lists quote
 #
-#   sh inside-lab-vm-setup.sh [--dry-run] [base] [rust] [limits] [defaults] [web] [broker] [postgresql] [node] [uvloop] [versions]
+#   sh inside-lab-vm-setup.sh [--dry-run] [base] [rust] [limits] [defaults] [web] [broker] [postgresql] [node] [uvloop] [go] [java] [erlang] [versions]
 #   (no part: base rust limits versions)
 #
 # Every `sudo` here is inside the VM or on the reader's Linux machine, never
@@ -183,6 +188,29 @@ part_uvloop() {
   [ -n "$DRY" ] || say "uvloop: $("$UVLOOP_VENV/bin/python" -c 'import sys, uvloop; print("uvloop", uvloop.__version__, "on Python", sys.version.split()[0])'), in $UVLOOP_VENV"
 }
 
+# apt_part PACKAGE...: install from Ubuntu's packages, then empty apt's
+# download cache (a JDK is a large download).
+apt_part() {
+  run sudo apt-get update -q
+  run sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends "$@"
+  run sudo apt-get clean
+}
+
+part_go() {
+  apt_part golang-go
+  [ -n "$DRY" ] || say "go: $(go version)"
+}
+
+part_java() {
+  apt_part openjdk-25-jdk-headless
+  [ -n "$DRY" ] || say "java: $(java -version 2>&1 | head -n 1), javac $(javac -version 2>&1 | cut -d ' ' -f 2)"
+}
+
+part_erlang() {
+  apt_part erlang-base
+  [ -n "$DRY" ] || say "erlang: Erlang/OTP $(erl -noshell -eval 'io:format("~s, erts ~s", [erlang:system_info(otp_release), erlang:system_info(version)]), halt().')"
+}
+
 part_versions() {
   [ -n "$DRY" ] && return
   [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
@@ -199,6 +227,9 @@ part_versions() {
   say "$(redis-server --version 2>/dev/null | cut -d ' ' -f 1-3 || echo 'no redis-server')"
   say "$(node -p '"Node.js " + process.version + ", libuv " + process.versions.uv' 2>/dev/null || echo 'no node')"
   say "$("$UVLOOP_VENV/bin/python" -c 'import uvloop; print("uvloop", uvloop.__version__)' 2>/dev/null || echo 'no uvloop venv')"
+  say "$(go version 2>/dev/null || echo 'no go')"
+  say "$(java -version 2>&1 | grep -i version || echo 'no java')"
+  say "$(erl -noshell -eval 'io:format("Erlang/OTP ~s", [erlang:system_info(otp_release)]), halt().' 2>/dev/null || echo 'no erlang')"
   say "open files: ulimit -n $(ulimit -n), -Hn $(ulimit -Hn); fs.nr_open $(cat /proc/sys/fs/nr_open)"
   say "ports $(sysctl -n net.ipv4.ip_local_port_range | tr '\t' ' '), somaxconn $(sysctl -n net.core.somaxconn), tcp_max_syn_backlog $(sysctl -n net.ipv4.tcp_max_syn_backlog)"
 }
@@ -224,7 +255,10 @@ for part in $PARTS; do
     postgresql) part_postgresql ;;
     node) part_node ;;
     uvloop) as_user uvloop ;;
+    go) part_go ;;
+    java) part_java ;;
+    erlang) part_erlang ;;
     versions) as_user versions ;;
-    *) echo "inside-lab-vm-setup: unknown part '$part' (base rust limits defaults web broker postgresql node uvloop versions)" >&2; exit 1 ;;
+    *) echo "inside-lab-vm-setup: unknown part '$part' (base rust limits defaults web broker postgresql node uvloop go java erlang versions)" >&2; exit 1 ;;
   esac
 done

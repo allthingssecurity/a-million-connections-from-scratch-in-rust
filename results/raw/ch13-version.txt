@@ -1,0 +1,5 @@
+# mela --version; go version; sysctl -n hw.pagesize (the Mac) or getconf PAGESIZE (the VM)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), go1.26.0, 2026-12-16
+mela 0.13.0
+go version go1.26.0 darwin/arm64
+page size: 16384 bytes

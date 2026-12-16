@@ -1,0 +1,78 @@
+# strace -f -tt -o FILE SERVER; mela call --port 10000 --framed --times 2 --every 200 (one phone, three messages of 92 bytes: two at once, the third 200 ms later)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), go1.26.8, 2026-12-16
+== go: 6 threads started; from the accept to the close, the phone's calls, every epoll_ctl and every epoll_pwait with a line lit (thread, time, call):
+41217 18:58:48.386522 accept4(4, {sa_family=AF_INET, sin_port=htons(9050), sin_addr=inet_addr("127.0.0.1")}, [112 => 16], SOCK_CLOEXEC|SOCK_NONBLOCK) = 5
+41217 18:58:48.386569 epoll_ctl(6, EPOLL_CTL_ADD, 5, {events=EPOLLIN|EPOLLOUT|EPOLLRDHUP|EPOLLET, data=0x7117c75117000001}) = 0
+41217 18:58:48.387185 accept4(4, 0x236b18e6b47c, [112], SOCK_CLOEXEC|SOCK_NONBLOCK) = -1 EAGAIN (Resource temporarily unavailable)
+41217 18:58:48.387312 read(5, "\0\0\0XGudiya, 5 years, red frock, "..., 128) = 92
+41212 18:58:48.387332 epoll_pwait(6, [{events=EPOLLOUT, data=0x7117c75117000001}], 128, 912, NULL, 0) = 1
+41217 18:58:48.387401 write(5, "\0\0\0XGudiya, 5 years, red frock, "..., 92) = 92
+41217 18:58:48.387462 read(5, "\0\0\0XGudiya, 5 years, red frock, "..., 128) = 92
+41212 18:58:48.387481 epoll_pwait(6, [{events=EPOLLOUT, data=0x7117c75117000001}], 128, 911, NULL, 0) = 1
+41217 18:58:48.387534 write(5, "\0\0\0XGudiya, 5 years, red frock, "..., 92) = 92
+41217 18:58:48.387595 read(5, 0x236b18e98100, 128) = -1 EAGAIN (Resource temporarily unavailable)
+41212 18:58:48.587666 epoll_pwait(6, [{events=EPOLLIN|EPOLLOUT, data=0x7117c75117000001}], 128, 911, NULL, 0) = 1
+41212 18:58:48.587913 read(5, "\0\0\0XGudiya, 5 years, red frock, "..., 128) = 92
+41212 18:58:48.587961 write(5, "\0\0\0XGudiya, 5 years, red frock, "..., 92) = 92
+41212 18:58:48.588099 read(5, "", 128) = 0
+41212 18:58:48.588146 epoll_ctl(6, EPOLL_CTL_DEL, 5, 0x236b18e70e00) = 0
+41212 18:58:48.588281 close(5) = 0
+
+== virtual: 27 threads started; from the accept to the close, the phone's calls, every epoll_ctl and every epoll_pwait with a line lit (thread, time, call):
+41269 18:58:50.209018 accept(5, {sa_family=AF_INET6, sin6_port=htons(9056), sin6_flowinfo=htonl(0), inet_pton(AF_INET6, "::ffff:127.0.0.1", &sin6_addr), sin6_scope_id=0}, [28]) = 13
+41264 18:58:50.209153 epoll_ctl(6, EPOLL_CTL_MOD, 12, {events=EPOLLIN|EPOLLONESHOT, data=0x70000000c}) = 0
+41269 18:58:50.210303 accept(5, 0xf949685e9898, [28]) = -1 EAGAIN (Resource temporarily unavailable)
+41269 18:58:50.210380 epoll_ctl(12, EPOLL_CTL_MOD, 5, {events=EPOLLIN|EPOLLONESHOT, data=0xf94900000005}) = 0
+41264 18:58:50.211494 read(13, "\0\0\0XGudiya, 5 years, red frock, "..., 128) = 92
+41264 18:58:50.211729 write(13, "\0\0\0XGudiya, 5 years, red frock, "..., 92) = 92
+41264 18:58:50.211831 read(13, "\0\0\0XGudiya, 5 years, red frock, "..., 128) = 92
+41264 18:58:50.211911 write(13, "\0\0\0XGudiya, 5 years, red frock, "..., 92) = 92
+41264 18:58:50.212003 read(13, 0xf9492c011d20, 128) = -1 EAGAIN (Resource temporarily unavailable)
+41264 18:58:50.212088 epoll_ctl(12, EPOLL_CTL_MOD, 13, {events=EPOLLIN|EPOLLONESHOT, data=0xd}) = -1 ENOENT (No such file or directory)
+41264 18:58:50.212170 epoll_ctl(12, EPOLL_CTL_ADD, 13, {events=EPOLLIN|EPOLLONESHOT, data=0xd}) = 0
+41265 18:58:50.412104 epoll_pwait(6, [{events=EPOLLIN, data=0x70000000c}], 512, -1, NULL, 8) = 1
+41264 18:58:50.412437 epoll_pwait(12, [{events=EPOLLIN, data=0xd}], 64, 0, NULL, 8) = 1
+41264 18:58:50.412845 epoll_ctl(6, EPOLL_CTL_MOD, 12, {events=EPOLLIN|EPOLLONESHOT, data=0x70000000c}) = 0
+41269 18:58:50.412927 read(13, "\0\0\0XGudiya, 5 years, red frock, "..., 128) = 92
+41269 18:58:50.413162 write(13, "\0\0\0XGudiya, 5 years, red frock, "..., 92) = 92
+41269 18:58:50.413221 read(13, "", 128) = 0
+41269 18:58:50.414561 close(13)         = 0
+
+== nio: 20 threads started; from the accept to the close, the phone's calls, every epoll_ctl and every epoll_pwait with a line lit (thread, time, call):
+41287 18:58:52.152878 accept(7, {sa_family=AF_INET6, sin6_port=htons(9060), sin6_flowinfo=htonl(0), inet_pton(AF_INET6, "::ffff:127.0.0.1", &sin6_addr), sin6_scope_id=0}, [28]) = 8
+41287 18:58:52.153508 accept(7, 0xef32c268dff8, [28]) = -1 EAGAIN (Resource temporarily unavailable)
+41287 18:58:52.153604 epoll_ctl(4, EPOLL_CTL_ADD, 8, {events=EPOLLIN, data=0x700000008}) = 0
+41287 18:58:52.153695 epoll_pwait(4, [{events=EPOLLIN, data=0x700000008}], 1024, 1000, NULL, 8) = 1
+41287 18:58:52.154115 read(8, "\0\0\0XGudiya, 5 years, red frock, "..., 128) = 92
+41287 18:58:52.154415 write(8, "\0\0\0XGudiya, 5 years, red frock, "..., 92) = 92
+41287 18:58:52.154528 epoll_pwait(4, [{events=EPOLLIN, data=0x700000008}], 1024, 1000, NULL, 8) = 1
+41287 18:58:52.154640 read(8, "\0\0\0XGudiya, 5 years, red frock, "..., 128) = 92
+41287 18:58:52.154747 write(8, "\0\0\0XGudiya, 5 years, red frock, "..., 92) = 92
+41287 18:58:52.354606 epoll_pwait(4, [{events=EPOLLIN, data=0x700000008}], 1024, 1000, NULL, 8) = 1
+41287 18:58:52.354692 read(8, "\0\0\0XGudiya, 5 years, red frock, "..., 128) = 92
+41287 18:58:52.355228 write(8, "\0\0\0XGudiya, 5 years, red frock, "..., 92) = 92
+41287 18:58:52.355309 epoll_pwait(4, [{events=EPOLLIN, data=0x700000008}], 1024, 1000, NULL, 8) = 1
+41287 18:58:52.355403 read(8, "", 128)  = 0
+41287 18:58:52.356829 epoll_ctl(4, EPOLL_CTL_DEL, 8, 0xef32c268de28) = 0
+41287 18:58:52.356961 close(8)          = 0
+
+== erlang: 36 threads started; from the accept to the close, the phone's calls, every epoll_ctl and every epoll_pwait with a line lit (thread, time, call):
+41343 18:58:54.291806 accept(17, {sa_family=AF_INET, sin_port=htons(9076), sin_addr=inet_addr("127.0.0.1")}, [112 => 16]) = 18
+41343 18:58:54.291876 epoll_ctl(4, EPOLL_CTL_MOD, 17, {events=EPOLLONESHOT, data=0xe1e400000011}) = 0
+41343 18:58:54.295662 accept(17, 0xe1e4b8c2c4b0, [112]) = -1 EAGAIN (Resource temporarily unavailable)
+41343 18:58:54.295738 epoll_ctl(4, EPOLL_CTL_MOD, 17, {events=EPOLLIN|EPOLLONESHOT, data=0xe1e400000011}) = 0
+41343 18:58:54.295818 recvfrom(18, "\0\0\0XGudiya, 5 years, red frock, "..., 1460, 0, NULL, NULL) = 92
+41343 18:58:54.295910 writev(18, [{iov_base=NULL, iov_len=0}, {iov_base="", iov_len=0}, {iov_base="\0\0\0XGudiya, 5 years, red frock, "..., iov_len=92}], 3) = 92
+41343 18:58:54.296040 recvfrom(18, "\0\0\0XGudiya, 5 years, red frock, "..., 1460, 0, NULL, NULL) = 92
+41343 18:58:54.296127 writev(18, [{iov_base=NULL, iov_len=0}, {iov_base="", iov_len=0}, {iov_base="\0\0\0XGudiya, 5 years, red frock, "..., iov_len=92}], 3) = 92
+41343 18:58:54.296211 recvfrom(18, 0xb1691186d138, 1460, 0, NULL, NULL) = -1 EAGAIN (Resource temporarily unavailable)
+41343 18:58:54.296275 epoll_ctl(4, EPOLL_CTL_ADD, 18, {events=EPOLLIN|EPOLLONESHOT, data=0xb16900000012}) = 0
+41336 18:58:54.445933 epoll_pwait(6, [{events=EPOLLIN, data=0xffff00000009}], 512, -1, NULL, 8) = 1
+41365 18:58:54.496148 epoll_pwait(4, [{events=EPOLLIN, data=0xb16900000012}], 512, -1, NULL, 8) = 1
+41343 18:58:54.496295 recvfrom(18, "\0\0\0XGudiya, 5 years, red frock, "..., 1460, 0, NULL, NULL) = 92
+41343 18:58:54.496394 epoll_ctl(4, EPOLL_CTL_MOD, 18, {events=EPOLLONESHOT, data=0xe1e400000012}) = 0
+41343 18:58:54.496483 writev(18, [{iov_base=NULL, iov_len=0}, {iov_base="", iov_len=0}, {iov_base="\0\0\0XGudiya, 5 years, red frock, "..., iov_len=92}], 3) = 92
+41343 18:58:54.496597 recvfrom(18, "", 1460, 0, NULL, NULL) = 0
+41343 18:58:54.496685 epoll_ctl(4, EPOLL_CTL_DEL, 18, 0xe1e4b8c2bb28) = 0
+41343 18:58:54.496756 close(18)         = 0
+

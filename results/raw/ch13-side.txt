@@ -1,0 +1,177 @@
+# SERVER on port 2390; mela load --echo --port 2390 --phones 10000  --every 1000 --busy 1000 --for 10 --threads 4 --watch PID (5 runs each)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), go1.26.0, 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+desk, run 1: Chetan's count: 10000 phones connected, 0 refused; 10000 answered their first message (92 bytes), all in 0.701 s
+desk, run 1: The server held: 2576 KiB before the first call, 6464 KiB with 10000 quiet phones: 398 bytes a phone; 5 threads
+desk, run 1: Chetan's count: steady, for 10 s, each phone one message every 1000 ms (offered 10000 a second): 99990 sent, 99990 answered (9999.0 a second), 0 late
+desk, run 1: Chetan's count: steady: each back in: median 0.149 ms, 99th percentile 1.930 ms, highest 3.316 ms
+desk, run 1: The server, steady: 16.1% of one core (1.61 CPU-seconds in 10 s); 6544 KiB; 5 threads
+desk, run 1: Chetan's count: busy, for 10 s, 1000 phones sending again as soon as answered: 753727 sent, 753727 answered (75372.7 a second), 0 late
+desk, run 1: Chetan's count: busy: each back in: median 13.339 ms, 99th percentile 17.153 ms, highest 28.891 ms
+desk, run 1: The server, busy: 95.0% of one core (9.50 CPU-seconds in 10 s); 6720 KiB; 5 threads
+desk, run 1: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+desk, run 1: the server said at the end: mela desk: 24.204 s: desk: phones on the line: 10000, receipts: 809034; resident 6720 KiB
+desk, run 2: Chetan's count: 10000 phones connected, 0 refused; 10000 answered their first message (92 bytes), all in 0.635 s
+desk, run 2: The server held: 2576 KiB before the first call, 6480 KiB with 10000 quiet phones: 400 bytes a phone; 5 threads
+desk, run 2: Chetan's count: steady, for 10 s, each phone one message every 1000 ms (offered 10000 a second): 99996 sent, 99996 answered (9999.6 a second), 0 late
+desk, run 2: Chetan's count: steady: each back in: median 0.143 ms, 99th percentile 1.906 ms, highest 5.644 ms
+desk, run 2: The server, steady: 16.0% of one core (1.60 CPU-seconds in 10 s); 6560 KiB; 5 threads
+desk, run 2: Chetan's count: busy, for 10 s, 1000 phones sending again as soon as answered: 743313 sent, 743313 answered (74331.3 a second), 0 late
+desk, run 2: Chetan's count: busy: each back in: median 13.414 ms, 99th percentile 17.399 ms, highest 30.443 ms
+desk, run 2: The server, busy: 95.7% of one core (9.57 CPU-seconds in 10 s); 6704 KiB; 5 threads
+desk, run 2: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+desk, run 2: the server said at the end: mela desk: 24.214 s: desk: phones on the line: 10000, receipts: 816508; resident 6704 KiB
+desk, run 3: Chetan's count: 10000 phones connected, 0 refused; 10000 answered their first message (92 bytes), all in 0.596 s
+desk, run 3: The server held: 2576 KiB before the first call, 6464 KiB with 10000 quiet phones: 398 bytes a phone; 5 threads
+desk, run 3: Chetan's count: steady, for 10 s, each phone one message every 1000 ms (offered 10000 a second): 99988 sent, 99988 answered (9998.8 a second), 0 late
+desk, run 3: Chetan's count: steady: each back in: median 0.145 ms, 99th percentile 2.294 ms, highest 24.877 ms
+desk, run 3: The server, steady: 16.2% of one core (1.62 CPU-seconds in 10 s); 6608 KiB; 5 threads
+desk, run 3: Chetan's count: busy, for 10 s, 1000 phones sending again as soon as answered: 720516 sent, 720516 answered (72051.6 a second), 0 late
+desk, run 3: Chetan's count: busy: each back in: median 13.815 ms, 99th percentile 17.928 ms, highest 28.449 ms
+desk, run 3: The server, busy: 93.8% of one core (9.38 CPU-seconds in 10 s); 6720 KiB; 5 threads
+desk, run 3: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+desk, run 3: the server said at the end: mela desk: 24.222 s: desk: phones on the line: 10000, receipts: 797643; resident 6720 KiB
+desk, run 4: Chetan's count: 10000 phones connected, 0 refused; 10000 answered their first message (92 bytes), all in 0.849 s
+desk, run 4: The server held: 2576 KiB before the first call, 6496 KiB with 10000 quiet phones: 401 bytes a phone; 5 threads
+desk, run 4: Chetan's count: steady, for 10 s, each phone one message every 1000 ms (offered 10000 a second): 99996 sent, 99996 answered (9999.6 a second), 0 late
+desk, run 4: Chetan's count: steady: each back in: median 0.154 ms, 99th percentile 1.973 ms, highest 4.848 ms
+desk, run 4: The server, steady: 15.9% of one core (1.59 CPU-seconds in 10 s); 6576 KiB; 5 threads
+desk, run 4: Chetan's count: busy, for 10 s, 1000 phones sending again as soon as answered: 741976 sent, 741976 answered (74197.6 a second), 0 late
+desk, run 4: Chetan's count: busy: each back in: median 13.539 ms, 99th percentile 18.058 ms, highest 31.790 ms
+desk, run 4: The server, busy: 94.5% of one core (9.45 CPU-seconds in 10 s); 6720 KiB; 5 threads
+desk, run 4: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+desk, run 4: the server said at the end: mela desk: 24.170 s: desk: phones on the line: 10000, receipts: 794170; resident 6720 KiB
+desk, run 5: Chetan's count: 10000 phones connected, 0 refused; 10000 answered their first message (92 bytes), all in 0.595 s
+desk, run 5: The server held: 2576 KiB before the first call, 6464 KiB with 10000 quiet phones: 398 bytes a phone; 5 threads
+desk, run 5: Chetan's count: steady, for 10 s, each phone one message every 1000 ms (offered 10000 a second): 99995 sent, 99995 answered (9999.5 a second), 0 late
+desk, run 5: Chetan's count: steady: each back in: median 0.147 ms, 99th percentile 1.878 ms, highest 5.032 ms
+desk, run 5: The server, steady: 16.1% of one core (1.61 CPU-seconds in 10 s); 6560 KiB; 5 threads
+desk, run 5: Chetan's count: busy, for 10 s, 1000 phones sending again as soon as answered: 749839 sent, 749839 answered (74983.9 a second), 0 late
+desk, run 5: Chetan's count: busy: each back in: median 13.333 ms, 99th percentile 16.827 ms, highest 27.950 ms
+desk, run 5: The server, busy: 94.5% of one core (9.45 CPU-seconds in 10 s); 6736 KiB; 5 threads
+desk, run 5: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+desk, run 5: the server said at the end: mela desk: 24.207 s: desk: phones on the line: 10000, receipts: 825761; resident 6736 KiB
+desk: all 10000 connected and answered once, in, all runs: the median of the runs 0.635 s (0.595 to 0.849)
+desk: the server's own memory a quiet phone, all runs: the median of the runs 398 bytes (398 to 401)
+desk: the server's threads, all runs: the median of the runs 5  (5 to 5)
+desk: steady, 10000 messages every 1000 ms, the server's CPU, all runs: the median of the runs 16.1 % of one core (15.9 to 16.2)
+desk: steady, each back in, median, all runs: the median of the runs 0.147 ms (0.143 to 0.154)
+desk: busy, 1000 phones, messages a second, all runs: the median of the runs 74331.3 a second (72051.6 to 75372.7)
+desk: busy, each back in, median, all runs: the median of the runs 13.414 ms (13.333 to 13.815)
+desk: busy, the server's CPU, all runs: the median of the runs 94.5 % of one core (93.8 to 95.7)
+go, run 1: Chetan's count: 10000 phones connected, 0 refused; 10000 answered their first message (92 bytes), all in 0.606 s
+go, run 1: The server held: 5200 KiB before the first call, 42432 KiB with 10000 quiet phones: 3813 bytes a phone; 14 threads
+go, run 1: Chetan's count: steady, for 10 s, each phone one message every 1000 ms (offered 10000 a second): 99994 sent, 99994 answered (9999.4 a second), 0 late
+go, run 1: Chetan's count: steady: each back in: median 0.167 ms, 99th percentile 1.931 ms, highest 5.376 ms
+go, run 1: The server, steady: 27.5% of one core (2.75 CPU-seconds in 10 s); 42512 KiB; 15 threads
+go, run 1: Chetan's count: busy, for 10 s, 1000 phones sending again as soon as answered: 981609 sent, 981609 answered (98160.9 a second), 0 late
+go, run 1: Chetan's count: busy: each back in: median 9.975 ms, 99th percentile 16.409 ms, highest 28.500 ms
+go, run 1: The server, busy: 464.7% of one core (46.47 CPU-seconds in 10 s); 50912 KiB; 171 threads
+go, run 1: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+go, run 1: the server said at the end: go echo: phones 10000, goroutines 10002, threads started 171; stacks 25632 KiB, heap 10928 KiB in 82516 objects, from the system 52706 KiB
+go, run 2: Chetan's count: 10000 phones connected, 0 refused; 10000 answered their first message (92 bytes), all in 0.583 s
+go, run 2: The server held: 5200 KiB before the first call, 42320 KiB with 10000 quiet phones: 3801 bytes a phone; 14 threads
+go, run 2: Chetan's count: steady, for 10 s, each phone one message every 1000 ms (offered 10000 a second): 99992 sent, 99992 answered (9999.2 a second), 0 late
+go, run 2: Chetan's count: steady: each back in: median 0.166 ms, 99th percentile 1.820 ms, highest 3.412 ms
+go, run 2: The server, steady: 27.4% of one core (2.74 CPU-seconds in 10 s); 42320 KiB; 14 threads
+go, run 2: Chetan's count: busy, for 10 s, 1000 phones sending again as soon as answered: 1011989 sent, 1011989 answered (101198.9 a second), 0 late
+go, run 2: Chetan's count: busy: each back in: median 9.778 ms, 99th percentile 15.417 ms, highest 28.695 ms
+go, run 2: The server, busy: 496.4% of one core (49.64 CPU-seconds in 10 s); 51040 KiB; 173 threads
+go, run 2: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+go, run 2: the server said at the end: go echo: phones 10000, goroutines 10002, threads started 173; stacks 25696 KiB, heap 11000 KiB in 82463 objects, from the system 53442 KiB
+go, run 3: Chetan's count: 10000 phones connected, 0 refused; 10000 answered their first message (92 bytes), all in 0.635 s
+go, run 3: The server held: 5184 KiB before the first call, 42416 KiB with 10000 quiet phones: 3813 bytes a phone; 14 threads
+go, run 3: Chetan's count: steady, for 10 s, each phone one message every 1000 ms (offered 10000 a second): 99996 sent, 99996 answered (9999.6 a second), 0 late
+go, run 3: Chetan's count: steady: each back in: median 0.164 ms, 99th percentile 1.818 ms, highest 3.982 ms
+go, run 3: The server, steady: 27.6% of one core (2.76 CPU-seconds in 10 s); 42464 KiB; 15 threads
+go, run 3: Chetan's count: busy, for 10 s, 1000 phones sending again as soon as answered: 997458 sent, 997458 answered (99745.8 a second), 0 late
+go, run 3: Chetan's count: busy: each back in: median 9.849 ms, 99th percentile 15.938 ms, highest 31.898 ms
+go, run 3: The server, busy: 492.0% of one core (49.20 CPU-seconds in 10 s); 50976 KiB; 172 threads
+go, run 3: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+go, run 3: the server said at the end: go echo: phones 10000, goroutines 10002, threads started 172; stacks 25664 KiB, heap 10976 KiB in 82626 objects, from the system 53202 KiB
+go, run 4: Chetan's count: 10000 phones connected, 0 refused; 10000 answered their first message (92 bytes), all in 0.580 s
+go, run 4: The server held: 5216 KiB before the first call, 42400 KiB with 10000 quiet phones: 3808 bytes a phone; 14 threads
+go, run 4: Chetan's count: steady, for 10 s, each phone one message every 1000 ms (offered 10000 a second): 99996 sent, 99996 answered (9999.6 a second), 0 late
+go, run 4: Chetan's count: steady: each back in: median 0.167 ms, 99th percentile 1.938 ms, highest 5.160 ms
+go, run 4: The server, steady: 27.4% of one core (2.74 CPU-seconds in 10 s); 42400 KiB; 14 threads
+go, run 4: Chetan's count: busy, for 10 s, 1000 phones sending again as soon as answered: 1001594 sent, 1001594 answered (100159.4 a second), 0 late
+go, run 4: Chetan's count: busy: each back in: median 9.735 ms, 99th percentile 14.867 ms, highest 29.395 ms
+go, run 4: The server, busy: 452.0% of one core (45.20 CPU-seconds in 10 s); 49552 KiB; 147 threads
+go, run 4: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+go, run 4: the server said at the end: go echo: phones 10000, goroutines 10002, threads started 147; stacks 24832 KiB, heap 10824 KiB in 81944 objects, from the system 53186 KiB
+go, run 5: Chetan's count: 10000 phones connected, 0 refused; 10000 answered their first message (92 bytes), all in 0.579 s
+go, run 5: The server held: 5200 KiB before the first call, 42464 KiB with 10000 quiet phones: 3816 bytes a phone; 14 threads
+go, run 5: Chetan's count: steady, for 10 s, each phone one message every 1000 ms (offered 10000 a second): 99993 sent, 99993 answered (9999.3 a second), 0 late
+go, run 5: Chetan's count: steady: each back in: median 0.204 ms, 99th percentile 2.054 ms, highest 3.852 ms
+go, run 5: The server, steady: 27.7% of one core (2.77 CPU-seconds in 10 s); 42512 KiB; 15 threads
+go, run 5: Chetan's count: busy, for 10 s, 1000 phones sending again as soon as answered: 986505 sent, 986505 answered (98650.5 a second), 0 late
+go, run 5: Chetan's count: busy: each back in: median 9.910 ms, 99th percentile 15.858 ms, highest 30.622 ms
+go, run 5: The server, busy: 462.2% of one core (46.22 CPU-seconds in 10 s); 50320 KiB; 159 threads
+go, run 5: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+go, run 5: the server said at the end: go echo: phones 10000, goroutines 10002, threads started 159; stacks 25248 KiB, heap 10880 KiB in 82218 objects, from the system 53014 KiB
+go: all 10000 connected and answered once, in, all runs: the median of the runs 0.583 s (0.579 to 0.635)
+go: the server's own memory a quiet phone, all runs: the median of the runs 3813 bytes (3801 to 3816)
+go: the server's threads, all runs: the median of the runs 14  (14 to 14)
+go: steady, 10000 messages every 1000 ms, the server's CPU, all runs: the median of the runs 27.5 % of one core (27.4 to 27.7)
+go: steady, each back in, median, all runs: the median of the runs 0.167 ms (0.164 to 0.204)
+go: busy, 1000 phones, messages a second, all runs: the median of the runs 99745.8 a second (98160.9 to 101198.9)
+go: busy, each back in, median, all runs: the median of the runs 9.849 ms (9.735 to 9.975)
+go: busy, the server's CPU, all runs: the median of the runs 464.7 % of one core (452.0 to 496.4)
+tokio, run 1: Chetan's count: 10000 phones connected, 0 refused; 10000 answered their first message (92 bytes), all in 0.616 s
+tokio, run 1: The server held: 2528 KiB before the first call, 10720 KiB with 10000 quiet phones: 839 bytes a phone; 13 threads
+tokio, run 1: Chetan's count: steady, for 10 s, each phone one message every 1000 ms (offered 10000 a second): 99995 sent, 99995 answered (9999.5 a second), 0 late
+tokio, run 1: Chetan's count: steady: each back in: median 0.141 ms, 99th percentile 1.877 ms, highest 3.926 ms
+tokio, run 1: The server, steady: 19.1% of one core (1.91 CPU-seconds in 10 s); 10720 KiB; 13 threads
+tokio, run 1: Chetan's count: busy, for 10 s, 1000 phones sending again as soon as answered: 1017790 sent, 1017790 answered (101779.0 a second), 0 late
+tokio, run 1: Chetan's count: busy: each back in: median 9.351 ms, 99th percentile 12.986 ms, highest 27.290 ms
+tokio, run 1: The server, busy: 309.5% of one core (30.95 CPU-seconds in 10 s); 10736 KiB; 13 threads
+tokio, run 1: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+tokio, run 1: the server said at the end: tokio echo: phones 10000
+tokio, run 2: Chetan's count: 10000 phones connected, 0 refused; 10000 answered their first message (92 bytes), all in 0.587 s
+tokio, run 2: The server held: 2528 KiB before the first call, 10704 KiB with 10000 quiet phones: 837 bytes a phone; 13 threads
+tokio, run 2: Chetan's count: steady, for 10 s, each phone one message every 1000 ms (offered 10000 a second): 99994 sent, 99994 answered (9999.4 a second), 0 late
+tokio, run 2: Chetan's count: steady: each back in: median 0.140 ms, 99th percentile 1.903 ms, highest 3.807 ms
+tokio, run 2: The server, steady: 19.4% of one core (1.94 CPU-seconds in 10 s); 10704 KiB; 13 threads
+tokio, run 2: Chetan's count: busy, for 10 s, 1000 phones sending again as soon as answered: 1023015 sent, 1023015 answered (102301.5 a second), 0 late
+tokio, run 2: Chetan's count: busy: each back in: median 9.365 ms, 99th percentile 12.494 ms, highest 26.299 ms
+tokio, run 2: The server, busy: 307.7% of one core (30.77 CPU-seconds in 10 s); 10720 KiB; 13 threads
+tokio, run 2: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+tokio, run 2: the server said at the end: tokio echo: phones 10000
+tokio, run 3: Chetan's count: 10000 phones connected, 0 refused; 10000 answered their first message (92 bytes), all in 0.978 s
+tokio, run 3: The server held: 2528 KiB before the first call, 10704 KiB with 10000 quiet phones: 837 bytes a phone; 13 threads
+tokio, run 3: Chetan's count: steady, for 10 s, each phone one message every 1000 ms (offered 10000 a second): 99996 sent, 99996 answered (9999.6 a second), 0 late
+tokio, run 3: Chetan's count: steady: each back in: median 0.137 ms, 99th percentile 1.796 ms, highest 5.457 ms
+tokio, run 3: The server, steady: 19.3% of one core (1.93 CPU-seconds in 10 s); 10704 KiB; 13 threads
+tokio, run 3: Chetan's count: busy, for 10 s, 1000 phones sending again as soon as answered: 1024611 sent, 1024611 answered (102461.1 a second), 0 late
+tokio, run 3: Chetan's count: busy: each back in: median 9.365 ms, 99th percentile 12.688 ms, highest 26.513 ms
+tokio, run 3: The server, busy: 311.2% of one core (31.12 CPU-seconds in 10 s); 10720 KiB; 13 threads
+tokio, run 3: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+tokio, run 3: the server said at the end: tokio echo: phones 10000
+tokio, run 4: Chetan's count: 10000 phones connected, 0 refused; 10000 answered their first message (92 bytes), all in 0.599 s
+tokio, run 4: The server held: 2560 KiB before the first call, 10736 KiB with 10000 quiet phones: 837 bytes a phone; 13 threads
+tokio, run 4: Chetan's count: steady, for 10 s, each phone one message every 1000 ms (offered 10000 a second): 99992 sent, 99992 answered (9999.2 a second), 0 late
+tokio, run 4: Chetan's count: steady: each back in: median 0.138 ms, 99th percentile 1.874 ms, highest 5.485 ms
+tokio, run 4: The server, steady: 19.3% of one core (1.93 CPU-seconds in 10 s); 10736 KiB; 13 threads
+tokio, run 4: Chetan's count: busy, for 10 s, 1000 phones sending again as soon as answered: 1026040 sent, 1026040 answered (102604.0 a second), 0 late
+tokio, run 4: Chetan's count: busy: each back in: median 9.356 ms, 99th percentile 12.924 ms, highest 31.317 ms
+tokio, run 4: The server, busy: 311.5% of one core (31.15 CPU-seconds in 10 s); 10752 KiB; 13 threads
+tokio, run 4: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+tokio, run 4: the server said at the end: tokio echo: phones 10000
+tokio, run 5: Chetan's count: 10000 phones connected, 0 refused; 10000 answered their first message (92 bytes), all in 0.581 s
+tokio, run 5: The server held: 2576 KiB before the first call, 10720 KiB with 10000 quiet phones: 834 bytes a phone; 13 threads
+tokio, run 5: Chetan's count: steady, for 10 s, each phone one message every 1000 ms (offered 10000 a second): 99991 sent, 99991 answered (9999.1 a second), 0 late
+tokio, run 5: Chetan's count: steady: each back in: median 0.130 ms, 99th percentile 0.868 ms, highest 5.022 ms
+tokio, run 5: The server, steady: 19.4% of one core (1.94 CPU-seconds in 10 s); 10720 KiB; 13 threads
+tokio, run 5: Chetan's count: busy, for 10 s, 1000 phones sending again as soon as answered: 1021122 sent, 1021122 answered (102112.2 a second), 0 late
+tokio, run 5: Chetan's count: busy: each back in: median 9.509 ms, 99th percentile 12.645 ms, highest 26.384 ms
+tokio, run 5: The server, busy: 333.3% of one core (33.33 CPU-seconds in 10 s); 10736 KiB; 13 threads
+tokio, run 5: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads
+tokio, run 5: the server said at the end: tokio echo: phones 10000
+tokio: all 10000 connected and answered once, in, all runs: the median of the runs 0.599 s (0.581 to 0.978)
+tokio: the server's own memory a quiet phone, all runs: the median of the runs 837 bytes (834 to 839)
+tokio: the server's threads, all runs: the median of the runs 13  (13 to 13)
+tokio: steady, 10000 messages every 1000 ms, the server's CPU, all runs: the median of the runs 19.3 % of one core (19.1 to 19.4)
+tokio: steady, each back in, median, all runs: the median of the runs 0.138 ms (0.130 to 0.141)
+tokio: busy, 1000 phones, messages a second, all runs: the median of the runs 102301.5 a second (101779.0 to 102604.0)
+tokio: busy, each back in, median, all runs: the median of the runs 9.365 ms (9.351 to 9.509)
+tokio: busy, the server's CPU, all runs: the median of the runs 311.2 % of one core (307.7 to 333.3)

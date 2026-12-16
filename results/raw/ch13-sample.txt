@@ -1,0 +1,30 @@
+# go-echo 2390; mela crowd --port 2390 --phones 100 --for 4; sample PID 2 (the Mac)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), go1.26.0, 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+threads in the server: 24
+Chetan's count: 100 phones connected, each sending again as soon as its reply came, for 4 s
+Chetan's count: 239571 messages back: 59892.8 a second; each back in: median 1.034 ms, lowest 0.035 ms, highest 149.662 ms
+thread 1: kevent 32, read 6, write 19, asleep 298 (usleep 10), of 367
+thread 2: kevent 0, read 0, write 0, asleep 365 (usleep 211), of 367
+thread 3: kevent 21, read 5, write 15, asleep 323 (usleep 10), of 367
+thread 4: kevent 3, read 3, write 17, asleep 338 (usleep 1), of 367
+thread 5: kevent 15, read 7, write 10, asleep 334 (usleep 6), of 367
+thread 6: kevent 18, read 6, write 5, asleep 337 (usleep 9), of 367
+thread 7: kevent 19, read 4, write 19, asleep 321 (usleep 10), of 367
+thread 8: kevent 18, read 11, write 11, asleep 323 (usleep 12), of 367
+thread 9: kevent 17, read 5, write 6, asleep 336 (usleep 9), of 367
+thread 10: kevent 22, read 5, write 20, asleep 314 (usleep 10), of 367
+thread 11: kevent 0, read 0, write 0, asleep 367 (usleep 0), of 367
+thread 12: kevent 19, read 4, write 19, asleep 320 (usleep 15), of 367
+thread 13: kevent 16, read 7, write 13, asleep 327 (usleep 14), of 367
+thread 14: kevent 0, read 1, write 13, asleep 350 (usleep 3), of 367
+thread 15: kevent 3, read 3, write 9, asleep 352 (usleep 6), of 367
+thread 16: kevent 23, read 8, write 18, asleep 312 (usleep 12), of 367
+thread 17: kevent 4, read 2, write 2, asleep 357 (usleep 1), of 367
+thread 18: kevent 4, read 8, write 9, asleep 345 (usleep 4), of 367
+thread 19: kevent 18, read 8, write 9, asleep 326 (usleep 10), of 367
+thread 20: kevent 30, read 13, write 19, asleep 303 (usleep 10), of 367
+thread 21: kevent 0, read 0, write 0, asleep 367 (usleep 0), of 367
+thread 22: kevent 22, read 4, write 15, asleep 320 (usleep 9), of 367
+thread 23: kevent 3, read 0, write 5, asleep 357 (usleep 0), of 367
+thread 24: kevent 28, read 3, write 7, asleep 327 (usleep 6), of 367

@@ -1,0 +1,3 @@
+# tokio-echo 10000; mela call --port 10000 (one phone)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), go1.26.8, 2026-12-16
+tokio echo: a phone's future: 240 bytes

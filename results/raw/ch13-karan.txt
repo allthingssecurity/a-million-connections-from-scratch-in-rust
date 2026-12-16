@@ -1,0 +1,31 @@
+# karan-sync DIR N 2000/N (N goroutines, each writing and syncing 2000/N register lines; the first run of each N shown whole)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), go1.26.0, 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+run 1: karan-sync: 1 goroutines, 2000 register lines each, 2000 synced in 7.490 s (267.0 a second); 12 cores for Go code; threads started: 5 before, 5 after
+run 2: karan-sync: 1 goroutines, 2000 register lines each, 2000 synced in 7.246 s (276.0 a second); 12 cores for Go code; threads started: 5 before, 5 after
+run 3: karan-sync: 1 goroutines, 2000 register lines each, 2000 synced in 6.979 s (286.6 a second); 12 cores for Go code; threads started: 5 before, 5 after
+run 4: karan-sync: 1 goroutines, 2000 register lines each, 2000 synced in 6.921 s (289.0 a second); 12 cores for Go code; threads started: 6 before, 6 after
+run 5: karan-sync: 1 goroutines, 2000 register lines each, 2000 synced in 7.128 s (280.6 a second); 12 cores for Go code; threads started: 5 before, 5 after
+1 goroutines, the time for 2000 lines, all runs: the median of the runs 7.128 s (6.921 to 7.490)
+1 goroutines, threads started, all runs: the median of the runs 5  (5 to 6)
+run 1: karan-sync: 10 goroutines, 200 register lines each, 2000 synced in 3.591 s (556.9 a second); 12 cores for Go code; threads started: 5 before, 13 after
+run 2: karan-sync: 10 goroutines, 200 register lines each, 2000 synced in 3.714 s (538.6 a second); 12 cores for Go code; threads started: 5 before, 13 after
+run 3: karan-sync: 10 goroutines, 200 register lines each, 2000 synced in 3.617 s (552.9 a second); 12 cores for Go code; threads started: 5 before, 13 after
+run 4: karan-sync: 10 goroutines, 200 register lines each, 2000 synced in 3.455 s (578.8 a second); 12 cores for Go code; threads started: 5 before, 13 after
+run 5: karan-sync: 10 goroutines, 200 register lines each, 2000 synced in 3.632 s (550.7 a second); 12 cores for Go code; threads started: 5 before, 13 after
+10 goroutines, the time for 2000 lines, all runs: the median of the runs 3.617 s (3.455 to 3.714)
+10 goroutines, threads started, all runs: the median of the runs 13  (13 to 13)
+run 1: karan-sync: 100 goroutines, 20 register lines each, 2000 synced in 3.859 s (518.2 a second); 12 cores for Go code; threads started: 5 before, 103 after
+run 2: karan-sync: 100 goroutines, 20 register lines each, 2000 synced in 3.938 s (507.9 a second); 12 cores for Go code; threads started: 5 before, 103 after
+run 3: karan-sync: 100 goroutines, 20 register lines each, 2000 synced in 4.054 s (493.3 a second); 12 cores for Go code; threads started: 5 before, 103 after
+run 4: karan-sync: 100 goroutines, 20 register lines each, 2000 synced in 3.922 s (509.9 a second); 12 cores for Go code; threads started: 5 before, 103 after
+run 5: karan-sync: 100 goroutines, 20 register lines each, 2000 synced in 3.924 s (509.6 a second); 12 cores for Go code; threads started: 5 before, 103 after
+100 goroutines, the time for 2000 lines, all runs: the median of the runs 3.924 s (3.859 to 4.054)
+100 goroutines, threads started, all runs: the median of the runs 103  (103 to 103)
+run 1: karan-sync: 1000 goroutines, 2 register lines each, 2000 synced in 4.050 s (493.8 a second); 12 cores for Go code; threads started: 5 before, 700 after
+run 2: karan-sync: 1000 goroutines, 2 register lines each, 2000 synced in 4.395 s (455.0 a second); 12 cores for Go code; threads started: 5 before, 914 after
+run 3: karan-sync: 1000 goroutines, 2 register lines each, 2000 synced in 4.076 s (490.7 a second); 12 cores for Go code; threads started: 5 before, 932 after
+run 4: karan-sync: 1000 goroutines, 2 register lines each, 2000 synced in 4.562 s (438.4 a second); 12 cores for Go code; threads started: 5 before, 933 after
+run 5: karan-sync: 1000 goroutines, 2 register lines each, 2000 synced in 4.152 s (481.7 a second); 12 cores for Go code; threads started: 5 before, 878 after
+1000 goroutines, the time for 2000 lines, all runs: the median of the runs 4.152 s (4.050 to 4.562)
+1000 goroutines, threads started, all runs: the median of the runs 914  (700 to 933)

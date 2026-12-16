@@ -1,0 +1,13 @@
+# The runtimes' referee for chapter 13: an echo server on Tokio, a task per
+# phone. Its own workspace, so that `cargo build` in code/ never downloads
+# Tokio.
+[package]
+name = "tokio-echo"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+tokio = { version = "=1.54.2", features = ["rt-multi-thread", "net", "io-util", "time"] }
+
+[workspace]
