@@ -1,0 +1,24 @@
+# mela echo --port 10000 --epoll --messages --register FILE --workers 1 --show; mela call --port 10000 --framed
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## the phone
+phone 127.0.0.1:14238: connected to 127.0.0.1:10000 at 0.1 ms
+phone 127.0.0.1:14238: sent 92 bytes at 0.1 ms
+phone 127.0.0.1:14238: the same 92 bytes came back at 5.1 ms
+phone 127.0.0.1:14238: hung up at 5.2 ms
+## the server
+mela echo: 0.000 s: listening on 127.0.0.1:10000, file descriptor 3, epoll, whole messages with a 4-byte length; a write queue that grows without limit; asking for room to write only while the queue is not empty; every message written to the register on disk first; in the back room: 1 worker, waking the loop with an eventfd
+mela echo: 0.020 s: wake-up 1: epoll waited 19.864 ms, 1 lit
+mela echo: 0.020 s:   accept -> phone 1, 127.0.0.1:14238, file descriptor 8
+mela echo: 0.020 s: wake-up 2: epoll waited 0.001 ms, 1 lit
+mela echo: 0.020 s:   lit: phone 1, file descriptor 8
+mela echo: 0.020 s:   read phone 1 -> 92 bytes; in its input buffer: 92 bytes
+mela echo: 0.020 s:   message 1 from phone 1: 88 bytes, whole; handed to the back room (queue: 1)
+mela echo: 0.025 s:   back room: worker 1 did the job for message 1 of phone 1 in 4.854 ms
+mela echo: 0.025 s: wake-up 3: epoll waited 4.908 ms, 1 lit
+mela echo: 0.025 s:   the back room's line is lit (an eventfd): 1 result back
+mela echo: 0.025 s:   phone 1: message 1 back from the back room (waited 0.023 ms, took 4.854 ms)
+mela echo: 0.025 s:   write phone 1 -> 92 bytes
+mela echo: 0.025 s: wake-up 4: epoll waited 0.032 ms, 1 lit
+mela echo: 0.025 s:   lit: phone 1, file descriptor 8
+mela echo: 0.025 s:   phone 1: read -> 0: hung up

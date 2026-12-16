@@ -39,13 +39,23 @@ pub struct Lit {
     pub write: bool,
     /// How much room, in bytes. kqueue says; epoll does not.
     pub room: Option<usize>,
+    /// Chapter 7: lit because another thread woke the loop (`waker.rs`),
+    /// not because of a phone.
+    pub wake: bool,
 }
 
 /// The kernel's lists, and room for the lit lines one wait hands back.
 pub struct Poller {
     lists: Lists,
     lit: Vec<kernel::Event>,
+    /// Chapter 7: the descriptor another thread writes to, to wake us.
+    wake_fd: Option<RawFd>,
 }
+
+/// Chapter 7: the number mela gives kqueue's user event (EVFILT_USER). It
+/// is not a file descriptor: user events have numbers of their own.
+#[cfg(target_os = "macos")]
+pub const USER_EVENT: usize = 0x6d65_6c61; // "mela" in ASCII
 
 impl Poller {
     /// `room`: the most lit lines one wait hands back; the rest come on
@@ -54,7 +64,24 @@ impl Poller {
         Ok(Poller {
             lists: Lists::new()?,
             lit: vec![kernel::empty(); room],
+            wake_fd: None,
         })
+    }
+
+    /// Chapter 7: watches `fd`, the loop's end of a pipe or an eventfd,
+    /// and marks it lit as a wake-up from now on.
+    pub fn watch_wake(&mut self, fd: RawFd) -> io::Result<()> {
+        self.watch(fd, Trigger::Level)?;
+        self.wake_fd = Some(fd);
+        Ok(())
+    }
+
+    /// Chapter 7: kqueue's user event, and what another thread needs to
+    /// make it lit.
+    #[cfg(target_os = "macos")]
+    pub fn watch_user(&self) -> io::Result<kernel::UserTrigger> {
+        self.lists.watch_user(USER_EVENT)?;
+        Ok(self.lists.user_trigger(USER_EVENT))
     }
 
     /// Puts a line on the list the kernel watches. A line leaves it by
@@ -80,6 +107,16 @@ impl Poller {
     pub fn lit(&self, i: usize) -> Lit {
         let e = self.lit[i]; // a copy: the Mac's kevent is a packed struct
         let (fd, data, filter) = (e.ident, e.data, e.filter);
+        if filter == libc::EVFILT_USER {
+            return Lit {
+                fd: -1,
+                waiting: None,
+                read: false,
+                write: false,
+                room: None,
+                wake: true,
+            };
+        }
         let write = filter == libc::EVFILT_WRITE;
         let data = Some(data as usize);
         Lit {
@@ -88,6 +125,7 @@ impl Poller {
             read: !write,
             write,
             room: if write { data } else { None },
+            wake: self.wake_fd == Some(fd as RawFd),
         }
     }
 
@@ -103,6 +141,7 @@ impl Poller {
             read: what & read != 0,
             write: what & libc::EPOLLOUT as u32 != 0,
             room: None,
+            wake: self.wake_fd == Some(fd as RawFd),
         }
     }
 }
@@ -110,6 +149,7 @@ impl Poller {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs::File;
     use std::io::Write;
     use std::net::{TcpListener, TcpStream};
     use std::os::fd::AsRawFd;
@@ -132,5 +172,26 @@ mod tests {
         if cfg!(target_os = "macos") {
             assert_eq!(poller.lit(0).waiting, Some(7));
         }
+    }
+
+    #[test]
+    fn a_file_has_no_lamp() {
+        let path = std::env::temp_dir()
+            .join(format!("mela-poller-test-{}", std::process::id()));
+        File::create(&path).unwrap().write_all(&[7u8; 92]).unwrap();
+        let f = File::open(&path).unwrap();
+        let mut poller = Poller::new(4).unwrap();
+        let watched = poller.watch(f.as_raw_fd(), Trigger::Level);
+        if cfg!(target_os = "linux") {
+            // epoll_ctl(2): EPERM, "fd refers to ... a regular file".
+            assert_eq!(watched.unwrap_err().raw_os_error(), Some(libc::EPERM));
+        } else {
+            // kqueue: lit at once, with the bytes to the end of the file,
+            // whether reading them would wait for the disk or not.
+            watched.unwrap();
+            assert_eq!(poller.wait(0).unwrap(), 1);
+            assert_eq!(poller.lit(0).waiting, Some(92));
+        }
+        std::fs::remove_file(path).unwrap();
     }
 }

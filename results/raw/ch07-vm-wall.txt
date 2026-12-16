@@ -1,0 +1,22 @@
+# mela echo --port 10000 --epoll --messages [--register FILE [--workers 4]]; mela call --port 10000 --framed --times 200 --every 10
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# 5 runs of each, each with a fresh server and an empty register file; the line's time back, median of its 200
+none, run 1: median 0.091 ms, lowest 0.041 ms, highest 0.218 ms; lines in the register: 0
+none, run 2: median 0.110 ms, lowest 0.058 ms, highest 0.298 ms; lines in the register: 0
+none, run 3: median 0.118 ms, lowest 0.059 ms, highest 0.309 ms; lines in the register: 0
+none, run 4: median 0.091 ms, lowest 0.038 ms, highest 0.368 ms; lines in the register: 0
+none, run 5: median 0.097 ms, lowest 0.038 ms, highest 1.333 ms; lines in the register: 0
+none, all runs: the median of the runs 0.097 ms (0.091 to 0.118)
+loop, run 1: median 0.771 ms, lowest 0.361 ms, highest 12.160 ms; lines in the register: 201
+loop, run 2: median 0.655 ms, lowest 0.299 ms, highest 5.092 ms; lines in the register: 201
+loop, run 3: median 0.663 ms, lowest 0.305 ms, highest 9.276 ms; lines in the register: 201
+loop, run 4: median 0.654 ms, lowest 0.279 ms, highest 6.793 ms; lines in the register: 201
+loop, run 5: median 0.584 ms, lowest 0.292 ms, highest 9.842 ms; lines in the register: 201
+loop, all runs: the median of the runs 0.655 ms (0.584 to 0.771)
+back-room, run 1: median 0.702 ms, lowest 0.354 ms, highest 23.672 ms; lines in the register: 201
+back-room, run 2: median 0.788 ms, lowest 0.528 ms, highest 2.622 ms; lines in the register: 201
+back-room, run 3: median 0.662 ms, lowest 0.293 ms, highest 8.103 ms; lines in the register: 201
+back-room, run 4: median 0.625 ms, lowest 0.292 ms, highest 4.586 ms; lines in the register: 201
+back-room, run 5: median 0.673 ms, lowest 0.316 ms, highest 2.735 ms; lines in the register: 201
+back-room, all runs: the median of the runs 0.673 ms (0.625 to 0.788)

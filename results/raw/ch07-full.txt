@@ -1,0 +1,35 @@
+# mela echo --port 2300 --kqueue --messages --hash --workers 1 [--jobs-max 16]; mela weak --port 2300 --gap 1 --read 65536 --for 4
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## --jobs-max: none; the phone
+phone 127.0.0.1:50522: 1 s: sent 1001 photos (30754724 bytes), 6144800 bytes back; the longest send waited 0 ms
+phone 127.0.0.1:50522: 2 s: sent 2001 photos (61478724 bytes), 12289600 bytes back; the longest send waited 1 ms
+phone 127.0.0.1:50522: 3 s: sent 3002 photos (92233448 bytes), 18495848 bytes back; the longest send waited 1 ms
+phone 127.0.0.1:50522: 4 s: sent 4000 photos (122896000 bytes), 24702096 bytes back; the longest send waited 1 ms
+phone 127.0.0.1:50522: sent 4000 photos, 122896000 bytes; 24702096 bytes back, 804.0 photos
+## --jobs-max: none; the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, file descriptor 3, kqueue, whole messages with a 4-byte length; a write queue that grows without limit; asking for room to write only while the queue is not empty; every message hashed 160 times first; in the back room: 1 worker, waking the loop with kqueue's user event (EVFILT_USER)
+mela echo: 1.000 s: phones on the line: 1, threads: 3; a second: 1044 wake-ups, 1046 lines looked at (0 for writing, 0 with nothing to write), 871 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 25088 KiB; CPU 88.22% of one core (kernel 1.75%, mela 86.47%)
+mela echo: 1.000 s: back room: 696 jobs waiting, 1 being done, 174 done in all (0 for phones that had hung up); 174 wake-ups from it in all
+mela echo: 2.005 s: phones on the line: 1, threads: 3; a second: 1197 wake-ups, 1201 lines looked at (0 for writing, 0 with nothing to write), 1001 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 51024 KiB; CPU 101.52% of one core (kernel 2.26%, mela 99.26%)
+mela echo: 2.005 s: back room: 1501 jobs waiting, 1 being done, 375 done in all (0 for phones that had hung up); 375 wake-ups from it in all
+mela echo: 3.010 s: phones on the line: 1, threads: 3; a second: 1200 wake-ups, 1201 lines looked at (0 for writing, 0 with nothing to write), 1000 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 76864 KiB; CPU 101.79% of one core (kernel 1.91%, mela 99.87%)
+mela echo: 3.010 s: back room: 2304 jobs waiting, 1 being done, 577 done in all (0 for phones that had hung up); 577 wake-ups from it in all
+mela echo: 4.013 s: phones on the line: 1, threads: 3; a second: 1198 wake-ups, 1202 lines looked at (0 for writing, 0 with nothing to write), 999 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 102656 KiB; CPU 101.70% of one core (kernel 1.82%, mela 99.88%)
+mela echo: 4.013 s: back room: 3103 jobs waiting, 1 being done, 780 done in all (0 for phones that had hung up); 780 wake-ups from it in all
+## --jobs-max: 16; the phone
+phone 127.0.0.1:50531: 1 s: sent 275 photos (8449100 bytes), 6236972 bytes back; the longest send waited 30 ms
+phone 127.0.0.1:50531: 2 s: sent 472 photos (14501728 bytes), 12412496 bytes back; the longest send waited 30 ms
+phone 127.0.0.1:50531: 3 s: sent 679 photos (20861596 bytes), 18618744 bytes back; the longest send waited 30 ms
+phone 127.0.0.1:50531: 4 s: sent 876 photos (26914224 bytes), 24794268 bytes back; the longest send waited 30 ms
+phone 127.0.0.1:50531: sent 876 photos, 26914224 bytes; 24794268 bytes back, 807.0 photos
+## --jobs-max: 16; the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, file descriptor 3, kqueue, whole messages with a 4-byte length; a write queue that grows without limit; asking for room to write only while the queue is not empty; every message hashed 160 times first; in the back room: 1 worker, waking the loop with kqueue's user event (EVFILT_USER); at most 16 jobs waiting, then stop reading
+mela echo: 1.004 s: phones on the line: 1, threads: 3; a second: 280 wake-ups, 280 lines looked at (0 for writing, 0 with nothing to write), 193 messages; queued 0 bytes, 58700 in input buffers, 1 phones not read; resident 3184 KiB; CPU 87.97% of one core (kernel 0.92%, mela 87.05%)
+mela echo: 1.004 s: back room: 16 jobs waiting, 1 being done, 178 done in all (0 for phones that had hung up); 178 wake-ups from it in all
+mela echo: 2.009 s: phones on the line: 1, threads: 3; a second: 297 wake-ups, 297 lines looked at (0 for writing, 0 with nothing to write), 202 messages; queued 0 bytes, 47648 in input buffers, 1 phones not read; resident 3200 KiB; CPU 100.64% of one core (kernel 1.00%, mela 99.63%)
+mela echo: 2.009 s: back room: 16 jobs waiting, 1 being done, 380 done in all (0 for phones that had hung up); 380 wake-ups from it in all
+mela echo: 3.012 s: phones on the line: 1, threads: 3; a second: 297 wake-ups, 297 lines looked at (0 for writing, 0 with nothing to write), 202 messages; queued 0 bytes, 36596 in input buffers, 1 phones not read; resident 3200 KiB; CPU 100.83% of one core (kernel 0.93%, mela 99.90%)
+mela echo: 3.012 s: back room: 16 jobs waiting, 1 being done, 583 done in all (0 for phones that had hung up); 583 wake-ups from it in all
+mela echo: 4.017 s: phones on the line: 1, threads: 3; a second: 296 wake-ups, 296 lines looked at (0 for writing, 0 with nothing to write), 201 messages; queued 0 bytes, 56268 in input buffers, 1 phones not read; resident 3200 KiB; CPU 100.85% of one core (kernel 1.12%, mela 99.73%)
+mela echo: 4.017 s: back room: 16 jobs waiting, 1 being done, 785 done in all (0 for phones that had hung up); 785 wake-ups from it in all

@@ -1,0 +1,22 @@
+# mela echo --port 2300 --kqueue --messages [--register FILE [--workers 4]]; mela call --port 2300 --framed --times 200 --every 10
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# 5 runs of each, each with a fresh server and an empty register file; the line's time back, median of its 200
+none, run 1: median 0.138 ms, lowest 0.093 ms, highest 0.292 ms; lines in the register: 0
+none, run 2: median 0.151 ms, lowest 0.096 ms, highest 0.240 ms; lines in the register: 0
+none, run 3: median 0.138 ms, lowest 0.082 ms, highest 0.247 ms; lines in the register: 0
+none, run 4: median 0.141 ms, lowest 0.064 ms, highest 0.203 ms; lines in the register: 0
+none, run 5: median 0.146 ms, lowest 0.097 ms, highest 0.230 ms; lines in the register: 0
+none, all runs: the median of the runs 0.141 ms (0.138 to 0.151)
+loop, run 1: median 3.730 ms, lowest 3.339 ms, highest 5.645 ms; lines in the register: 201
+loop, run 2: median 3.752 ms, lowest 3.505 ms, highest 10.165 ms; lines in the register: 201
+loop, run 3: median 3.691 ms, lowest 3.370 ms, highest 6.863 ms; lines in the register: 201
+loop, run 4: median 3.668 ms, lowest 3.587 ms, highest 4.934 ms; lines in the register: 201
+loop, run 5: median 3.786 ms, lowest 3.413 ms, highest 5.703 ms; lines in the register: 201
+loop, all runs: the median of the runs 3.73 ms (3.668 to 3.786)
+back-room, run 1: median 3.724 ms, lowest 3.416 ms, highest 6.505 ms; lines in the register: 201
+back-room, run 2: median 3.734 ms, lowest 3.577 ms, highest 10.116 ms; lines in the register: 201
+back-room, run 3: median 3.750 ms, lowest 3.503 ms, highest 10.223 ms; lines in the register: 201
+back-room, run 4: median 3.739 ms, lowest 3.506 ms, highest 4.966 ms; lines in the register: 201
+back-room, run 5: median 3.843 ms, lowest 3.487 ms, highest 7.918 ms; lines in the register: 201
+back-room, all runs: the median of the runs 3.739 ms (3.724 to 3.843)

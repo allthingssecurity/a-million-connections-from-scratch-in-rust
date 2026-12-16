@@ -6,13 +6,16 @@
 use std::io;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
 use std::ptr;
+use std::sync::Arc;
 
 /// One entry the kernel hands back: which line, and what it found.
 pub type Event = libc::kevent;
 
 /// A kqueue: a file descriptor that names the kernel's lists for us.
+/// Chapter 7: shared (`Arc`), so that another thread can ring the user
+/// event for as long as it holds a `UserTrigger`.
 pub struct Kqueue {
-    kq: OwnedFd,
+    kq: Arc<OwnedFd>,
 }
 
 impl Kqueue {
@@ -25,7 +28,7 @@ impl Kqueue {
         }
         // SAFETY: `fd` is a new descriptor that nothing else owns.
         Ok(Kqueue {
-            kq: unsafe { OwnedFd::from_raw_fd(fd) },
+            kq: Arc::new(unsafe { OwnedFd::from_raw_fd(fd) }),
         })
     }
 
@@ -91,6 +94,30 @@ impl Kqueue {
         Ok(())
     }
 
+    /// Chapter 7: puts a user event on the list, EVFILT_USER: no file
+    /// descriptor, no line, only a number of our choosing (`ident`) that
+    /// another thread can make lit with `UserTrigger::trigger`. EV_CLEAR:
+    /// handed back once per trigger, then dark again by itself.
+    pub fn watch_user(&self, ident: usize) -> io::Result<()> {
+        let mut change = empty();
+        change.ident = ident;
+        change.filter = libc::EVFILT_USER;
+        change.flags = libc::EV_ADD | libc::EV_CLEAR;
+        self.apply(&change)
+    }
+
+    /// Chapter 7: what another thread needs to make the user event lit.
+    pub fn user_trigger(&self, ident: usize) -> UserTrigger {
+        UserTrigger {
+            kq: Arc::clone(&self.kq),
+            ident,
+        }
+    }
+
+    fn apply(&self, change: &Event) -> io::Result<()> {
+        apply(&self.kq, change)
+    }
+
     /// Waits until a watched line is lit, or `timeout_ms` passes (-1: as
     /// long as it takes; 0: do not wait). Fills `events` with the lit
     /// lines, at most `events.len()` of them, and returns how many.
@@ -121,6 +148,38 @@ impl Kqueue {
             return Err(io::Error::last_os_error());
         }
         Ok(n as usize)
+    }
+}
+
+/// One change to the lists, with no wait and nothing handed back.
+fn apply(kq: &OwnedFd, change: &Event) -> io::Result<()> {
+    // SAFETY: one change, read from a live reference, and an empty event
+    // list (null, 0), so the kernel writes nothing back to us.
+    let r = unsafe {
+        libc::kevent(kq.as_raw_fd(), change, 1, ptr::null_mut(), 0, ptr::null())
+    };
+    if r < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
+}
+
+/// Chapter 7: rings kqueue's user event from any thread. It holds the
+/// kqueue open (an `Arc`), so the descriptor it names stays the kqueue's.
+pub struct UserTrigger {
+    kq: Arc<OwnedFd>,
+    ident: usize,
+}
+
+impl UserTrigger {
+    /// NOTE_TRIGGER: make the user event lit; the loop's kevent returns.
+    /// One system call, and no bytes to read back afterwards.
+    pub fn trigger(&self) -> io::Result<()> {
+        let mut change = empty();
+        change.ident = self.ident;
+        change.filter = libc::EVFILT_USER;
+        change.fflags = libc::NOTE_TRIGGER;
+        apply(&self.kq, &change)
     }
 }
 
@@ -186,6 +245,22 @@ mod tests {
         assert!(room > 0);
         kq.change(line.as_raw_fd(), true, false).unwrap();
         assert_eq!(kq.wait(&mut ev, 0).unwrap(), 0);
+    }
+
+    #[test]
+    fn a_user_event_is_lit_once_per_trigger() {
+        let kq = Kqueue::new().unwrap();
+        kq.watch_user(7).unwrap();
+        let mut ev = [empty(); 8];
+        assert_eq!(kq.wait(&mut ev, 0).unwrap(), 0);
+        let ring = kq.user_trigger(7);
+        std::thread::spawn(move || ring.trigger().unwrap())
+            .join()
+            .unwrap();
+        assert_eq!(kq.wait(&mut ev, 1000).unwrap(), 1);
+        let (ident, filter) = (ev[0].ident, ev[0].filter);
+        assert_eq!((ident, filter), (7, libc::EVFILT_USER));
+        assert_eq!(kq.wait(&mut ev, 0).unwrap(), 0); // EV_CLEAR: dark again
     }
 
     #[test]

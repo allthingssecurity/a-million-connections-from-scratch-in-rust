@@ -1,0 +1,17 @@
+# mela jobs --job fsync|read|lookup|hash (the loop's own thread, one job after another)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+mela jobs: fsync: 200 jobs, each: write one register line (88 bytes) and wait until it is on the disk (sync_all)
+mela jobs: fsync: kqueue says a file is lit at once, with 88 bytes waiting, before anything is read from the disk
+mela jobs: fsync: in the loop's own thread, one after another: each took median 4.001 ms (lowest 3.725, highest 12.446); 200 in 816.9 ms: 244.8 a second
+mela jobs: fsync: while it does them, the loop waits on nothing else: at most 250 messages a second at the median
+mela jobs: read: 200 jobs, each: read a file of 1 MiB, whole
+mela jobs: read: kqueue says a file is lit at once, with 88 bytes waiting, before anything is read from the disk
+mela jobs: read: in the loop's own thread, one after another: each took median 0.041 ms (lowest 0.035, highest 6.110); 200 in 14.5 ms: 13777.6 a second
+mela jobs: read: while it does them, the loop waits on nothing else: at most 24280 messages a second at the median
+mela jobs: hash: 200 jobs, each: hash Gudiya's photo (30,720 bytes) 160 times over
+mela jobs: hash: in the loop's own thread, one after another: each took median 4.834 ms (lowest 4.362, highest 5.029); 200 in 966.8 ms: 206.9 a second
+mela jobs: hash: while it does them, the loop waits on nothing else: at most 207 messages a second at the median
+mela jobs: lookup: 20 jobs, each: look up a name that does not exist, phone-N.sangampur.example (getaddrinfo)
+mela jobs: lookup: in the loop's own thread, one after another: each took median 1299.390 ms (lowest 168.294, highest 4097.456); 20 in 31815.0 ms: 0.6 a second
+mela jobs: lookup: while it does them, the loop waits on nothing else: at most 1 messages a second at the median

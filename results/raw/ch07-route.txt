@@ -1,0 +1,24 @@
+# mela echo --port 2300 --kqueue --messages --register FILE --workers 1 --show; mela call --port 2300 --framed
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## the phone
+phone 127.0.0.1:50261: connected to 127.0.0.1:2300 at 0.3 ms
+phone 127.0.0.1:50261: sent 92 bytes at 0.4 ms
+phone 127.0.0.1:50261: the same 92 bytes came back at 5.2 ms
+phone 127.0.0.1:50261: hung up at 5.2 ms
+## the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, file descriptor 3, kqueue, whole messages with a 4-byte length; a write queue that grows without limit; asking for room to write only while the queue is not empty; every message written to the register on disk first; in the back room: 1 worker, waking the loop with kqueue's user event (EVFILT_USER)
+mela echo: 0.183 s: wake-up 1: kqueue waited 182.858 ms, 1 lit
+mela echo: 0.183 s:   accept -> phone 1, 127.0.0.1:50261, file descriptor 6
+mela echo: 0.183 s: wake-up 2: kqueue waited 0.038 ms, 1 lit
+mela echo: 0.183 s:   lit: phone 1, file descriptor 6, 92 bytes waiting
+mela echo: 0.183 s:   read phone 1 -> 92 bytes; in its input buffer: 92 bytes
+mela echo: 0.183 s:   message 1 from phone 1: 88 bytes, whole; handed to the back room (queue: 1)
+mela echo: 0.188 s:   back room: worker 1 did the job for message 1 of phone 1 in 4.575 ms
+mela echo: 0.188 s: wake-up 3: kqueue waited 4.596 ms, 1 lit
+mela echo: 0.188 s:   the back room's line is lit (kqueue's user event (EVFILT_USER)): 1 result back
+mela echo: 0.188 s:   phone 1: message 1 back from the back room (waited 0.012 ms, took 4.575 ms)
+mela echo: 0.188 s:   write phone 1 -> 92 bytes
+mela echo: 0.188 s: wake-up 4: kqueue waited 0.083 ms, 1 lit
+mela echo: 0.188 s:   lit: phone 1, file descriptor 6, 0 bytes waiting
+mela echo: 0.188 s:   phone 1: read -> 0: hung up

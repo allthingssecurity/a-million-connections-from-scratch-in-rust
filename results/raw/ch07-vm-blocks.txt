@@ -1,0 +1,17 @@
+# mela jobs --job fsync|read|lookup|hash (the loop's own thread, one job after another)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+mela jobs: fsync: 200 jobs, each: write one register line (88 bytes) and wait until it is on the disk (sync_all)
+mela jobs: fsync: epoll will not watch a file: Operation not permitted (os error 1)
+mela jobs: fsync: in the loop's own thread, one after another: each took median 0.363 ms (lowest 0.183, highest 1.396); 200 in 84.0 ms: 2381.8 a second
+mela jobs: fsync: while it does them, the loop waits on nothing else: at most 2755 messages a second at the median
+mela jobs: read: 200 jobs, each: read a file of 1 MiB, whole
+mela jobs: read: epoll will not watch a file: Operation not permitted (os error 1)
+mela jobs: read: in the loop's own thread, one after another: each took median 0.048 ms (lowest 0.044, highest 0.161); 200 in 9.7 ms: 20588.0 a second
+mela jobs: read: while it does them, the loop waits on nothing else: at most 20971 messages a second at the median
+mela jobs: hash: 200 jobs, each: hash Gudiya's photo (30,720 bytes) 160 times over
+mela jobs: hash: in the loop's own thread, one after another: each took median 4.980 ms (lowest 4.865, highest 5.206); 200 in 996.7 ms: 200.7 a second
+mela jobs: hash: while it does them, the loop waits on nothing else: at most 201 messages a second at the median
+mela jobs: lookup: 20 jobs, each: look up a name that does not exist, phone-N.sangampur.example (getaddrinfo)
+mela jobs: lookup: in the loop's own thread, one after another: each took median 297.117 ms (lowest 148.388, highest 379.824); 20 in 5623.7 ms: 3.6 a second
+mela jobs: lookup: while it does them, the loop waits on nothing else: at most 3 messages a second at the median

@@ -1,0 +1,12 @@
+# cargo test -q pool waker (in code/)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+test pool::tests::the_fingerprint_of_ghat_is_fnv_1a ... ok
+test sys::wake::tests::a_byte_in_one_end_comes_out_of_the_other ... ok
+test waker::tests::three_wakes_before_the_loop_looks_are_one_lamp ... ok
+test waker::tests::another_thread_wakes_the_loop ... ok
+test poller::tests::a_file_has_no_lamp ... ok
+test waker::tests::a_hundred_wake_ups_each_way ... ok
+test pool::tests::four_workers_twelve_jobs_of_20_ms ... ok
+test pool::tests::karan_a_thread_per_job ... ok
+test pool::tests::register_lines_from_four_workers_never_mix ... ok
+test pool::tests::a_short_job_can_finish_before_a_long_one ... ok

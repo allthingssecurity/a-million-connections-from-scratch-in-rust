@@ -15,15 +15,27 @@
 //! due. Also here: the desk's announcement with a retry timer
 //! (`call_with_retry`), and, for the chapter's last wall, `register`: a
 //! line on disk for every message, written from inside the loop.
+//!
+//! Chapter 7 moves that work to the back room (`pool.rs`): with
+//! `back_room`, a message that needs the disk (or, with `hash`, a few
+//! milliseconds of a core) becomes a job for a worker thread, and its reply
+//! is queued when the worker's result comes back, after a wake-up
+//! (`waker.rs`). Replies still leave in the order their messages came, a
+//! result for a phone that has hung up is dropped, and with `jobs_max` a
+//! full queue stops the loop reading new messages (chapter 5's pause).
+//! An empty message (a ping) needs no job and is answered at once.
 
 use crate::buffer::{InBuf, WriteQueue, frame};
 use crate::echo::{GUDIYA, photo, say};
 use crate::poller::{KERNEL, Lit, Poller, Trigger};
+use crate::pool::{self, Done, Job, Outcome, Pool, Tag, Workers};
 use crate::readiness::accept;
 use crate::sys::cpu::own_cpu;
 use crate::sys::memory::resident_kib;
 use crate::sys::sockopt::{self, Room};
 use crate::timer::{Clock, Handle, Heap, Kind, Ms, Timers};
+use crate::waker::{How, WakeUp};
+use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::{self, ErrorKind, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
@@ -66,6 +78,17 @@ pub struct Options {
     /// Chapter 6: append every whole message to this file and wait until
     /// it is on the disk, inside the loop (`--register FILE`).
     pub register: Option<std::path::PathBuf>,
+    /// Chapter 7: a few milliseconds of a core for every message: its
+    /// fingerprint, hashed `pool::HASH_ROUNDS` times (`--hash`).
+    pub hash: bool,
+    /// Chapter 7: who does the jobs. None: the loop itself, as in chapter
+    /// 6; or the back room (`--workers N`, Karan's `--thread-per-job`).
+    pub back_room: Option<Workers>,
+    /// Chapter 7: how a worker wakes the loop (`--wake`).
+    pub wake: How,
+    /// Chapter 7: at most this many jobs waiting in the back room's
+    /// queue; then the loop stops reading new messages (`--jobs-max N`).
+    pub jobs_max: Option<usize>,
 }
 
 impl Default for Options {
@@ -79,6 +102,10 @@ impl Default for Options {
             idle: None,
             timers: Kind::Wheel,
             register: None,
+            hash: false,
+            back_room: None,
+            wake: How::best(),
+            jobs_max: None,
         }
     }
 }
@@ -100,6 +127,38 @@ struct Phone {
     timer: Option<Handle>,
     /// When bytes last moved on the line (the loop's clock).
     since: Ms,
+    /// Chapter 7: the next message's number, and the number of the next
+    /// reply to send: replies leave in the order their messages came.
+    seq_next: u64,
+    seq_out: u64,
+    /// Replies whose turn has not come (a later message's job finished
+    /// first), by message number.
+    early: BTreeMap<u64, Vec<u8>>,
+    /// Jobs of this phone's in the back room now.
+    in_back_room: usize,
+    /// Not read while the back room's queue is full.
+    held_back: bool,
+}
+
+impl Phone {
+    /// Message `seq`'s reply is ready: queue it, and every reply after it
+    /// that was ready early, in order. Returns how many went out early.
+    fn ready(&mut self, seq: u64, reply: Vec<u8>, show: bool) {
+        self.early.insert(seq, reply);
+        if show && seq != self.seq_out {
+            say(&format!(
+                "  phone {}: reply to message {} kept back: message {} is \
+                 still in the back room",
+                self.n,
+                seq + 1,
+                self.seq_out + 1
+            ));
+        }
+        while let Some(r) = self.early.remove(&self.seq_out) {
+            self.out.push(r);
+            self.seq_out += 1;
+        }
+    }
 }
 
 /// The loop's running totals, read once a second by the report thread.
@@ -123,6 +182,59 @@ struct Totals {
     late_us: AtomicU64,
     latest_us: AtomicU64,
     idle_ms: AtomicU64,
+    /// Chapter 7: the server's threads; the back room's queue, jobs being
+    /// done, jobs done, results for phones that had hung up, wake-ups
+    /// from the back room; whether there is a back room at all.
+    threads: AtomicU64,
+    jobs_queued: AtomicU64,
+    jobs_running: AtomicU64,
+    jobs_done: AtomicU64,
+    orphans: AtomicU64,
+    back_wakes: AtomicU64,
+    back_room: AtomicU64,
+}
+
+/// Chapter 7: what a message needs done before its reply, and who does it.
+struct BackRoom {
+    register: Option<Arc<File>>,
+    hash: bool,
+    pool: Option<Pool>,
+    wake: Option<Arc<WakeUp>>,
+    jobs_max: Option<usize>,
+}
+
+impl BackRoom {
+    /// Whether a message (not empty) needs a job at all.
+    fn has_work(&self) -> bool {
+        self.register.is_some() || self.hash
+    }
+
+    /// The job for one message: its line in the register, on the disk, or
+    /// its fingerprint; either way the reply is the message itself.
+    fn work(&self, body: Vec<u8>) -> Box<dyn FnOnce() -> Outcome + Send> {
+        let register = self.register.clone();
+        let hash = self.hash;
+        Box::new(move || {
+            if let Some(file) = register {
+                pool::register_line(&file, &body)?;
+            }
+            if hash {
+                std::hint::black_box(pool::fingerprint(
+                    &body,
+                    pool::HASH_ROUNDS,
+                ));
+            }
+            Ok(body)
+        })
+    }
+
+    /// The queue is at `jobs_max`: take no more messages for now.
+    fn full(&self) -> bool {
+        match (&self.pool, self.jobs_max) {
+            (Some(pool), Some(max)) => pool.queued() >= max,
+            _ => false,
+        }
+    }
 }
 
 /// Why the loop hangs up on a phone.
@@ -147,21 +259,42 @@ pub fn serve_messages(
     }
     let totals = Arc::new(Totals::default());
     totals.idle_ms.store(opts.idle.unwrap_or(0), Relaxed);
+    let register = match &opts.register {
+        Some(path) => Some(Arc::new(
+            File::options().create(true).append(true).open(path)?,
+        )),
+        None => None,
+    };
+    // Chapter 7: the back room, and its line to the loop.
+    let (pool, wake) = match opts.back_room {
+        Some(workers) => {
+            let wake = Arc::new(WakeUp::new(&mut poller, opts.wake)?);
+            let pool = Pool::new(workers, Arc::clone(&wake), opts.show);
+            (Some(pool), Some(wake))
+        }
+        None => (None, None),
+    };
+    let room = BackRoom {
+        register,
+        hash: opts.hash,
+        pool,
+        wake,
+        jobs_max: opts.jobs_max,
+    };
+    totals.back_room.store(room.pool.is_some() as u64, Relaxed);
+    totals.threads.store(
+        2 + room.pool.as_ref().map_or(0, |p| p.threads().0) as u64,
+        Relaxed,
+    );
     if !opts.show {
         report_every_second(Arc::clone(&totals));
     }
-    let mut register = match &opts.register {
-        Some(path) => {
-            Some(File::options().create(true).append(true).open(path)?)
-        }
-        None => None,
-    };
     let mut phones: Vec<Option<Phone>> = Vec::new();
     let (mut buf, mut next_n) = (vec![0u8; READ_MAX], 1u64);
     let (mut wakeups, mut looked) = (0u64, 0u64);
     let (mut for_writing, mut nothing_to_write) = (0u64, 0u64);
     let (clock, mut timers) = (Clock::start(), opts.timers.make());
-    let mut fired = Vec::new();
+    let (mut fired, mut done, mut held) = (Vec::new(), Vec::new(), Vec::new());
     loop {
         // Sleep until a line is lit, or until the nearest timer is due.
         let timeout = clock.timeout(timers.next_due());
@@ -211,64 +344,217 @@ pub fn serve_messages(
             let held = (p.out.len(), p.inb.len());
             hang_up(p, Gone::Silent(quiet, late), held, &opts, &totals);
         }
+        let mut ctx = Ctx {
+            poller: &poller,
+            buf: &mut buf,
+            opts: &opts,
+            room: &room,
+            timers: timers.as_mut(),
+            totals: &totals,
+            now,
+        };
         for i in 0..lit {
-            let lamp = poller.lit(i);
+            let lamp = ctx.poller.lit(i);
+            if lamp.wake {
+                // Chapter 7: the back room has results.
+                back_from_the_room(&mut phones, &mut done, &mut held, &mut ctx);
+                continue;
+            }
             if let Some(l) = listeners.iter().find(|l| l.as_raw_fd() == lamp.fd)
             {
                 while let Some((line, from)) = accept(l)? {
-                    let mut p = welcome(&poller, line, from, next_n, &opts)?;
+                    let mut p = welcome(ctx.poller, line, from, next_n, &opts)?;
                     let at = p.line.as_raw_fd() as usize;
                     if phones.len() <= at {
                         phones.resize_with(at + 1, || None);
                     }
                     p.since = now;
-                    set_quiet_timer(&mut p, timers.as_mut(), now, &opts);
+                    set_quiet_timer(&mut p, ctx.timers, now, &opts);
                     phones[at] = Some(p);
                     next_n += 1;
                     totals.phones.fetch_add(1, Relaxed);
                 }
                 continue;
             }
-            let at = lamp.fd as usize;
-            let Some(p) = phones.get_mut(at).and_then(Option::as_mut) else {
-                continue;
-            };
             if lamp.write {
                 for_writing += 1;
-                if p.out.is_empty() {
+                if phones
+                    .get(lamp.fd as usize)
+                    .and_then(Option::as_ref)
+                    .is_some_and(|p| p.out.is_empty())
+                {
                     nothing_to_write += 1;
                 }
             }
-            let before = (p.out.len(), p.inb.len(), p.messages, p.moved);
-            let gone = serve(p, lamp, &mut buf, &opts, register.as_mut());
-            let gone = gone.or_else(|| settle(&poller, p, &opts, &totals));
-            let after = (p.out.len(), p.inb.len(), p.messages, p.moved);
-            totals.messages.fetch_add(after.2 - before.2, Relaxed);
-            if let Some(why) = gone {
-                if let Some(h) = p.timer.take() {
-                    timers.cancel(h);
-                }
-                let p = phones[at].take().expect("there");
-                hang_up(p, why, (before.0, before.1), &opts, &totals);
-                continue;
-            }
-            if after.3 != before.3 {
-                // Bytes moved: the phone is not silent. Set its timer again.
-                p.since = now;
-                set_quiet_timer(p, timers.as_mut(), now, &opts);
-            }
-            totals.queued.fetch_add(after.0 as u64, Relaxed);
-            totals.queued.fetch_sub(before.0 as u64, Relaxed);
-            totals.pending.fetch_add(after.1 as u64, Relaxed);
-            totals.pending.fetch_sub(before.1 as u64, Relaxed);
+            tend(&mut phones, lamp.fd as usize, lamp, &mut held, &mut ctx);
         }
         totals.timers.store(timers.len() as u64, Relaxed);
+        if let Some(pool) = &room.pool {
+            totals.jobs_queued.store(pool.queued() as u64, Relaxed);
+            totals.jobs_running.store(pool.running() as u64, Relaxed);
+            totals.threads.store(2 + pool.threads().0 as u64, Relaxed);
+        }
         // Stored together, after the wake-up, so a report line's counts
         // agree with each other.
         totals.wakeups.store(wakeups, Relaxed);
         totals.looked.store(looked, Relaxed);
         totals.for_writing.store(for_writing, Relaxed);
         totals.nothing_to_write.store(nothing_to_write, Relaxed);
+    }
+}
+
+/// What serving one phone needs from the loop.
+struct Ctx<'a> {
+    poller: &'a Poller,
+    buf: &'a mut [u8],
+    opts: &'a Options,
+    room: &'a BackRoom,
+    timers: &'a mut dyn Timers,
+    totals: &'a Totals,
+    now: Ms,
+}
+
+/// One phone whose line is lit (or, after a wake-up from the back room,
+/// one with replies ready): read, take whole messages, write, settle what
+/// the kernel watches it for, and hang up if it has gone.
+fn tend(
+    phones: &mut [Option<Phone>],
+    at: usize,
+    lamp: Lit,
+    held: &mut Vec<usize>,
+    c: &mut Ctx,
+) {
+    let Some(p) = phones.get_mut(at).and_then(Option::as_mut) else {
+        return;
+    };
+    let before = (p.out.len(), p.inb.len(), p.messages, p.moved);
+    let was_held = p.held_back;
+    let gone = serve(p, lamp, c.buf, c.opts, c.room);
+    let gone = gone.or_else(|| settle(c.poller, p, c.opts, c.totals));
+    let after = (p.out.len(), p.inb.len(), p.messages, p.moved);
+    c.totals.messages.fetch_add(after.2 - before.2, Relaxed);
+    if p.held_back && !was_held {
+        held.push(at);
+    }
+    if let Some(why) = gone {
+        if let Some(h) = p.timer.take() {
+            c.timers.cancel(h);
+        }
+        let p = phones[at].take().expect("there");
+        hang_up(p, why, (before.0, before.1), c.opts, c.totals);
+        return;
+    }
+    if after.3 != before.3 {
+        // Bytes moved: the phone is not silent. Set its timer again.
+        p.since = c.now;
+        set_quiet_timer(p, c.timers, c.now, c.opts);
+    }
+    c.totals.queued.fetch_add(after.0 as u64, Relaxed);
+    c.totals.queued.fetch_sub(before.0 as u64, Relaxed);
+    c.totals.pending.fetch_add(after.1 as u64, Relaxed);
+    c.totals.pending.fetch_sub(before.1 as u64, Relaxed);
+}
+
+/// Chapter 7: the back room's line is lit. Empty it, take every finished
+/// job, give each reply to its phone (if the phone is still there, and is
+/// the same phone), write them, and read again from phones held back while
+/// the queue was full.
+fn back_from_the_room(
+    phones: &mut [Option<Phone>],
+    done: &mut Vec<Done>,
+    held: &mut Vec<usize>,
+    c: &mut Ctx,
+) {
+    let (Some(pool), Some(wake)) = (&c.room.pool, &c.room.wake) else {
+        return;
+    };
+    let _ = wake.clear();
+    c.totals.back_wakes.fetch_add(1, Relaxed);
+    pool.take_done(done);
+    if c.opts.show {
+        say(&format!(
+            "  the back room's line is lit ({}): {} result{} back",
+            wake.how().name(),
+            done.len(),
+            if done.len() == 1 { "" } else { "s" }
+        ));
+    }
+    let mut touched = Vec::new();
+    for d in done.drain(..) {
+        c.totals.jobs_done.fetch_add(1, Relaxed);
+        let (at, n) = ((d.tag.phone & 0xffff_ffff) as usize, d.tag.phone >> 32);
+        let p = match phones.get_mut(at).and_then(Option::as_mut) {
+            Some(p) if p.n == n => p,
+            _ => {
+                // The phone hung up while its job was in the back room (and
+                // its descriptor may be another phone's by now).
+                c.totals.orphans.fetch_add(1, Relaxed);
+                if c.opts.show {
+                    let now = match phones.get(at).and_then(Option::as_ref) {
+                        Some(other) => format!(
+                            " (file descriptor {at} is phone {}'s now)",
+                            other.n
+                        ),
+                        None => String::new(),
+                    };
+                    say(&format!(
+                        "  the job for message {} of phone {n} is done, but \
+                         phone {n} has hung up{now}: result dropped",
+                        d.tag.seq + 1
+                    ));
+                }
+                continue;
+            }
+        };
+        p.in_back_room -= 1;
+        match d.outcome {
+            Ok(body) => {
+                if c.opts.show {
+                    say(&format!(
+                        "  phone {}: message {} back from the back room \
+                         (waited {:.3} ms, took {:.3} ms)",
+                        p.n,
+                        d.tag.seq + 1,
+                        d.waited.as_secs_f64() * 1000.0,
+                        d.took.as_secs_f64() * 1000.0
+                    ));
+                }
+                let before = p.out.len() as u64;
+                p.ready(d.tag.seq, frame(&body), c.opts.show);
+                // Bytes queued here, outside `tend`: count them as it does.
+                c.totals
+                    .queued
+                    .fetch_add(p.out.len() as u64 - before, Relaxed);
+            }
+            Err(e) => {
+                // As in chapter 6, a failed write hangs the phone up: shut
+                // the line, and the next read finds it gone.
+                say(&format!("  phone {}: job failed: {e}; hanging up", p.n));
+                let _ = p.line.shutdown(std::net::Shutdown::Both);
+            }
+        }
+        touched.push(at);
+    }
+    if !c.room.full() {
+        for at in held.drain(..) {
+            if let Some(p) = phones.get_mut(at).and_then(Option::as_mut) {
+                p.held_back = false;
+            }
+            touched.push(at);
+        }
+    }
+    touched.sort_unstable();
+    touched.dedup();
+    for at in touched {
+        let nothing = Lit {
+            fd: at as i32,
+            waiting: None,
+            read: false,
+            write: false,
+            room: None,
+            wake: false,
+        };
+        tend(phones, at, nothing, held, c);
     }
 }
 
@@ -359,6 +645,11 @@ fn welcome(
         moved: 0,
         timer: None,
         since: 0,
+        seq_next: 0,
+        seq_out: 0,
+        early: BTreeMap::new(),
+        in_back_room: 0,
+        held_back: false,
     })
 }
 
@@ -369,7 +660,7 @@ fn serve(
     lamp: Lit,
     buf: &mut [u8],
     opts: &Options,
-    mut register: Option<&mut File>,
+    room: &BackRoom,
 ) -> Option<Gone> {
     if lamp.read && p.reading {
         if opts.show {
@@ -414,7 +705,7 @@ fn serve(
     // whole message left in the input buffer: so a phone that is read
     // again has less than one message waiting in it.
     loop {
-        if let Err(e) = take(p, opts, register.as_deref_mut()) {
+        if let Err(e) = take(p, opts, room) {
             return Some(e);
         }
         if p.blocked || p.out.is_empty() {
@@ -425,9 +716,11 @@ fn serve(
         }
     }
     debug_assert!(
-        full(p, opts) || p.inb.next_size().is_none_or(|n| p.inb.len() < n)
+        full(p, opts)
+            || p.held_back
+            || p.inb.next_size().is_none_or(|n| p.inb.len() < n)
     );
-    if opts.show && !p.inb.is_empty() && !full(p, opts) {
+    if opts.show && !p.inb.is_empty() && !full(p, opts) && !p.held_back {
         let of = match p.inb.next_size() {
             Some(size) => format!("{} of {size}", p.inb.len()),
             None => format!("{} of the 4-byte length", p.inb.len()),
@@ -444,41 +737,62 @@ fn serve(
 
 /// Takes the whole messages out of the input buffer and queues a reply to
 /// each (the same message, framed), while the queue is below the cap.
-fn take(
-    p: &mut Phone,
-    opts: &Options,
-    mut register: Option<&mut File>,
-) -> Result<(), Gone> {
+/// Chapter 7: a message that needs a job is done here, in the loop (as in
+/// chapter 6), or handed to the back room; its reply comes later.
+fn take(p: &mut Phone, opts: &Options, room: &BackRoom) -> Result<(), Gone> {
     while !full(p, opts) {
+        if room.full() {
+            // The back room's queue is full: leave the messages where they
+            // are, and stop reading this phone until there is room.
+            p.held_back = true;
+            break;
+        }
         match p.inb.take_message() {
             Ok(Some(body)) => {
                 p.messages += 1;
-                if let Some(file) = register.as_deref_mut() {
-                    // The desk's register: the message on disk before its
-                    // reply goes out. sync_all waits for the disk, and the
-                    // whole loop waits with it.
-                    let end: &[u8] = match body.last() {
-                        Some(b'\n') => b"",
-                        _ => b"\n",
-                    };
-                    let done = file
-                        .write_all(&body)
-                        .and_then(|_| file.write_all(end))
-                        .and_then(|_| file.sync_all());
-                    if let Err(e) = done {
-                        return Err(Gone::Broken(e));
+                let seq = p.seq_next;
+                p.seq_next += 1;
+                let size = body.len();
+                let what = p.n << 32 | p.line.as_raw_fd() as u64;
+                match &room.pool {
+                    Some(pool) if size > 0 && room.has_work() => {
+                        let job = Job {
+                            tag: Tag { phone: what, seq },
+                            work: room.work(body),
+                        };
+                        if let Err(e) = pool.submit(job) {
+                            say(&format!("  phone {}: no thread: {e}", p.n));
+                            return Err(Gone::Broken(e));
+                        }
+                        p.in_back_room += 1;
+                        if opts.show {
+                            say(&format!(
+                                "  message {} from phone {}: {size} bytes, \
+                                 whole; handed to the back room (queue: {})",
+                                p.messages,
+                                p.n,
+                                pool.queued()
+                            ));
+                        }
+                        continue;
                     }
+                    _ => {}
                 }
+                let body = if size > 0 && room.has_work() {
+                    // The desk's register (or the hash), in the loop: the
+                    // whole loop waits for the disk with it.
+                    room.work(body)().map_err(Gone::Broken)?
+                } else {
+                    body
+                };
                 if opts.show {
                     say(&format!(
-                        "  message {} from phone {}: {} bytes, whole; reply \
+                        "  message {} from phone {}: {size} bytes, whole; reply \
                          queued",
-                        p.messages,
-                        p.n,
-                        body.len()
+                        p.messages, p.n
                     ));
                 }
-                p.out.push(frame(&body));
+                p.ready(seq, frame(&body), opts.show);
             }
             Ok(None) => break, // the rest of it has not come in yet
             Err(e) => return Err(Gone::BadMessage(e.to_string())),
@@ -524,7 +838,7 @@ fn settle(
     if full(p, opts) && opts.when_full == WhenFull::Drop {
         return Some(Gone::Full(p.out.len()));
     }
-    let read = !full(p, opts);
+    let read = !full(p, opts) && !p.held_back;
     let write = opts.always_writable || !p.out.is_empty();
     if (read, write) == (p.reading, p.writing) {
         return None;
@@ -542,10 +856,10 @@ fn settle(
             });
         }
         if read != p.reading {
-            what.push(if read {
-                "queue below the cap: reading again"
-            } else {
-                "queue full: no longer reading"
+            what.push(match (read, p.held_back) {
+                (true, _) => "reading again",
+                (false, true) => "the back room is full: no longer reading",
+                (false, false) => "queue full: no longer reading",
             });
         }
         say(&format!("  phone {}: {}", p.n, what.join("; ")));
@@ -615,12 +929,13 @@ fn report_every_second(t: Arc<Totals>) {
                 (pct(now.1.0, last.1.0), pct(now.1.1, last.1.1));
             let rss = resident_kib().unwrap_or(0);
             say(&format!(
-                "phones on the line: {}, threads: 2; a second: {} wake-ups, \
+                "phones on the line: {}, threads: {}; a second: {} wake-ups, \
                  {} lines looked at ({} for writing, {} with nothing to \
                  write), {} messages; queued {} bytes, {} in input buffers, \
                  {} phones not read; resident {rss} KiB; CPU {:.2}% of one \
                  core (kernel {:.2}%, mela {:.2}%)",
                 t.phones.load(Relaxed),
+                t.threads.load(Relaxed).max(2),
                 per(0),
                 per(1),
                 per(2),
@@ -652,6 +967,18 @@ fn report_every_second(t: Arc<Totals>) {
                             t.latest_us.load(Relaxed) as f64 / 1e3
                         )
                     }
+                ));
+            }
+            if t.back_room.load(Relaxed) > 0 {
+                say(&format!(
+                    "back room: {} jobs waiting, {} being done, {} done in \
+                     all ({} for phones that had hung up); {} wake-ups from \
+                     it in all",
+                    t.jobs_queued.load(Relaxed),
+                    t.jobs_running.load(Relaxed),
+                    t.jobs_done.load(Relaxed),
+                    t.orphans.load(Relaxed),
+                    t.back_wakes.load(Relaxed)
                 ));
             }
             let gone = (t.dropped.load(Relaxed), t.refused.load(Relaxed));
@@ -914,6 +1241,129 @@ pub fn call_with_retry(
             return Ok(sent);
         }
     }
+}
+
+// --- chapter 7's phones: a crowd that talks, two messages in a row, and
+// a phone that hangs up before its reply ---
+
+/// Chetan's crowd: `phones` phones, each sending `line` (framed) again as
+/// soon as its reply is back, for `secs` seconds. Returns every reply's
+/// time, from sent to back.
+pub fn crowd(
+    to: SocketAddr,
+    phones: usize,
+    secs: f64,
+    line: &[u8],
+) -> io::Result<Vec<Duration>> {
+    let framed = Arc::new(frame(line));
+    let start = Instant::now() + Duration::from_millis(200);
+    let stop = start + Duration::from_secs_f64(secs);
+    let mut talkers = Vec::new();
+    for _ in 0..phones {
+        let mut phone = TcpStream::connect(to)?;
+        phone.set_read_timeout(Some(Duration::from_secs(30)))?;
+        let framed = Arc::clone(&framed);
+        talkers.push(thread::spawn(move || -> io::Result<Vec<Duration>> {
+            let mut took = Vec::new();
+            let mut back = vec![0u8; framed.len()];
+            if let Some(rest) = start.checked_duration_since(Instant::now()) {
+                thread::sleep(rest);
+            }
+            while Instant::now() < stop {
+                let t = Instant::now();
+                phone.write_all(&framed)?;
+                phone.read_exact(&mut back)?;
+                took.push(t.elapsed());
+                if back[..] != framed[..] {
+                    return Err(io::Error::other("a reply differs"));
+                }
+            }
+            Ok(took)
+        }));
+    }
+    let mut all = Vec::new();
+    for t in talkers {
+        all.extend(t.join().expect("a phone's thread")?);
+    }
+    Ok(all)
+}
+
+/// Two messages in one write: Gudiya's photo, then her announcement. The
+/// replies must come back in that order, whichever job finishes first.
+pub fn photo_then_line(to: SocketAddr) -> io::Result<()> {
+    let start = Instant::now();
+    let mut phone = TcpStream::connect(to)?;
+    let me = phone.local_addr()?;
+    let ms = || start.elapsed().as_secs_f64() * 1000.0;
+    let (a, b) = (frame(&photo()), frame(GUDIYA.as_bytes()));
+    let mut wire = a.clone();
+    wire.extend_from_slice(&b);
+    phone.set_read_timeout(Some(Duration::from_secs(30)))?;
+    phone.write_all(&wire)?;
+    println!(
+        "phone {me}: sent the photo ({} bytes) and then the announcement \
+         ({} bytes) at {:.1} ms",
+        a.len(),
+        b.len(),
+        ms()
+    );
+    let mut back = vec![0u8; a.len()];
+    phone.read_exact(&mut back)?;
+    if back != a {
+        return Err(io::Error::other("the first reply is not the photo"));
+    }
+    println!("phone {me}: first reply: the photo, at {:.1} ms", ms());
+    let mut back = vec![0u8; b.len()];
+    phone.read_exact(&mut back)?;
+    if back != b {
+        return Err(io::Error::other("the second reply is not the line"));
+    }
+    println!(
+        "phone {me}: second reply: the announcement, at {:.1} ms: in the \
+         order sent",
+        ms()
+    );
+    Ok(())
+}
+
+/// A phone sends Gudiya's photo and hangs up at once; 1 ms later a second
+/// phone sends the announcement. The second phone must get its own reply,
+/// and nothing else.
+pub fn photo_and_hang_up(to: SocketAddr) -> io::Result<()> {
+    let start = Instant::now();
+    let ms = || start.elapsed().as_secs_f64() * 1000.0;
+    let mut first = TcpStream::connect(to)?;
+    let me = first.local_addr()?;
+    first.write_all(&frame(&photo()))?;
+    drop(first);
+    println!("phone {me}: sent the photo and hung up at {:.1} ms", ms());
+    thread::sleep(Duration::from_millis(1));
+    let line = frame(GUDIYA.as_bytes());
+    let mut second = TcpStream::connect(to)?;
+    let me = second.local_addr()?;
+    second.set_read_timeout(Some(Duration::from_secs(5)))?;
+    second.write_all(&line)?;
+    let mut back = vec![0u8; line.len()];
+    second.read_exact(&mut back)?;
+    let came = ms();
+    if back != line {
+        return Err(io::Error::other("the second phone got another's reply"));
+    }
+    // Nothing more may come: wait a little, then look.
+    second.set_read_timeout(Some(Duration::from_millis(300)))?;
+    let mut more = [0u8; 1];
+    match second.read(&mut more) {
+        Ok(n) if n > 0 => {
+            return Err(io::Error::other("the second phone got extra bytes"));
+        }
+        _ => {}
+    }
+    println!(
+        "phone {me}: sent the announcement; its own {} bytes came back at \
+         {came:.1} ms, and nothing else in the next 300 ms",
+        line.len(),
+    );
+    Ok(())
 }
 
 /// Writes all of `bytes` on a non-blocking line that has room (a desk's

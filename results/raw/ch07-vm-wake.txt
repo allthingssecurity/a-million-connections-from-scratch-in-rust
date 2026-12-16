@@ -1,0 +1,18 @@
+# mela wake --wake WAY --times 2000
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# 5 runs of each way
+pipe, run 1: mela wake: a pipe: 2000 wake-ups; from the wake to the loop's wait returning: median 15.4 µs (lowest 5.2, highest 617.3); the wake itself, in the other thread: median 4.6 µs; the loop found 2000 wakes
+pipe, run 2: mela wake: a pipe: 2000 wake-ups; from the wake to the loop's wait returning: median 12.3 µs (lowest 4.1, highest 686.5); the wake itself, in the other thread: median 4.1 µs; the loop found 2000 wakes
+pipe, run 3: mela wake: a pipe: 2000 wake-ups; from the wake to the loop's wait returning: median 15.4 µs (lowest 5.2, highest 325.4); the wake itself, in the other thread: median 4.3 µs; the loop found 2000 wakes
+pipe, run 4: mela wake: a pipe: 2000 wake-ups; from the wake to the loop's wait returning: median 15.6 µs (lowest 5.5, highest 3856.9); the wake itself, in the other thread: median 4.4 µs; the loop found 2000 wakes
+pipe, run 5: mela wake: a pipe: 2000 wake-ups; from the wake to the loop's wait returning: median 15.2 µs (lowest 5.9, highest 1185.1); the wake itself, in the other thread: median 4.2 µs; the loop found 2000 wakes
+pipe, from the wake to the loop, all runs: the median of the runs 15.4 µs (12.3 to 15.6)
+pipe, the wake call itself, all runs: the median of the runs 4.3 µs (4.1 to 4.6)
+eventfd, run 1: mela wake: an eventfd: 2000 wake-ups; from the wake to the loop's wait returning: median 15.2 µs (lowest 5.2, highest 7079.5); the wake itself, in the other thread: median 4.2 µs; the loop found 2000 wakes
+eventfd, run 2: mela wake: an eventfd: 2000 wake-ups; from the wake to the loop's wait returning: median 14.7 µs (lowest 6.5, highest 2805.1); the wake itself, in the other thread: median 3.9 µs; the loop found 2000 wakes
+eventfd, run 3: mela wake: an eventfd: 2000 wake-ups; from the wake to the loop's wait returning: median 15.1 µs (lowest 7.3, highest 370.8); the wake itself, in the other thread: median 4.0 µs; the loop found 2000 wakes
+eventfd, run 4: mela wake: an eventfd: 2000 wake-ups; from the wake to the loop's wait returning: median 15.0 µs (lowest 7.1, highest 296.4); the wake itself, in the other thread: median 3.9 µs; the loop found 2000 wakes
+eventfd, run 5: mela wake: an eventfd: 2000 wake-ups; from the wake to the loop's wait returning: median 15.0 µs (lowest 5.2, highest 179.8); the wake itself, in the other thread: median 4.0 µs; the loop found 2000 wakes
+eventfd, from the wake to the loop, all runs: the median of the runs 15 µs (14.7 to 15.2)
+eventfd, the wake call itself, all runs: the median of the runs 4 µs (3.9 to 4.2)

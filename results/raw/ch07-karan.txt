@@ -1,0 +1,26 @@
+# nice -n 10 mela jobs --job hash --jobs 5000 --workers 12 | --thread-per-job
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+mela jobs: hash: 5000 jobs, each: hash Gudiya's photo (30,720 bytes) 160 times over
+mela jobs: hash: 12 workers, waking the loop with kqueue's user event (EVFILT_USER): each took median 5.099 ms (lowest 5.011, highest 30.541); 5000 in 2855.4 ms: 1751.1 a second
+mela jobs: hash: waited in the queue median 1413.069 ms; from handed over to back in the loop: median 1419.126 ms, the last 2854.900 ms; the loop woke 4678 times; threads at the most: 13 (the loop's own included); resident 2080 KiB before, 3216 KiB at the most
+mela jobs: hash: 5000 jobs, each: hash Gudiya's photo (30,720 bytes) 160 times over
+mela jobs: hash: a thread per job, waking the loop with kqueue's user event (EVFILT_USER): each took median 7.808 ms (lowest 5.008, highest 254.953); 5000 in 2566.3 ms: 1948.4 a second
+mela jobs: hash: waited in the queue median 44.618 ms; from handed over to back in the loop: median 1547.039 ms, the last 2564.594 ms; the loop woke 282 times; threads at the most: 1426 (the loop's own included); resident 2080 KiB before, 14816 KiB at the most
+## the Mac's limit on threads (chapter 1): kern.num_taskthreads = 12288
+## /usr/bin/time -p nice -n 10 mela jobs --job fsync --jobs 13000 --workers 4
+mela jobs: fsync: 13000 jobs, each: write one register line (88 bytes) and wait until it is on the disk (sync_all)
+mela jobs: fsync: kqueue says a file is lit at once, with 88 bytes waiting, before anything is read from the disk
+mela jobs: fsync: 4 workers, waking the loop with kqueue's user event (EVFILT_USER): each took median 14.937 ms (lowest 3.480, highest 69.844); 13000 in 47330.4 ms: 274.7 a second
+mela jobs: fsync: waited in the queue median 24152.931 ms; from handed over to back in the loop: median 24169.017 ms, the last 47329.442 ms; the loop woke 12895 times; threads at the most: 5 (the loop's own included); resident 2112 KiB before, 4272 KiB at the most
+real 47.34
+user 0.04
+sys 1.52
+## /usr/bin/time -p nice -n 10 mela jobs --job fsync --jobs 13000 --thread-per-job
+mela jobs: fsync: 13000 jobs, each: write one register line (88 bytes) and wait until it is on the disk (sync_all)
+mela jobs: fsync: kqueue says a file is lit at once, with 88 bytes waiting, before anything is read from the disk
+mela jobs: fsync: a thread per job, waking the loop with kqueue's user event (EVFILT_USER): each took median 10475.769 ms (lowest 4.419, highest 32404.070); 13000 in 32490.5 ms: 400.1 a second
+mela jobs: fsync: waited in the queue median 0.036 ms; from handed over to back in the loop: median 12823.741 ms, the last 32404.089 ms; the loop woke 6268 times; threads at the most: 7503 (the loop's own included); resident 2112 KiB before, 143344 KiB at the most
+real 32.50
+user 4.29
+sys 217.41

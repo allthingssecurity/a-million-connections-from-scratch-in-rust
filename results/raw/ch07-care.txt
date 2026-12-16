@@ -1,0 +1,59 @@
+# mela echo --port 2300 --kqueue --messages --hash --workers 2 --show; mela call --port 2300 --framed --photo; mela call --port 2300 --framed --photo --hang-up
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## the phones
+phone 127.0.0.1:50674: sent the photo (30724 bytes) and then the announcement (92 bytes) at 0.5 ms
+phone 127.0.0.1:50674: first reply: the photo, at 5.7 ms
+phone 127.0.0.1:50674: second reply: the announcement, at 5.8 ms: in the order sent
+phone 127.0.0.1:50675: sent the photo and hung up at 0.4 ms
+phone 127.0.0.1:50676: sent the announcement; its own 92 bytes came back at 2.2 ms, and nothing else in the next 300 ms
+## the server
+mela echo: 0.000 s: listening on 127.0.0.1:2300, file descriptor 3, kqueue, whole messages with a 4-byte length; a write queue that grows without limit; asking for room to write only while the queue is not empty; every message hashed 160 times first; in the back room: 2 workers, waking the loop with kqueue's user event (EVFILT_USER)
+mela echo: 0.077 s: wake-up 1: kqueue waited 76.930 ms, 1 lit
+mela echo: 0.077 s:   accept -> phone 1, 127.0.0.1:50674, file descriptor 5
+mela echo: 0.077 s: wake-up 2: kqueue waited 0.001 ms, 1 lit
+mela echo: 0.077 s:   lit: phone 1, file descriptor 5, 30816 bytes waiting
+mela echo: 0.077 s:   read phone 1 -> 30816 bytes; in its input buffer: 30816 bytes
+mela echo: 0.077 s:   message 1 from phone 1: 30720 bytes, whole; handed to the back room (queue: 1)
+mela echo: 0.077 s:   message 2 from phone 1: 88 bytes, whole; handed to the back room (queue: 1)
+mela echo: 0.077 s:   back room: worker 2 did the job for message 2 of phone 1 in 0.046 ms
+mela echo: 0.077 s: wake-up 3: kqueue waited 0.096 ms, 1 lit
+mela echo: 0.077 s:   the back room's line is lit (kqueue's user event (EVFILT_USER)): 1 result back
+mela echo: 0.077 s:   phone 1: message 2 back from the back room (waited 0.024 ms, took 0.046 ms)
+mela echo: 0.077 s:   phone 1: reply to message 2 kept back: message 1 is still in the back room
+mela echo: 0.082 s:   back room: worker 1 did the job for message 1 of phone 1 in 4.994 ms
+mela echo: 0.082 s: wake-up 4: kqueue waited 4.888 ms, 1 lit
+mela echo: 0.082 s:   the back room's line is lit (kqueue's user event (EVFILT_USER)): 1 result back
+mela echo: 0.082 s:   phone 1: message 1 back from the back room (waited 0.010 ms, took 4.994 ms)
+mela echo: 0.082 s:   write phone 1 -> 30724 bytes
+mela echo: 0.082 s:   write phone 1 -> 92 bytes
+mela echo: 0.083 s: wake-up 5: kqueue waited 0.223 ms, 1 lit
+mela echo: 0.083 s:   lit: phone 1, file descriptor 5, 0 bytes waiting
+mela echo: 0.083 s:   phone 1: read -> 0: hung up
+mela echo: 0.292 s: wake-up 6: kqueue waited 209.081 ms, 1 lit
+mela echo: 0.292 s:   accept -> phone 2, 127.0.0.1:50675, file descriptor 5
+mela echo: 0.292 s: wake-up 7: kqueue waited 0.001 ms, 1 lit
+mela echo: 0.292 s:   lit: phone 2, file descriptor 5, 30724 bytes waiting
+mela echo: 0.292 s:   read phone 2 -> 30724 bytes; in its input buffer: 30724 bytes
+mela echo: 0.292 s:   message 1 from phone 2: 30720 bytes, whole; handed to the back room (queue: 1)
+mela echo: 0.292 s: wake-up 8: kqueue waited 0.001 ms, 1 lit
+mela echo: 0.292 s:   lit: phone 2, file descriptor 5, 0 bytes waiting
+mela echo: 0.292 s:   phone 2: read -> 0: hung up
+mela echo: 0.293 s: wake-up 9: kqueue waited 1.492 ms, 1 lit
+mela echo: 0.293 s:   accept -> phone 3, 127.0.0.1:50676, file descriptor 5
+mela echo: 0.293 s: wake-up 10: kqueue waited 0.001 ms, 1 lit
+mela echo: 0.293 s:   lit: phone 3, file descriptor 5, 92 bytes waiting
+mela echo: 0.293 s:   read phone 3 -> 92 bytes; in its input buffer: 92 bytes
+mela echo: 0.293 s:   message 1 from phone 3: 88 bytes, whole; handed to the back room (queue: 1)
+mela echo: 0.293 s:   back room: worker 1 did the job for message 1 of phone 3 in 0.015 ms
+mela echo: 0.293 s: wake-up 11: kqueue waited 0.035 ms, 1 lit
+mela echo: 0.293 s:   the back room's line is lit (kqueue's user event (EVFILT_USER)): 1 result back
+mela echo: 0.293 s:   phone 3: message 1 back from the back room (waited 0.008 ms, took 0.015 ms)
+mela echo: 0.293 s:   write phone 3 -> 92 bytes
+mela echo: 0.297 s:   back room: worker 2 did the job for message 1 of phone 2 in 4.954 ms
+mela echo: 0.297 s: wake-up 12: kqueue waited 3.315 ms, 1 lit
+mela echo: 0.297 s:   the back room's line is lit (kqueue's user event (EVFILT_USER)): 1 result back
+mela echo: 0.297 s:   the job for message 1 of phone 2 is done, but phone 2 has hung up (file descriptor 5 is phone 3's now): result dropped
+mela echo: 0.595 s: wake-up 13: kqueue waited 297.848 ms, 1 lit
+mela echo: 0.595 s:   lit: phone 3, file descriptor 5, 0 bytes waiting
+mela echo: 0.595 s:   phone 3: read -> 0: hung up

@@ -1,0 +1,35 @@
+# mela echo --port 10000 --epoll --messages --register FILE [--workers 4]; mela crowd --port 10000 --phones 8 --for 4; 0.7 s later, mela crowd --port 10000 --ping --phones 1 --for 2
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# 5 runs of each, each with a fresh server and an empty register file
+loop, run 1: the desk: 15231 messages back: 3807.8 a second; each back in: median 1.775 ms, lowest 1.067 ms, highest 26.989 ms; lines in the register: 15231
+loop, run 1: the ghat: 901 pings back: 450.5 a second; each back in: median 1.758 ms, lowest 1.535 ms, highest 16.020 ms
+loop, run 2: the desk: 17748 messages back: 4437.0 a second; each back in: median 1.578 ms, lowest 1.028 ms, highest 8.245 ms; lines in the register: 17748
+loop, run 2: the ghat: 1252 pings back: 626.0 a second; each back in: median 1.539 ms, lowest 1.282 ms, highest 3.794 ms
+loop, run 3: the desk: 16569 messages back: 4142.2 a second; each back in: median 1.670 ms, lowest 0.931 ms, highest 11.596 ms; lines in the register: 16569
+loop, run 3: the ghat: 965 pings back: 482.5 a second; each back in: median 1.806 ms, lowest 1.324 ms, highest 4.340 ms
+loop, run 4: the desk: 18291 messages back: 4572.8 a second; each back in: median 1.534 ms, lowest 1.108 ms, highest 9.459 ms; lines in the register: 18291
+loop, run 4: the ghat: 1266 pings back: 633.0 a second; each back in: median 1.554 ms, lowest 1.285 ms, highest 3.421 ms
+loop, run 5: the desk: 17438 messages back: 4359.5 a second; each back in: median 1.582 ms, lowest 1.274 ms, highest 18.939 ms; lines in the register: 17438
+loop, run 5: the ghat: 1221 pings back: 610.5 a second; each back in: median 1.513 ms, lowest 1.273 ms, highest 8.151 ms
+loop, a ping back in (median), all runs: the median of the runs 1.554 ms (1.513 to 1.806)
+loop, pings, all runs: the median of the runs 610.5 a second (450.5 to 633.0)
+loop, desk messages, all runs: the median of the runs 4359.5 a second (3807.8 to 4572.8)
+back-room, run 1: the desk: 28088 messages back: 7022.0 a second; each back in: median 1.090 ms, lowest 0.618 ms, highest 8.852 ms; lines in the register: 28088
+back-room, run 1: the ghat: 54538 pings back: 27269.0 a second; each back in: median 0.036 ms, lowest 0.010 ms, highest 0.576 ms
+back-room, run 2: the desk: 25650 messages back: 6412.5 a second; each back in: median 1.133 ms, lowest 0.570 ms, highest 8.083 ms; lines in the register: 25650
+back-room, run 2: the ghat: 45161 pings back: 22580.5 a second; each back in: median 0.038 ms, lowest 0.009 ms, highest 1.662 ms
+back-room, run 3: the desk: 24780 messages back: 6195.0 a second; each back in: median 1.198 ms, lowest 0.687 ms, highest 17.647 ms; lines in the register: 24780
+back-room, run 3: the ghat: 54590 pings back: 27295.0 a second; each back in: median 0.035 ms, lowest 0.011 ms, highest 0.707 ms
+back-room, run 4: the desk: 24790 messages back: 6197.5 a second; each back in: median 1.180 ms, lowest 0.697 ms, highest 7.304 ms; lines in the register: 24790
+back-room, run 4: the ghat: 47152 pings back: 23576.0 a second; each back in: median 0.038 ms, lowest 0.011 ms, highest 2.866 ms
+back-room, run 5: the desk: 28867 messages back: 7216.8 a second; each back in: median 1.072 ms, lowest 0.558 ms, highest 4.294 ms; lines in the register: 28867
+back-room, run 5: the ghat: 55018 pings back: 27509.0 a second; each back in: median 0.035 ms, lowest 0.006 ms, highest 0.720 ms
+back-room, a ping back in (median), all runs: the median of the runs 0.036 ms (0.035 to 0.038)
+back-room, pings, all runs: the median of the runs 27269 a second (22580.5 to 27509.0)
+back-room, desk messages, all runs: the median of the runs 6412.5 a second (6195.0 to 7216.8)
+## the last run (the back room): the server's last report lines
+mela echo: 3.001 s: phones on the line: 8, threads: 6; a second: 30843 wake-ups, 36205 lines looked at (0 for writing, 0 with nothing to write), 32246 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 12460 KiB; CPU 72.36% of one core (kernel 63.70%, mela 8.66%)
+mela echo: 3.001 s: back room: 4 jobs waiting, 4 being done, 19495 done in all (0 for phones that had hung up); 11117 wake-ups from it in all
+mela echo: 4.001 s: phones on the line: 8, threads: 6; a second: 10162 wake-ups, 11997 lines looked at (0 for writing, 0 with nothing to write), 7916 messages; queued 0 bytes, 0 in input buffers, 0 phones not read; resident 12460 KiB; CPU 43.49% of one core (kernel 37.81%, mela 5.68%)
+mela echo: 4.001 s: back room: 4 jobs waiting, 4 being done, 27412 done in all (0 for phones that had hung up); 15199 wake-ups from it in all

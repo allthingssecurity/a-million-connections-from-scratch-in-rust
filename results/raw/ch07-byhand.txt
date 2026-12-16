@@ -1,0 +1,69 @@
+# python3 code/ch07-the-back-room/byhand.py --answers (Python 3.15.2)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+§7 opening: chapter 6, 1,000 / 3.699 = 270 messages a second (ch06-register.txt)
+§7 opening, §7.4: none 0.141 ms, the register in the loop 3.73 ms, in the back room 3.739 ms; the back room adds 3.739 - 3.73 = 0.009 ms (ch07-wall.txt)
+§7.4: runs that wrote all 201 lines: 10
+§7.1 fsync: 4.001 ms a job; 1,000 / 4.001 = 249.9 a second at most (ch07-blocks.txt)
+§7.1 read: 0.041 ms a job; 1,000 / 0.041 = 24,390.2 a second at most (ch07-blocks.txt)
+§7.1 hash: 4.834 ms a job; 1,000 / 4.834 = 206.9 a second at most (ch07-blocks.txt)
+§7.1 lookup: 1299.39 ms a job; 1,000 / 1299.39 = 0.8 a second at most (ch07-blocks.txt)
+§7.1 the hash: 160 rounds over 30,720 bytes = 4,915,200 bytes hashed a job
+§7.1 FNV-1a of "ghat", one round, step by step (the test the_fingerprint_of_ghat_is_fnv_1a):
+    after 'g' (103): 0xaf63da4c8601e926
+    after 'h' (104): 0x08953e07b53f6f8a
+    after 'a' (97): 0xd5085218facb2c51
+    after 't' (116): 0xc84fa572273c02df
+§7.2 4 workers, 12 jobs of 4 ms: done at [4, 4, 4, 4, 8, 8, 8, 8, 12, 12, 12, 12]; the last at 12 ms; average 8 ms
+§7.2 the loop alone: done at [4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48]; the last at 48 ms; average 26 ms
+§7.2 the test: 12 jobs of 20 ms, 4 workers: 60 ms, against 240 ms alone
+§7.3 the Mac, pipe: 2.7 µs from the wake to the loop, 0.9 µs the call (ch07-wake.txt)
+§7.3 the Mac, user: 2.4 µs from the wake to the loop, 0.7 µs the call (ch07-wake.txt)
+§7.3 runs in which the loop found all 2,000 wakes: 10
+§7.3 a wake-up beside a register line: 2.4 / 4,001 µs = 0.06%
+§7.3 the VM, pipe: 15.4 µs from the wake to the loop, 4.3 µs the call (ch07-vm-wake.txt)
+§7.3 the VM, eventfd: 15.0 µs from the wake to the loop, 4.0 µs the call (ch07-vm-wake.txt)
+§7.4 loop: the ghat's message back in 28.011 ms, 28.0 a second; the desk 260.8 lines a second (ch07-mix.txt)
+§7.4 back-room: the ghat's message back in 0.029 ms, 32,774.0 a second; the desk 297.0 lines a second (ch07-mix.txt)
+§7.4 eight register lines ahead of the ghat's message, about 3.5 ms each: 8 × 3.5 = 28 ms
+§7.4, §7.9 loop: a desk line's receipt, the runs' medians [25.991, 26.061, 27.989, 28.019, 28.027]: the middle one 27.989 ms
+§7.4, §7.9 back-room: a desk line's receipt, the runs' medians [26.051, 27.008, 27.043, 28.005, 30.057]: the middle one 27.043 ms
+§7.3 the last run's last report: 1,083 jobs done, 1,037 wake-ups from the back room: 46 results found the loop already woken
+§7.5 the Mac, hash, workers  1: 203.6 a second, 1.00 times 1 worker; each took 4.926 ms (ch07-sweep.txt)
+§7.5 the Mac, hash, workers  2: 403.2 a second, 1.98 times 1 worker; each took 4.99 ms (ch07-sweep.txt)
+§7.5 the Mac, hash, workers  4: 797.7 a second, 3.92 times 1 worker; each took 5.011 ms (ch07-sweep.txt)
+§7.5 the Mac, hash, workers  8: 1,419.9 a second, 6.97 times 1 worker; each took 5.025 ms (ch07-sweep.txt)
+§7.5 the Mac, hash, workers 16: 1,835.5 a second, 9.02 times 1 worker; each took 5.301 ms (ch07-sweep.txt)
+§7.5 hash: one at a time, 1,000 / 4.926 = 203.0 a second
+§7.5 the Mac, fsync, workers  1: 268.4 a second, 1.00 times 1 worker; each took 3.962 ms (ch07-sweep.txt)
+§7.5 the Mac, fsync, workers  2: 268.8 a second, 1.00 times 1 worker; each took 7.937 ms (ch07-sweep.txt)
+§7.5 the Mac, fsync, workers  4: 271.7 a second, 1.01 times 1 worker; each took 15.01 ms (ch07-sweep.txt)
+§7.5 the Mac, fsync, workers  8: 296.1 a second, 1.10 times 1 worker; each took 25.961 ms (ch07-sweep.txt)
+§7.5 the Mac, fsync, workers 16: 365.4 a second, 1.36 times 1 worker; each took 36.709 ms (ch07-sweep.txt)
+§7.5 fsync: one at a time, 1,000 / 3.962 = 252.4 a second
+§7.5 the VM, hash,  1 workers: 197.8 a second (ch07-vm-sweep.txt)
+§7.5 the VM, hash,  2 workers: 392.3 a second (ch07-vm-sweep.txt)
+§7.5 the VM, hash,  4 workers: 776.9 a second (ch07-vm-sweep.txt)
+§7.5 the VM, hash,  8 workers: 1,403.1 a second (ch07-vm-sweep.txt)
+§7.5 the VM, hash, 16 workers: 1,446.5 a second (ch07-vm-sweep.txt)
+§7.5 the VM, fsync,  1 workers: 4,318.7 a second (ch07-vm-sweep.txt)
+§7.5 the VM, fsync,  2 workers: 5,393.1 a second (ch07-vm-sweep.txt)
+§7.5 the VM, fsync,  4 workers: 7,582.2 a second (ch07-vm-sweep.txt)
+§7.5 the VM, fsync,  8 workers: 9,650.2 a second (ch07-vm-sweep.txt)
+§7.5 the VM, fsync, 16 workers: 11,429.3 a second (ch07-vm-sweep.txt)
+§7.6 12 workers, 5,000 jobs: each 5.099 ms, all in 2855.4 ms; threads at the most 13, resident 2080 to 3216 KiB, 1,136 KiB more (ch07-karan.txt)
+§7.6 a thread per job, 5,000 jobs: each 7.808 ms, all in 2566.3 ms; threads at the most 1426, resident 2080 to 14816 KiB, 12,736 KiB more (ch07-karan.txt)
+§7.6 8 workers, 5,000 jobs: each 5.070 ms, all in 3424.4 ms; threads at the most 9, resident 2044 to 20920 KiB, 18,876 KiB more (ch07-vm-karan.txt)
+§7.6 a thread per job, 5,000 jobs: each 179.604 ms, all in 3903.2 ms; threads at the most 1416, resident 2048 to 142420 KiB, 140,372 KiB more (ch07-vm-karan.txt)
+§7.6 a thread per job, 40,000 jobs: each 336.091 ms, all in 29469.1 ms; threads at the most 2810, resident 2048 to 148588 KiB, 146,540 KiB more (ch07-vm-karan.txt)
+§7.6 8 workers, 40,000 jobs: each 5.090 ms, all in 27959.8 ms; threads at the most 9, resident 2052 to 26384 KiB, 24,332 KiB more (ch07-vm-karan.txt)
+§7.6 the Mac, register lines, 4 workers: each 14.937 ms, 13,000 in 47.34 s, threads at the most 5, 4,272 KiB; kernel CPU 1.52 s / 47.34 s = 0.03 cores (ch07-karan.txt)
+§7.6 the Mac, register lines, a thread per job: each 10475.769 ms, 13,000 in 32.50 s, threads at the most 7,503, 143,344 KiB; kernel CPU 217.41 s / 32.50 s = 6.69 cores (ch07-karan.txt)
+§7.6 the VM, 40,000 hashes: each 336.091 / 5.09 = 66 times as long with a thread each; memory 148,588 / 26,384 = 5.6 times
+§7.6 the VM: 2,810 threads at once of 58,285 allowed for one user: 4.8%
+§7.6 the VM: vm.max_map_count 1,048,576; a thread's stack and its guard are 2 areas: 1,048,576 / 2 = 524,288 threads at most (ch07-vm-karan.txt)
+§7.8 the VM, under strace: arrival to receipt 0.001541 s; fsync to the worker's next call 1.077 ms (ch07-vm-trace.txt)
+§7.7 one photo every 1 ms, about 5 ms a photo: 5 times as many arrive as leave
+-- answers --
+1. 3 workers, 7 jobs of 10 ms: done at [10, 10, 10, 20, 20, 20, 30] ms; the last at 30 ms (3 rounds: 7 / 3 rounded up); the loop alone: 70 ms
+2. in the loop: 1,000 / 2 = 500 messages a second at most, and an empty message waits behind the lines ahead of it; with 4 workers and a disk that does one write at a time: still about 500 lines a second, and the empty message is answered at once, without waiting for the disk
+3. with 2 workers: worker 1 takes the photo, worker 2 the three announcements one after another; the announcements finish at about 0.01, 0.02 and 0.03 ms, the photo at about 5 ms; the replies leave in the order sent: the photo, then the three announcements, all after about 5 ms

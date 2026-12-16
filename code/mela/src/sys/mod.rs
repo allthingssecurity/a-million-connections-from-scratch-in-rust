@@ -12,3 +12,4 @@ pub mod memory;
 pub mod poll;
 pub mod select;
 pub mod sockopt;
+pub mod wake;

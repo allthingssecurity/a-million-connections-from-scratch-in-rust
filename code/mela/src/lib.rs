@@ -16,8 +16,12 @@
 //! Chapter 6 adds `timer`: the loop's monotonic clock and three ways to
 //! keep timers (a sorted list, a binary heap and a hierarchical timing
 //! wheel), so that the loop sleeps only until the nearest one and hangs up
-//! on phones that have said nothing for too long. It is learning code: not
-//! audited, and not meant to carry real traffic.
+//! on phones that have said nothing for too long. Chapter 7 adds `pool`,
+//! the back room: worker threads that do the jobs that hold a thread (the
+//! disk's fsync, a name lookup, a hash) while the loop goes on, and
+//! `waker`, the line a worker uses to wake the loop when a job is done (a
+//! pipe, an eventfd on Linux, kqueue's user event on the Mac). It is
+//! learning code: not audited, and not meant to carry real traffic.
 #![deny(unsafe_code)]
 
 pub mod buffer;
@@ -26,6 +30,8 @@ pub mod event_loop;
 pub mod messages;
 pub mod nonblocking;
 pub mod poller;
+pub mod pool;
 pub mod readiness;
 pub mod sys;
 pub mod timer;
+pub mod waker;

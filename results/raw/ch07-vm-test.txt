@@ -1,0 +1,12 @@
+# cargo test -q (in code/); sh code/tools/mela-check.sh
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+test result: ok. 66 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.27s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test sys::wake::tests::an_eventfd_adds_up_and_reads_back_to_zero ... ok
+test poller::tests::a_file_has_no_lamp ... ok
+test sys::wake::tests::a_byte_in_one_end_comes_out_of_the_other ... ok
+test waker::tests::three_wakes_before_the_loop_looks_are_one_lamp ... ok
+test waker::tests::another_thread_wakes_the_loop ... ok
+test waker::tests::a_hundred_wake_ups_each_way ... ok
+mela: builds clean, no dependency the book does not allow (rustc 1.100.1 (20ddd0171 2026-11-25))

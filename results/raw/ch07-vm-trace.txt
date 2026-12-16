@@ -1,0 +1,51 @@
+# strace -f -tt -e trace=accept4,recvfrom,sendto,write,fsync,read,epoll_pwait,eventfd2,pipe2,epoll_ctl mela echo --port 10000 --epoll --messages --register FILE --workers 1 --wake eventfd|pipe; mela call --port 10000 --framed
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+## --wake eventfd: the phone
+phone 127.0.0.1:52498: connected to 127.0.0.1:10000 at 0.1 ms
+phone 127.0.0.1:52498: sent 92 bytes at 0.1 ms
+phone 127.0.0.1:52498: the same 92 bytes came back at 2.2 ms
+phone 127.0.0.1:52498: hung up at 2.2 ms
+## --wake eventfd: strace (the loop's thread named loop, the worker's worker; times kept)
+loop   09:11:47.556746 eventfd2(0, EFD_CLOEXEC|EFD_NONBLOCK) = 6
+loop   09:11:47.556835 epoll_ctl(4, EPOLL_CTL_ADD, 6, {events=EPOLLIN, data=0x6}) = 0
+loop   09:11:47.557735 epoll_pwait(4, [{events=EPOLLIN, data=0x3}], 1024, -1, NULL, 8) = 1
+loop   09:11:47.966476 accept4(3, {sa_family=AF_INET, sin_port=htons(52498), sin_addr=inet_addr("127.0.0.1")}, [128 => 16], SOCK_CLOEXEC) = 8
+loop   09:11:47.966635 epoll_ctl(4, EPOLL_CTL_ADD, 8, {events=EPOLLIN, data=0x8}) = 0
+loop   09:11:47.966713 accept4(3, 0xffffcb915228, [128], SOCK_CLOEXEC) = -1 EAGAIN (Resource temporarily unavailable)
+loop   09:11:47.966793 epoll_pwait(4, [{events=EPOLLIN, data=0x8}], 1024, -1, NULL, 8) = 1
+loop   09:11:47.966866 recvfrom(8, "\0\0\0XGudiya, 5 years, red frock, "..., 65536, 0, NULL, NULL) = 92
+loop   09:11:47.967031 epoll_pwait(4 <unfinished ...>
+worker 09:11:47.967042 write(5, "Gudiya, 5 years, red frock, lost"..., 88) = 88
+worker 09:11:47.967118 fsync(5) = 0
+worker 09:11:47.968195 write(7, "\1\0\0\0\0\0\0\0", 8) = 8
+loop   09:11:47.968243 <... epoll_pwait resumed>, [{events=EPOLLIN, data=0x6}], 1024, -1, NULL, 8) = 1
+loop   09:11:47.968266 read(6, "\1\0\0\0\0\0\0\0", 64) = 8
+loop   09:11:47.968332 read(6, 0xffffcb9152a0, 64) = -1 EAGAIN (Resource temporarily unavailable)
+loop   09:11:47.968407 sendto(8, "\0\0\0XGudiya, 5 years, red frock, "..., 92, MSG_NOSIGNAL, NULL, 0) = 92
+loop   09:11:47.968494 epoll_pwait(4, [{events=EPOLLIN, data=0x8}], 1024, -1, NULL, 8) = 1
+loop   09:11:47.968556 recvfrom(8, "", 65536, 0, NULL, NULL) = 0
+## --wake pipe: the phone
+phone 127.0.0.1:52502: connected to 127.0.0.1:10000 at 0.1 ms
+phone 127.0.0.1:52502: sent 92 bytes at 0.1 ms
+phone 127.0.0.1:52502: the same 92 bytes came back at 1.7 ms
+phone 127.0.0.1:52502: hung up at 1.7 ms
+## --wake pipe: strace (the loop's thread named loop, the worker's worker; times kept)
+loop   09:11:48.292722 pipe2([6, 7], 0) = 0
+loop   09:11:48.293090 epoll_ctl(4, EPOLL_CTL_ADD, 6, {events=EPOLLIN, data=0x6}) = 0
+loop   09:11:48.293899 epoll_pwait(4, [{events=EPOLLIN, data=0x3}], 1024, -1, NULL, 8) = 1
+loop   09:11:48.702380 accept4(3, {sa_family=AF_INET, sin_port=htons(52502), sin_addr=inet_addr("127.0.0.1")}, [128 => 16], SOCK_CLOEXEC) = 8
+loop   09:11:48.702534 epoll_ctl(4, EPOLL_CTL_ADD, 8, {events=EPOLLIN, data=0x8}) = 0
+loop   09:11:48.702607 accept4(3, 0xffffd3716f68, [128], SOCK_CLOEXEC) = -1 EAGAIN (Resource temporarily unavailable)
+loop   09:11:48.702683 epoll_pwait(4, [{events=EPOLLIN, data=0x8}], 1024, -1, NULL, 8) = 1
+loop   09:11:48.702749 recvfrom(8, "\0\0\0XGudiya, 5 years, red frock, "..., 65536, 0, NULL, NULL) = 92
+loop   09:11:48.702915 epoll_pwait(4 <unfinished ...>
+worker 09:11:48.702925 write(5, "Gudiya, 5 years, red frock, lost"..., 88) = 88
+worker 09:11:48.702982 fsync(5) = 0
+worker 09:11:48.703670 write(7, "\1", 1) = 1
+loop   09:11:48.703706 <... epoll_pwait resumed>, [{events=EPOLLIN, data=0x6}], 1024, -1, NULL, 8) = 1
+loop   09:11:48.703729 read(6, "\1", 64) = 1
+loop   09:11:48.703829 read(6, 0xffffd3716fe0, 64) = -1 EAGAIN (Resource temporarily unavailable)
+loop   09:11:48.703869 sendto(8, "\0\0\0XGudiya, 5 years, red frock, "..., 92, MSG_NOSIGNAL, NULL, 0) = 92
+loop   09:11:48.703931 epoll_pwait(4, [{events=EPOLLIN, data=0x8}], 1024, -1, NULL, 8) = 1
+loop   09:11:48.703976 recvfrom(8, "", 65536, 0, NULL, NULL) = 0

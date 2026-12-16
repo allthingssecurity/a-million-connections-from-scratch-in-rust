@@ -1,0 +1,18 @@
+# mela wake --wake WAY --times 2000
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# 5 runs of each way
+pipe, run 1: mela wake: a pipe: 2000 wake-ups; from the wake to the loop's wait returning: median 2.8 µs (lowest 1.8, highest 236.2); the wake itself, in the other thread: median 0.9 µs; the loop found 2000 wakes
+pipe, run 2: mela wake: a pipe: 2000 wake-ups; from the wake to the loop's wait returning: median 3.0 µs (lowest 1.8, highest 80.5); the wake itself, in the other thread: median 1.0 µs; the loop found 2000 wakes
+pipe, run 3: mela wake: a pipe: 2000 wake-ups; from the wake to the loop's wait returning: median 2.7 µs (lowest 1.9, highest 39.1); the wake itself, in the other thread: median 0.9 µs; the loop found 2000 wakes
+pipe, run 4: mela wake: a pipe: 2000 wake-ups; from the wake to the loop's wait returning: median 2.7 µs (lowest 1.8, highest 57.7); the wake itself, in the other thread: median 0.8 µs; the loop found 2000 wakes
+pipe, run 5: mela wake: a pipe: 2000 wake-ups; from the wake to the loop's wait returning: median 2.6 µs (lowest 1.8, highest 68.5); the wake itself, in the other thread: median 0.9 µs; the loop found 2000 wakes
+pipe, from the wake to the loop, all runs: the median of the runs 2.7 µs (2.6 to 3.0)
+pipe, the wake call itself, all runs: the median of the runs 0.9 µs (0.8 to 1.0)
+user, run 1: mela wake: kqueue's user event (EVFILT_USER): 2000 wake-ups; from the wake to the loop's wait returning: median 2.4 µs (lowest 1.7, highest 59.4); the wake itself, in the other thread: median 0.7 µs; the loop found 2000 wakes
+user, run 2: mela wake: kqueue's user event (EVFILT_USER): 2000 wake-ups; from the wake to the loop's wait returning: median 2.4 µs (lowest 1.6, highest 51.1); the wake itself, in the other thread: median 0.7 µs; the loop found 2000 wakes
+user, run 3: mela wake: kqueue's user event (EVFILT_USER): 2000 wake-ups; from the wake to the loop's wait returning: median 2.4 µs (lowest 1.6, highest 39.0); the wake itself, in the other thread: median 0.7 µs; the loop found 2000 wakes
+user, run 4: mela wake: kqueue's user event (EVFILT_USER): 2000 wake-ups; from the wake to the loop's wait returning: median 2.8 µs (lowest 1.6, highest 85.2); the wake itself, in the other thread: median 0.8 µs; the loop found 2000 wakes
+user, run 5: mela wake: kqueue's user event (EVFILT_USER): 2000 wake-ups; from the wake to the loop's wait returning: median 2.5 µs (lowest 1.7, highest 79.0); the wake itself, in the other thread: median 0.7 µs; the loop found 2000 wakes
+user, from the wake to the loop, all runs: the median of the runs 2.4 µs (2.4 to 2.8)
+user, the wake call itself, all runs: the median of the runs 0.7 µs (0.7 to 0.8)

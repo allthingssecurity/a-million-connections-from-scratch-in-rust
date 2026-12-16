@@ -12,7 +12,12 @@
 //! network. Chapter 6 adds `--idle` (a quiet timer per phone) with
 //! `--timers` and `--register` to `echo --messages`, `call --retry`,
 //! `mela timers` (Chetan's measurement of the three structures) and `mela
-//! clocks` (the time of day against the monotonic clock):
+//! clocks` (the time of day against the monotonic clock). Chapter 7 adds the
+//! back room to `echo --messages` (`--workers`, Karan's `--thread-per-job`,
+//! `--wake`, `--jobs-max`, and `--hash`, a job for a core), `call --ping`
+//! and two-message calls, `mela crowd` (phones that talk without a pause),
+//! `mela jobs` (Chetan's measurement of the work that blocks) and `mela
+//! wake` (the cost of one wake-up):
 //!
 //!   mela echo [--port 2300] [--threads | --ask [--sleep MS] [--show]
 //!             | --select [--set-bits N] | --poll [--wait MS] [--show]
@@ -22,15 +27,21 @@
 //!               [--when-full pause|drop]] [--always-writable]
 //!               [--sndbuf BYTES] [--show] [--ports N]
 //!               [--idle SECONDS [--timers list|heap|wheel]]
-//!               [--register FILE]]
+//!               [--register FILE] [--hash] [--workers N | --thread-per-job
+//!               [--wake pipe|eventfd|user] [--jobs-max N]]]
 //!   mela call [--port 2300] [--hold SECONDS] [--times N [--every MS]]
-//!             [--photo | --framed [--retry MS [--tries N]]] [TEXT]
+//!             [--photo | --framed [--retry MS [--tries N]] [--ping]
+//!             [--photo [--hang-up]]] [TEXT]
 //!   mela load [--port 2300] [--ports N] [--phones N] [--hold SECONDS]
 //!             [--framed] (Chetan's tool)
 //!   mela weak [--port 2300] [--piece BYTES] [--gap MS] [--read BYTES]
 //!             [--read-gap MS] [--for SECONDS]
 //!   mela timers [--timers list|heap|wheel] [--held N] [--ops N]
 //!   mela clocks [--for SECONDS]
+//!   mela crowd [--port 2300] [--phones N] [--for SECONDS] [--ping]
+//!   mela jobs --job fsync|read|lookup|hash [--workers N | --thread-per-job]
+//!             [--jobs N] [--file FILE] [--wake pipe|eventfd|user]
+//!   mela wake [--wake pipe|eventfd|user] [--times N]
 //!
 //! Every server listens on 127.0.0.1 only, so nothing outside this
 //! machine can reach it.
@@ -41,9 +52,11 @@ use mela::event_loop;
 use mela::messages::{self, WhenFull};
 use mela::nonblocking::{self, Options};
 use mela::poller::{KERNEL, Trigger};
+use mela::pool::{self, Workers};
 use mela::readiness;
 use mela::sys::memory::resident_kib;
 use mela::timer::{self, Kind};
+use mela::waker::{self, How};
 use std::net::{SocketAddr, TcpListener};
 use std::os::fd::AsRawFd;
 use std::process::ExitCode;
@@ -59,15 +72,21 @@ const USAGE: &str =
                    [--when-full pause|drop]] [--always-writable]
                    [--sndbuf BYTES] [--show] [--ports N]
                    [--idle SECONDS [--timers list|heap|wheel]]
-                   [--register FILE]]
+                   [--register FILE] [--hash] [--workers N | --thread-per-job
+                   [--wake pipe|eventfd|user] [--jobs-max N]]]
        mela call [--port P] [--hold SECONDS] [--times N [--every MS]]
-                 [--photo | --framed [--retry MS [--tries N]]] [TEXT]
+                 [--photo | --framed [--retry MS [--tries N]] [--ping]
+                 [--photo [--hang-up]]] [TEXT]
        mela load [--port P] [--ports N] [--phones N] [--hold SECONDS]
                  [--framed]
        mela weak [--port P] [--piece BYTES] [--gap MS] [--read BYTES]
                  [--read-gap MS] [--for SECONDS]
        mela timers [--timers list|heap|wheel] [--held N] [--ops N]
        mela clocks [--for SECONDS]
+       mela crowd [--port P] [--phones N] [--for SECONDS] [--ping]
+       mela jobs --job fsync|read|lookup|hash [--workers N | --thread-per-job]
+                 [--jobs N] [--file FILE] [--wake pipe|eventfd|user]
+       mela wake [--wake pipe|eventfd|user] [--times N]
        mela --version";
 
 fn main() -> ExitCode {
@@ -121,6 +140,17 @@ struct Opts {
     tries: u32,
     held: usize,
     ops: usize,
+    phones_set: bool,
+    hash: bool,
+    workers: Option<usize>,
+    thread_per_job: bool,
+    wake: Option<String>,
+    jobs_max: Option<usize>,
+    ping: bool,
+    hang_up: bool,
+    job: Option<String>,
+    jobs: Option<usize>,
+    file: Option<String>,
 }
 
 fn parse(args: &[String]) -> Result<Opts, String> {
@@ -163,6 +193,17 @@ fn parse(args: &[String]) -> Result<Opts, String> {
         tries: 4,
         held: 10_000,
         ops: 10_000,
+        phones_set: false,
+        hash: false,
+        workers: None,
+        thread_per_job: false,
+        wake: None,
+        jobs_max: None,
+        ping: false,
+        hang_up: false,
+        job: None,
+        jobs: None,
+        file: None,
     };
     let mut it = args.iter();
     while let Some(a) = it.next() {
@@ -172,7 +213,10 @@ fn parse(args: &[String]) -> Result<Opts, String> {
         match a.as_str() {
             "--port" => o.port = num(&value("--port")?)?,
             "--hold" => o.hold = num(&value("--hold")?)?,
-            "--phones" => o.phones = num(&value("--phones")?)?,
+            "--phones" => {
+                o.phones = num(&value("--phones")?)?;
+                o.phones_set = true;
+            }
             "--ports" => o.ports = num(&value("--ports")?)?,
             "--sleep" => o.sleep_ms = num(&value("--sleep")?)?,
             "--times" => o.times = num(&value("--times")?)?,
@@ -194,6 +238,16 @@ fn parse(args: &[String]) -> Result<Opts, String> {
             "--tries" => o.tries = num(&value("--tries")?)?,
             "--held" => o.held = num(&value("--held")?)?,
             "--ops" => o.ops = num(&value("--ops")?)?,
+            "--workers" => o.workers = Some(num(&value("--workers")?)?),
+            "--wake" => o.wake = Some(value("--wake")?),
+            "--jobs-max" => o.jobs_max = Some(num(&value("--jobs-max")?)?),
+            "--job" => o.job = Some(value("--job")?),
+            "--jobs" => o.jobs = Some(num(&value("--jobs")?)?),
+            "--file" => o.file = Some(value("--file")?),
+            "--hash" => o.hash = true,
+            "--thread-per-job" => o.thread_per_job = true,
+            "--ping" => o.ping = true,
+            "--hang-up" => o.hang_up = true,
             "--messages" => o.messages = true,
             "--framed" => o.framed = true,
             "--always-writable" => o.always_writable = true,
@@ -233,6 +287,9 @@ fn run(args: &[String]) -> Result<(), String> {
         "weak" => weak(at, &o),
         "timers" => timers(&o),
         "clocks" => clocks(&o),
+        "crowd" => crowd(at, &o),
+        "jobs" => jobs(&o),
+        "wake" => wake(&o),
         _ => Err(USAGE.into()),
     }
 }
@@ -278,11 +335,24 @@ fn serve(at: SocketAddr, o: &Opts) -> Result<(), String> {
         || o.always_writable
         || o.sndbuf.is_some()
         || o.idle.is_some()
-        || o.register.is_some();
+        || o.register.is_some()
+        || o.hash
+        || o.workers.is_some()
+        || o.thread_per_job;
     if o.messages && !lit || for_messages && !o.messages {
         return Err("--messages goes with --kqueue or --epoll; --cap, \
-                    --when-full, --always-writable, --sndbuf, --idle and \
-                    --register with --messages"
+                    --when-full, --always-writable, --sndbuf, --idle, \
+                    --register, --hash, --workers and --thread-per-job with \
+                    --messages"
+            .into());
+    }
+    if o.workers.is_some() && o.thread_per_job || o.workers == Some(0) {
+        return Err("one of --workers N (from 1) and --thread-per-job".into());
+    }
+    let back_room = o.workers.is_some() || o.thread_per_job;
+    if (o.wake.is_some() || o.jobs_max.is_some()) && !back_room {
+        return Err("--wake and --jobs-max go with --workers or \
+                    --thread-per-job"
             .into());
     }
     if o.timers.is_some() && o.idle.is_none() {
@@ -419,6 +489,8 @@ fn serve_messages(
         Some(_) => return Err("--idle: more than 0 seconds".into()),
         None => None,
     };
+    let back_room = back_room(o);
+    let wake = wake_how(o)?;
     let opts = messages::Options {
         cap: o.cap,
         when_full,
@@ -428,6 +500,10 @@ fn serve_messages(
         idle,
         timers: kind,
         register: o.register.as_ref().map(Into::into),
+        hash: o.hash,
+        back_room,
+        wake,
+        jobs_max: o.jobs_max,
     };
     let fds: Vec<String> = listeners
         .iter()
@@ -464,10 +540,29 @@ fn serve_messages(
         Some(_) => "; every message written to the register on disk first",
         None => "",
     };
+    let hash = if o.hash {
+        format!("; every message hashed {} times first", pool::HASH_ROUNDS)
+    } else {
+        String::new()
+    };
+    let who = match back_room {
+        None if o.register.is_some() || o.hash => "; by the loop itself".into(),
+        None => String::new(),
+        Some(Workers::Fixed(n)) => format!(
+            "; in the back room: {n} worker{}, waking the loop with {}{}",
+            if n == 1 { "" } else { "s" },
+            wake.name(),
+            jobs_max_said(o)
+        ),
+        Some(Workers::PerJob) => format!(
+            "; in the back room: a thread per job, waking the loop with {}",
+            wake.name()
+        ),
+    };
     echo::say(&format!(
         "listening on {at}{ports}, file descriptor {}, {KERNEL}, whole \
          messages with a 4-byte length; {queue}; asking for room to write \
-         {ask}{quiet}{register}",
+         {ask}{quiet}{register}{hash}{who}",
         fds.join(" and ")
     ));
     messages::serve_messages(listeners, opts).map_err(|e| e.to_string())
@@ -505,6 +600,18 @@ fn weak(at: SocketAddr, o: &Opts) -> Result<(), String> {
 
 /// `mela call`: one phone, with the time of every step.
 fn call(at: SocketAddr, o: &Opts) -> Result<(), String> {
+    // Chapter 7: two messages in one write, or a phone that hangs up.
+    if o.photo && o.framed {
+        return if o.hang_up {
+            messages::photo_and_hang_up(at)
+        } else {
+            messages::photo_then_line(at)
+        }
+        .map_err(|e| format!("{at}: {e}"));
+    }
+    if o.hang_up {
+        return Err("--hang-up goes with --framed --photo".into());
+    }
     if o.photo {
         let patience = Duration::from_secs(10);
         let (phone, back) =
@@ -537,8 +644,14 @@ fn call(at: SocketAddr, o: &Opts) -> Result<(), String> {
             .map_err(|e| format!("{at}: {e}"))?;
         return Ok(());
     }
-    // Chapter 5: the same line, with its length in front.
-    let text = if o.framed {
+    // Chapter 5: the same line, with its length in front. Chapter 7: a
+    // ping is a message with nothing in it, its length 0.
+    if o.ping && !o.framed {
+        return Err("--ping goes with --framed".into());
+    }
+    let text = if o.ping {
+        frame(b"")
+    } else if o.framed {
         frame(text.as_bytes())
     } else {
         text.into_bytes()
@@ -722,5 +835,208 @@ fn clocks(o: &Opts) -> Result<(), String> {
             due - by_mono
         );
     }
+    Ok(())
+}
+
+/// Chapter 7: who does the jobs, from `--workers N` or `--thread-per-job`.
+fn back_room(o: &Opts) -> Option<Workers> {
+    match (o.workers, o.thread_per_job) {
+        (Some(n), _) => Some(Workers::Fixed(n)),
+        (None, true) => Some(Workers::PerJob),
+        (None, false) => None,
+    }
+}
+
+fn wake_how(o: &Opts) -> Result<How, String> {
+    match o.wake.as_deref() {
+        None => Ok(How::best()),
+        Some(w) => {
+            let how = How::parse(w).ok_or("--wake: pipe, eventfd or user")?;
+            match (how, KERNEL) {
+                (How::EventFd, "kqueue") => {
+                    Err("--wake eventfd: Linux only; here, pipe or user".into())
+                }
+                (How::User, "epoll") => Err(
+                    "--wake user: kqueue (the Mac) only; here, pipe or eventfd"
+                        .into(),
+                ),
+                _ => Ok(how),
+            }
+        }
+    }
+}
+
+fn jobs_max_said(o: &Opts) -> String {
+    match o.jobs_max {
+        Some(n) => format!("; at most {n} jobs waiting, then stop reading"),
+        None => String::new(),
+    }
+}
+
+/// `mela crowd`: Chetan's phones that talk without a pause: each sends the
+/// announcement (or, `--ping`, an empty message) again as soon as its reply
+/// is back. Then the count: messages a second, and each one's time back.
+fn crowd(at: SocketAddr, o: &Opts) -> Result<(), String> {
+    let phones = if o.phones_set { o.phones } else { 16 };
+    let secs = o.for_secs.unwrap_or(5) as f64;
+    if phones == 0 {
+        return Err("--phones from 1".into());
+    }
+    let line: &[u8] = if o.ping { b"" } else { echo::GUDIYA.as_bytes() };
+    let mut took = messages::crowd(at, phones, secs, line)
+        .map_err(|e| format!("{at}: {e}"))?;
+    took.sort();
+    let ms = |d: Duration| d.as_secs_f64() * 1000.0;
+    let n = took.len();
+    let what = if o.ping { "pings" } else { "messages" };
+    println!(
+        "Chetan's count: {phones} phones connected, each sending again as \
+         soon as its reply came, for {secs:.0} s"
+    );
+    println!(
+        "Chetan's count: {n} {what} back: {:.1} a second; each back in: \
+         median {:.3} ms, lowest {:.3} ms, highest {:.3} ms",
+        n as f64 / secs,
+        (ms(took[(n - 1) / 2]) + ms(took[n / 2])) / 2.0,
+        ms(took[0]),
+        ms(took[n - 1])
+    );
+    Ok(())
+}
+
+/// `mela jobs`: Chetan's measurement of the work that blocks, done by the
+/// loop's own thread, by a pool of workers, or by a thread each.
+fn jobs(o: &Opts) -> Result<(), String> {
+    let kind = o
+        .job
+        .as_deref()
+        .and_then(pool::Kind::parse)
+        .ok_or("--job: fsync, read, lookup or hash")?;
+    if o.workers.is_some() && o.thread_per_job || o.workers == Some(0) {
+        return Err("one of --workers N (from 1) and --thread-per-job".into());
+    }
+    let n = o.jobs.unwrap_or(match kind {
+        pool::Kind::Lookup => 20,
+        _ => 200,
+    });
+    if n == 0 {
+        return Err("--jobs from 1".into());
+    }
+    let file =
+        std::path::PathBuf::from(o.file.as_deref().unwrap_or("mela-jobs.tmp"));
+    let who = back_room(o);
+    let how = wake_how(o)?;
+    let say = |what: String| println!("mela jobs: {}: {what}", kind.name());
+    say(format!("{n} jobs, each: {}", kind.what()));
+    // A file has no lamp: the kernel's readiness says nothing about the disk.
+    if kind == pool::Kind::Read || kind == pool::Kind::Fsync {
+        std::fs::write(&file, echo::GUDIYA).map_err(|e| e.to_string())?;
+        let f = std::fs::File::open(&file).map_err(|e| e.to_string())?;
+        let mut poller =
+            mela::poller::Poller::new(4).map_err(|e| e.to_string())?;
+        let said = match poller.watch(f.as_raw_fd(), Trigger::Level) {
+            Err(e) => format!("{KERNEL} will not watch a file: {e}"),
+            Ok(()) => match poller.wait(0) {
+                Ok(1) => format!(
+                    "{KERNEL} says a file is lit at once, with {} bytes \
+                     waiting, before anything is read from the disk",
+                    poller.lit(0).waiting.unwrap_or(0)
+                ),
+                Ok(k) => format!("{KERNEL} handed back {k} lit lines"),
+                Err(e) => e.to_string(),
+            },
+        };
+        say(said);
+    }
+    let run = pool::measure_jobs(kind, who, n, &file, how);
+    let _ = std::fs::remove_file(&file);
+    let run = run.map_err(|e| e.to_string())?;
+    let ms = |d: Duration| d.as_secs_f64() * 1000.0;
+    let med = |v: &mut Vec<Duration>| -> (f64, f64, f64) {
+        v.sort();
+        let k = v.len();
+        if k == 0 {
+            return (0.0, 0.0, 0.0);
+        }
+        (
+            (ms(v[(k - 1) / 2]) + ms(v[k / 2])) / 2.0,
+            ms(v[0]),
+            ms(v[k - 1]),
+        )
+    };
+    let mut took = run.took.clone();
+    let (m, lo, hi) = med(&mut took);
+    let total = ms(run.total);
+    let rate = run.took.len() as f64 / run.total.as_secs_f64();
+    let who_said = match who {
+        None => "in the loop's own thread, one after another".to_string(),
+        Some(Workers::Fixed(k)) => format!(
+            "{k} worker{}, waking the loop with {}",
+            if k == 1 { "" } else { "s" },
+            how.name()
+        ),
+        Some(Workers::PerJob) => {
+            format!("a thread per job, waking the loop with {}", how.name())
+        }
+    };
+    say(format!(
+        "{who_said}: each took median {m:.3} ms (lowest {lo:.3}, highest \
+         {hi:.3}); {} in {total:.1} ms: {rate:.1} a second",
+        run.took.len()
+    ));
+    if who.is_some() {
+        let mut waited = run.waited.clone();
+        let mut back = run.back.clone();
+        let (w, _, _) = med(&mut waited);
+        let (b, _, bhi) = med(&mut back);
+        say(format!(
+            "waited in the queue median {w:.3} ms; from handed over to back \
+             in the loop: median {b:.3} ms, the last {bhi:.3} ms; the loop \
+             woke {} times; threads at the most: {} (the loop's own \
+             included); resident {} KiB before, {} KiB at the most",
+            run.wakeups, run.threads_most, run.resident.0, run.resident.1
+        ));
+    } else {
+        say(format!(
+            "while it does them, the loop waits on nothing else: at most \
+             {:.0} messages a second at the median",
+            1000.0 / m
+        ));
+    }
+    if run.refused > 0 {
+        say(format!(
+            "{} jobs could not be started: {}",
+            run.refused,
+            run.first_error.unwrap_or_default()
+        ));
+        return Err(format!("{} jobs could not be started", run.refused));
+    }
+    Ok(())
+}
+
+/// `mela wake`: the cost of one wake-up, one way, `--times` times.
+fn wake(o: &Opts) -> Result<(), String> {
+    let how = wake_how(o)?;
+    let times = if o.times > 0 { o.times } else { 2000 };
+    let mut m = waker::measure(how, times).map_err(|e| e.to_string())?;
+    m.back.sort();
+    m.call.sort();
+    let us = |d: Duration| d.as_secs_f64() * 1e6;
+    let med = |v: &[Duration]| {
+        let k = v.len();
+        (us(v[(k - 1) / 2]) + us(v[k / 2])) / 2.0
+    };
+    println!(
+        "mela wake: {}: {times} wake-ups; from the wake to the loop's wait \
+         returning: median {:.1} µs (lowest {:.1}, highest {:.1}); the wake \
+         itself, in the other thread: median {:.1} µs; the loop found {} \
+         wakes",
+        how.name(),
+        med(&m.back),
+        us(m.back[0]),
+        us(m.back[times - 1]),
+        med(&m.call),
+        m.found
+    );
     Ok(())
 }

@@ -1,0 +1,19 @@
+# nice -n 10 mela jobs --job hash --jobs 5000 --workers 8 | --thread-per-job
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+mela jobs: hash: 5000 jobs, each: hash Gudiya's photo (30,720 bytes) 160 times over
+mela jobs: hash: 8 workers, waking the loop with an eventfd: each took median 5.070 ms (lowest 5.015, highest 13.941); 5000 in 3424.4 ms: 1460.1 a second
+mela jobs: hash: waited in the queue median 1669.871 ms; from handed over to back in the loop: median 1675.941 ms, the last 3422.501 ms; the loop woke 2880 times; threads at the most: 9 (the loop's own included); resident 2044 KiB before, 20920 KiB at the most
+mela jobs: hash: 5000 jobs, each: hash Gudiya's photo (30,720 bytes) 160 times over
+mela jobs: hash: a thread per job, waking the loop with an eventfd: each took median 179.604 ms (lowest 4.950, highest 530.074); 5000 in 3903.2 ms: 1281.0 a second
+mela jobs: hash: waited in the queue median 72.062 ms; from handed over to back in the loop: median 1417.449 ms, the last 2905.016 ms; the loop woke 730 times; threads at the most: 1416 (the loop's own included); resident 2048 KiB before, 142420 KiB at the most
+## the VM's limits on threads
+kernel.threads-max = 116570; vm.max_map_count = 1048576; max user processes = 58285
+## mela jobs --job hash --jobs 40000 --thread-per-job
+mela jobs: hash: 40000 jobs, each: hash Gudiya's photo (30,720 bytes) 160 times over
+mela jobs: hash: a thread per job, waking the loop with an eventfd: each took median 336.091 ms (lowest 4.919, highest 1377.601); 40000 in 29469.1 ms: 1357.4 a second
+mela jobs: hash: waited in the queue median 70.173 ms; from handed over to back in the loop: median 14463.235 ms, the last 29147.536 ms; the loop woke 222 times; threads at the most: 2810 (the loop's own included); resident 2048 KiB before, 148588 KiB at the most
+## mela jobs --job hash --jobs 40000 --workers 8
+mela jobs: hash: 40000 jobs, each: hash Gudiya's photo (30,720 bytes) 160 times over
+mela jobs: hash: 8 workers, waking the loop with an eventfd: each took median 5.090 ms (lowest 5.015, highest 28.763); 40000 in 27959.8 ms: 1430.6 a second
+mela jobs: hash: waited in the queue median 13846.557 ms; from handed over to back in the loop: median 13852.514 ms, the last 27948.602 ms; the loop woke 23503 times; threads at the most: 9 (the loop's own included); resident 2052 KiB before, 26384 KiB at the most
