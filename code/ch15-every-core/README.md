@@ -49,18 +49,24 @@ top -l 2 -s 1 -pid 0 -stats pid,command,cpu
 # uneven. Terminal 1, one at a time:
 cargo run -q --release -- desk --loops 4 --accept hand
 (cd referees/tokio-echo && TOKIO_WORKER_THREADS=4 cargo run -q --release -- 2390 1 0)
+cargo run -q --release -- desk --loops 4 --accept hand --work 2000
 cargo run -q --release -- desk --loops 4 --accept shared --work 2000
 (cd referees/tokio-echo && TOKIO_WORKER_THREADS=4 cargo run -q --release -- 2390 1 2000)
 # terminal 2: even (600 busy phones) against the first two; add --port 2390 for Tokio
 cargo run -q --release -- load --echo --phones 600 --threads 4 --busy 600 --for 5 --quiet 1
-# uneven (4 busy phones among 2,000) against the last two
+# uneven (4 busy phones among 2,000) against the last three
 cargo run -q --release -- load --echo --phones 2000 --threads 4 --busy 4 --every 1000 --mixed --for 6 --quiet 1
 
 # Step 4 (15.7 and 15.8): four shards, and psql. Terminal 1:
 cargo run -q --release -- db --shards 4 --dir ch15-every-core/data
-# terminal 2:
-psql -h 127.0.0.1 -p 2354 -U khoya -d desk -c "INSERT INTO notices VALUES (5, 'Notice 5')" -c "SELECT * FROM notices WHERE id = 5"
+# terminal 2: eight notices, ids 1 to 8, in one psql line (so one shard
+# takes them all and sends six on), then one read, a range and a count:
+q=; for i in 1 2 3 4 5 6 7 8; do q="$q INSERT INTO notices VALUES ($i, 'Notice $i');"; done
+psql -h 127.0.0.1 -p 2354 -U khoya -d desk -q -c "$q"
+psql -h 127.0.0.1 -p 2354 -U khoya -d desk -c "SELECT * FROM notices WHERE id = 5" -c "SELECT * FROM notices WHERE id BETWEEN 3 AND 6"
 psql -h 127.0.0.1 -p 2354 -U khoya -d desk -c "SELECT count(*) FROM notices"
+# the shards' report is the end of each shard's last line in terminal 1:
+# "...; sent to other shards: N, answered for other shards: N"
 
 # Step 5 (15.9 to 15.11): the database four ways. Terminal 1, one at a time:
 cargo run -q --release -- db --dir ch15-every-core/data

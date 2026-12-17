@@ -39,6 +39,8 @@ curl -v http://127.0.0.1:2380/
 curl -v http://127.0.0.1:2380/notices
 curl -d 'Boy, 8 years, blue shirt, near pontoon bridge 2. Father at sector 4.' http://127.0.0.1:2380/notices
 curl -H 'Transfer-Encoding: chunked' --data-binary 'Old man, white kurta, hearing aid, ghat 5.' http://127.0.0.1:2380/notices
+# the list again, after the two POSTs: three notices, one a chunk
+curl -s http://127.0.0.1:2380/notices
 curl -s http://127.0.0.1:2380/gudiya.photo | cmp - ch09-http/www/gudiya.photo && echo the same
 curl -s --path-as-is -o /dev/null -w '%{http_code}\n' http://127.0.0.1:2380/../mela/Cargo.toml
 curl -i -X DELETE http://127.0.0.1:2380/notices
@@ -48,7 +50,7 @@ curl -i -X DELETE http://127.0.0.1:2380/notices
 # bytes. Terminal 1:
 cargo run -q --release -- http --sndbuf 8192 --show
 # terminal 2:
-printf 'GET / HTTP/1.1\r\nHost: s\r\n\r\nGET /notices HTTP/1.1\r\nHost: s\r\n\r\nGET /gudiya.photo HTTP/1.1\r\nHost: s\r\nConnection: close\r\n\r\n' | nc 127.0.0.1 2380 | tr -d '\r' | grep -a -e '^HTTP' -e '^Content-Length' -e '^Transfer' -e '^Connection'
+printf 'GET / HTTP/1.1\r\nHost: s\r\n\r\nGET /notices HTTP/1.1\r\nHost: s\r\n\r\nGET /gudiya.photo HTTP/1.1\r\nHost: s\r\nConnection: close\r\n\r\n' | nc 127.0.0.1 2380 | LC_ALL=C tr -d '\r' | grep -a -e '^HTTP' -e '^Content-Length' -e '^Transfer' -e '^Connection'
 
 # Step 5 (9.6): keep-alive and not, with ab. Terminal 1:
 cargo run -q --release -- http
@@ -75,12 +77,24 @@ sh code/lab/linux-box.sh setup web
 sh code/lab/linux-box.sh run . 'cd code && cargo build -q --release'
 # then, in the VM: limactl shell mela-lab, then cd ~/work/scale-book/code
 
-# Step 8 (9.8): the referee. In the VM, terminal 1, one of:
+# Step 8 (9.8): the referee. In the VM, terminal 1, one server at a time
+# (Ctrl-C between them):
 ../target/release/mela http --port 10000
 mkdir -p ch09-http/tmp && nginx -p "$PWD/ch09-http/" -c nginx.conf -e stderr
-# terminal 2 (mela on 10000, nginx on 10080):
+# terminal 2, four runs: mela (port 10000) and nginx (port 10080), each
+# with 100 and then 1,000 lines:
 wrk -t 4 -c 100 -d 10s --latency http://127.0.0.1:10000/gudiya.photo
+wrk -t 4 -c 1000 -d 10s --latency http://127.0.0.1:10000/gudiya.photo
+wrk -t 4 -c 100 -d 10s --latency http://127.0.0.1:10080/gudiya.photo
 wrk -t 4 -c 1000 -d 10s --latency http://127.0.0.1:10080/gudiya.photo
+# The CPU-seconds (the table's last column): the server's CPU time just
+# before a wrk run and just after it; the difference is the run's. For
+# mela, its one process (all its threads); for nginx, its one worker
+# process, the child of the master (the master only waits).
+pid=$(pgrep -x mela)                    # mela
+pid=$(pgrep -P "$(pgrep -o -x nginx)")  # nginx's worker
+awk '{printf "%.2f CPU-seconds\n", ($14 + $15) / 100}' /proc/$pid/stat
 ```
 
-When you are done, stop the VM from the Mac with `sh code/lab/linux-box.sh stop`.
+When you are done for the day, stop the VM from the Mac with `sh code/lab/linux-box.sh stop`; if you go on to
+chapter 10, leave it running.

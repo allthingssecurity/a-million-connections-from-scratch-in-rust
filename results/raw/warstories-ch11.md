@@ -65,3 +65,26 @@ A rerun of the commit step ended with "un: command not found": sh reads a
 script as it goes, and run.sh was edited during the run. The results file
 was already complete; the run was not repeated for that. Do not edit run.sh
 while it runs.
+
+## The 40th notice, answered and then deleted with its segment (2026-12-17)
+
+A reader of the first edition compared `ch11-store.txt` (README step 3's
+slow motion, 40 INSERTs in one `psql -c`) with their own run and found
+that the saved run had a log of 17 bytes after the compaction, where
+theirs had 99. In the saved run the 40th notice was appended "(1 sync
+calls)" right after "frozen ... (segment 4)", so into segment 3's file;
+the flush of the third memtable then deleted segment 3, and the notice,
+answered `INSERT 0 1`, was only in memory until the fourth memtable's
+flush. A crash in between would have lost an acknowledged write.
+
+The cause: `Store::logged` answered a log job's writes before it froze a
+full memtable. With 40 statements in one query, the answer to the 39th
+ran the 40th at once, inside the answer; `put` and `log_work` saw the old
+memtable's segment, 3. The reader's own run used `psql -f`, one query a
+statement, so the 40th came later, after the freeze, and went to segment
+4. The fix freezes before the answers. A new test,
+`store::tests::every_answered_write_outlives_the_flushes`, chains 100
+writes this way with a memtable of 300 bytes, opens the store again from
+its files, and reads back all 100; before the fix it failed at id 97.
+The crash runs of section 11.8 were not affected: Chetan's phones send
+one query and wait for its answer.

@@ -1,0 +1,33 @@
+# README step 4, 600,000 phones from 64 addresses, two ways (one run each, mela 0.16.0 at tag ch16):
+#   as the first edition wrote it: both terminals ulimit -n 524288 (after step 2's ulimit -Sn 1024), then
+#     sudo prlimit --nofile=2100000:2100000 --pid $$ in the phones' terminal only;
+#   as fixed: the same prlimit line in the server's terminal too, before the server starts
+# terminal 1: mela echo --epoll --port 10000; terminal 2: mela load --echo --port 10000 --phones 600000 --from-ips 64 --threads 4 --quiet 5 --watch PID
+# after sudo sh code/lab/million-limits.sh ubuntu (Ubuntu's port range 32768 60999); undo afterwards
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+== as the first edition wrote it: terminal 2 (the phones)
+terminal 2: ulimit -Sn 2100000, ulimit -Hn 2100000
+Chetan's count: 524345 phones connected, 75655 refused; 524281 answered their first message (92 bytes), all in 12.823 s
+Chetan's count: first error: Connection refused (os error 111)
+Chetan's count: 0 wrong answers, 524345 lines lost; the tool: 4 threads, resident 228040 KiB
+== as the first edition wrote it: terminal 1 (the server), first 2 and last 3 lines
+terminal 1: ulimit -Sn 524288, ulimit -Hn 524288
+mela echo: 0.000 s: listening on 127.0.0.1:10000, file descriptor 3, epoll, level-triggered, one read a wake-up, waiting as long as it takes
+...
+mela echo: 8.013 s: phones on the line: 524281, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 98.65% of one core (kernel 95.36%, mela 3.29%)
+mela echo: 9.013 s: phones on the line: 524281, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 99.58% of one core (kernel 97.20%, mela 2.38%)
+mela: error: Too many open files (os error 24)
+== as fixed: terminal 2 (the phones)
+terminal 2: ulimit -Sn 2100000, ulimit -Hn 2100000
+Chetan's count: 600000 phones connected, 0 refused; 600000 answered their first message (92 bytes), all in 4.278 s
+The server held: 4552 KiB before the first call, 16280 KiB with 600000 quiet phones: 20 bytes a phone; 2 threads
+The server, quiet: 0.00% of one core (0.00 CPU-seconds in 5 s)
+Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads, resident 259392 KiB
+== as fixed: terminal 1 (the server), first 2 and last 3 lines (the last ones: the phones hanging up after their 5 quiet seconds)
+terminal 1: ulimit -Sn 2100000, ulimit -Hn 2100000
+mela echo: 0.000 s: listening on 127.0.0.1:10000, file descriptor 3, epoll, level-triggered, one read a wake-up, waiting as long as it takes
+...
+mela echo: 12.003 s: phones on the line: 436912, threads: 2; a second: 104 wake-ups, 106481 lines looked at; CPU 99.48% of one core (kernel 95.87%, mela 3.61%), 9565.1 µs a wake-up
+mela echo: 13.003 s: phones on the line: 304816, threads: 2; a second: 129 wake-ups, 132040 lines looked at; CPU 98.78% of one core (kernel 95.16%, mela 3.62%), 7657.0 µs a wake-up
+mela echo: 14.003 s: phones on the line: 159408, threads: 2; a second: 142 wake-ups, 145393 lines looked at; CPU 99.99% of one core (kernel 95.68%, mela 4.31%), 7041.8 µs a wake-up

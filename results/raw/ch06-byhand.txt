@@ -9,7 +9,7 @@
 §6.2 the timers fired late by: median 1.188 ms, lowest 0.405, highest 1.821, 10 timers; the last run: 1.67, 1.152 ms (ch06-nearest.txt)
 §6.2 the last run's timeouts: 10,000, 10,000, 6,995, 6,995, 3,004 ms (ch06-nearest.txt)
 §6.2 the last run slept 116.897 + 0.052 + 3,005.550 + 0.054 + 6,995.845 + 3,004.404 = 13,122.802 ms of 13,123 ms; awake 0.2 ms
-§6.2 phone A's timer due at about 117 + 10,000 = 10,117 ms; phone B's at 3,123 + 10,000 = 13,123; 10,117 − 3,123 = 6,994 ms (the log's timeout, in whole ms: 6,995)
+§6.2 phone 1's timer due at about 117 + 10,000 = 10,117 ms; phone 2's at 3,123 + 10,000 = 13,123; 10,117 − 3,123 = 6,994 ms (the log's timeout, in whole ms: 6,995)
 §6.2 the VM, strace's epoll_pwait timeouts and returns: -1 -> 1; 10000 -> 1; 9999 -> 1; 6993 -> 1; 6993 -> 0; 2994 -> 0 (ch06-vm-nearest.txt)
 §6.2 the VM's timers fired late by: median 8.4715 ms, lowest 4.300, highest 13.172 (ch06-vm-nearest.txt)
 §6.2 the VM's last run, wake-up 5: waited 7005.141 ms on a timeout of 6,993: 12.1 ms over (ch06-vm-nearest.txt)
@@ -27,7 +27,7 @@
 §6.4 at a million: add 188,636.3 ns = 188.6 µs, about 0.19 ms; cancel 190.0 µs
 §6.4 tiny: a job of 0.5 s, 4 times a second: 4 × 0.5 = 2 s of work a second, 2 cores' worth
 §6.4 33,333 × 378.7 µs = 12,621,687 µs, about 12.6 million µs = 12.6 s a second: 12.6 cores' worth
-§6.4 a reset at a million: 190.0 + 188.6 = 378.7 µs; 33,333 a second × 378.7 µs = 12.6 s of work every second; one core does 2,641 resets a second
+§6.4 a reset at a million: 190.01 + 188.64 = 378.65, about 378.7 µs; 33,333 a second × 378.7 µs = 12.6 s of work every second; one core does 2,641 resets a second
 §6.4 the list's fire: 14.9, 5.6, 2.0 ns (ch06-timers.txt)
 §6.5 the heap of 5, 3, 8, 1, 9, 2, 7 (seconds): [1, 3, 2, 5, 9, 8, 7]; below place 1: places 3 and 4 (5, 9); below place 2: places 5 and 6 (8, 7)
 §6.5 below place 1: 3 and 4; below place 2: 5 and 6; above place 6: (6 − 1) / 2 = 2.5, rounded down 2

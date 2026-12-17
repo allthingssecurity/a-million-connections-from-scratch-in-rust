@@ -1,8 +1,8 @@
 # python3 code/ch08-one-library/byhand.py --answers (Python 3.15.2)
-# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
 §8.1 lines that name a kernel (ch08-cfg.txt): 8 in poller.rs + 8 in waker.rs + 2 in sys/memory.rs + 2 in sys/mod.rs + 2 in sys/wake.rs = 22; in desk.rs, executor.rs, runtime.rs: 0
-§8.5 Karan's phone: socket 4 + fd 4 + input buffer 40 + write queue 48 = 96 bytes; + RefCell's 8 = 104; + Rc's two counts 16 = 120 bytes
-§8.5 mela says (ch08-sizes.txt): 120 bytes; by hand 120
+§8.8 Karan's phone: socket 4 + fd 4 + input buffer 40 + write queue 48 = 96 bytes; + RefCell's 8 = 104; + Rc's two counts 16 = 120 bytes
+§8.8 mela says (ch08-sizes.txt): 120 bytes; by hand 120
 §8.8 the task's own bytes: its place 24 + its waker 24 + the waker's two counts 16 = 64
 §8.8 one task: future 352 + 64 = 416 bytes (ch08-sizes.txt)
 §8.8 a thread's stack: 2 MiB = 2 × 1,024 × 1,024 = 2,097,152 bytes; 2,097,152 / 416 = 5,041 tasks
@@ -19,4 +19,4 @@
 -- answers --
 Your turn 1: 120 + 8 = 128 bytes a phone; × 10,000 = 1,280,000 bytes, about 1.22 MiB
 Your turn 2: 10,000 / 53,481.0 = 187.0 ms; measured 156.9 ms
-Your turn 3: 10,000 × 18,924 = 189,235,200 bytes; / 416 = 454,892 tasks
+Your turn 3: 10,000 × 18,924 = 189,240,000 bytes; / 416 = 454,904 tasks

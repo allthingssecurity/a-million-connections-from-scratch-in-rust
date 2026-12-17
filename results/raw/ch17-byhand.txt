@@ -8,6 +8,7 @@
 §17.3 a point read with its deadline is 73 bytes on the line, an insert 160; 9 reads in 10: 0.9 × 73 + 0.1 × 160 = 81.7 bytes a question
 §17.3 the kernel's rooms, 10 s in (ch17-queue.txt): 6,170,048 bytes / 81.7 = 75,521 questions, 7.6 a phone
 §17.3 a question joining then: 75,521 / 8,955.3 = 8.4 s before its turn
+§17.4 (ch17-series.txt) answers in time 51,610, 51,540 of them by second 21: 51,540 / 20 = 2,577 a second; 12.9% of 399,988 sent
 §17.9 calm (ch17-shed.txt): goodput 4,999.6 a second × 20 s = 99,992 answers in time, of about 100,000 sent (100.0%); refused 0.0%
 §17.9 none (ch17-shed.txt): goodput 2,605.8 a second × 20 s = 52,116 answers in time, of about 400,000 sent (13.1%); refused 0.0%
 §17.9 newest (ch17-shed.txt): goodput 8,778.0 a second × 20 s = 175,560 answers in time, of about 400,000 sent (43.9%); refused 52.8%
@@ -21,10 +22,11 @@
 §17.10 a million phones, one question every 10 s: 1,000,000 / 10 = 100,000 a second; 100,000 / 128,247.6 (chapter 16's four full shards) = 0.78 times
 §17.10 a million phones, one question every 5 s: 1,000,000 / 5 = 200,000 a second; 200,000 / 128,247.6 (chapter 16's four full shards) = 1.56 times
 §17.10 no rules, every 5 s: in flight = 128,364.1 a second × 5.797 s = 744,182
+§17.10 no rules: 1,473,663 answers in time / 30.0 s = 49,122 a second; the tool's 49,086.2 is 0.1% less
 §17.10 the kernel's rooms at the most: 68,502,965 bytes on 719,858 lines; / 81.7 bytes a question = 838,470 questions
 §17.10 TCP's memory at the most: 883,690 pages × 4,096 bytes = 3.37 GiB
 §17.10 a bound of one question a phone: 1,000,000 phones × 1 / 128,247.6 a second = 7.8 s for the last to reach the front
-§17.10 the rules, every 5 s: 4,904,897 refusals / 30.9 s = 158,735 a second, beside 31,509.4 answers a second
+§17.10 the rules, every 5 s: 4,904,897 refusals / 30.9 s = 158,735 a second; answers 553,402 in time + 524,274 too late = 1,077,676, / 30.9 s = 34,876 a second (the tool's own line, over its whole run with the connecting: 31,509.4); 158,735 / 34,876 = 4.6 refusals an answer
 §17.10 the door: 500,000 phones / 5 s = 100,000 a second, 78% of 128,247.6
 -- answers --
 1. the line grows by 7 - 4 = 3 a minute; after 20 minutes 60 people; the next waits 60 / 4 = 15 minutes

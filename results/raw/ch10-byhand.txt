@@ -1,5 +1,5 @@
 # python3 code/ch10-broker/byhand.py --answers (Python 3.15.2)
-# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
 §10 100,000 phones asking every 5 s: 100,000 / 5 = 20,000 requests a second; a new notice waits 2.5 s on average, 5 s at worst
 §10.1 the desk tells instead: 1 PUBLISH, then 100,000 messages, once; a phone that subscribed asks nothing more
 §10.1 three phones on khoya-paaya, one PUBLISH: the broker sends 3 messages; the reply to the desk says 3
@@ -28,8 +28,8 @@
 §10.5 the Mac: Redis, 10,000 phones (ch10-fanout.txt): the last phone after median 177.8 ms (164.4 to 286.8); the median phone 103.5 ms; the first 16.61 ms
 §10.5 the Mac: Redis: a PING meanwhile: median 0.083 ms, the longest 285.3 ms
 §10.5 the Mac: Redis: the most the server held: 463,072 KiB = 452.2 MiB = 47,419 bytes a phone
-§10.5 the Mac: mela: one PUBLISH: queued in median 0.107 ms, written in median 190.2 ms; 19.02 µs a phone; the queues held 11,312 KiB, 0 more than before
-§10.5 the Mac: mela --copy: one PUBLISH: queued in median 14.152 ms, written in median 145.8 ms; 14.58 µs a phone; the queues held 332,640 KiB, 16 more than before
+§10.5 the Mac: mela: one PUBLISH: queued in median 0.107 ms, 11 ns a phone; written in median 190.2 ms; 19.02 µs a phone; the queues held 11,312 KiB, 0 more than before
+§10.5 the Mac: mela --copy: one PUBLISH: queued in median 14.152 ms, 1,415 ns a phone; written in median 145.8 ms; 14.58 µs a phone; the queues held 332,640 KiB, 16 more than before
 §10.5 the Mac: Redis: PUBLISH, inside the command (INFO commandstats): 17.0 ms a call = 1.70 µs a phone
 §10.5 the Mac: Redis: used_memory_peak 386,609,616 bytes = 368.7 MiB
 §10.5 the Mac: the copies: mela --copy held 321,408 KiB more than mela; 10,000 × 30,765 bytes = 300,439 KiB
@@ -42,8 +42,8 @@
 §10.5 the VM: Redis, 100,000 phones (ch10-vm-fanout.txt): the last phone after median 1815.9 ms (1722.8 to 1944.8); the median phone 1045.7 ms; the first 336.73 ms
 §10.5 the VM: Redis: a PING meanwhile: median 0.047 ms, the longest 1944.5 ms
 §10.5 the VM: Redis: the most the server held: 4,024,332 KiB = 3,930.0 MiB = 41,209 bytes a phone
-§10.5 the VM: mela: one PUBLISH: queued in median 2.157 ms, written in median 1250.2 ms; 12.50 µs a phone; the queues held 95,204 KiB, 0 more than before
-§10.5 the VM: mela --copy: one PUBLISH: queued in median 73.934 ms, written in median 1264.4 ms; 12.64 µs a phone; the queues held 3,099,604 KiB, 0 more than before
+§10.5 the VM: mela: one PUBLISH: queued in median 2.157 ms, 22 ns a phone; written in median 1250.2 ms; 12.50 µs a phone; the queues held 95,204 KiB, 0 more than before
+§10.5 the VM: mela --copy: one PUBLISH: queued in median 73.934 ms, 739 ns a phone; written in median 1264.4 ms; 12.64 µs a phone; the queues held 3,099,604 KiB, 0 more than before
 §10.5 the VM: Redis: PUBLISH, inside the command (INFO commandstats): 375.7 ms a call = 3.76 µs a phone
 §10.5 the VM: Redis: used_memory_peak 3,770,524,008 bytes = 3,595.9 MiB
 §10.5 the VM: the copies: mela --copy held 3,004,400 KiB more than mela; 100,000 × 30,765 bytes = 3,004,395 KiB

@@ -146,6 +146,11 @@ def main():
         if m:
             print(f"§16.5 rust: {g(int(m.group(2)))} dropped / 4 threads = "
                   f"{g(int(m.group(2)) / 4)} s of waiting")
+        a = all_runs(t, "asked, every phone connected in")
+        r = all_runs(t, "raised, every phone connected in")
+        if a and r:
+            print(f"§16.5 asked against raised (ch16-vm-queue.txt): "
+                  f"{a[0]:.1f} − {r[0]:.1f} = {a[0] - r[0]:.1f} s")
 
     # §16.6: the million, held.
     if have("ch16-vm-million.txt"):
@@ -179,7 +184,14 @@ def main():
             print(f"§16.6 a million in {secs[0]} s: {g(MILLION / secs[0])} "
                   f"calls a second")
 
-    # §16.7: every runtime.
+    # §16.7: every runtime. First the two the kernel stopped at a million
+    # (the kernel's own message, quoted in warstories-ch16.md).
+    if have("warstories-ch16.md"):
+        rss = re.findall(r"\((python3|beam\.smp)\) total-vm:\d+kB,\s+anon-rss:"
+                         r"(\d+)kB", raw("warstories-ch16.md"))
+        for who, kb in rss:
+            print(f"§16.7 (warstories-ch16.md) {who}, stopped by the kernel: "
+                  f"anon-rss {g(int(kb))} kB = {int(kb) / 2**20:.2f} GiB")
     if have("ch16-vm-runtimes.txt"):
         t = raw("ch16-vm-runtimes.txt")
         for name in re.findall(r"^== ([\w-]+):", t, re.M):

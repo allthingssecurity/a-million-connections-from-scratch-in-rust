@@ -75,11 +75,16 @@ sh code/lab/linux-box.sh run . 'cd code && cargo build -q --release'
 strace -f -e trace=epoll_ctl,epoll_pwait,accept4,recvfrom,sendto,setsockopt,getsockopt ../target/release/mela echo --epoll --port 10000 --messages --sndbuf 8192 --show
 # terminal 2 (another limactl shell mela-lab, cd ~/work/scale-book/code):
 cargo run -q --release -- weak --port 10000
+# then the slow phone against the capped server, under strace, for 3 s
+# (section 5.8's second trace). Terminal 1:
+strace -f -e trace=epoll_ctl,sendto ../target/release/mela echo --epoll --port 10000 --messages --cap 65536
+# terminal 2:
+cargo run -q --release -- weak --port 10000 --gap 10 --read 4096 --read-gap 20 --for 3
 # steps 4 to 6 run the same in the VM with --epoll --port 10000 (and
 # ss -tn state established in place of netstat)
 ```
 
 Every step's output is saved in `results/raw/`: step 1 in `ch05-wall.txt`, step 2 in `ch05-test-buffer.txt`, step 3
 in `ch05-slow.txt`, step 4 in `ch05-writable.txt`, step 5 in `ch05-grow.txt`, step 6 in `ch05-pause.txt` and
-`ch05-drop.txt`, step 7 in `ch05-vm-slow.txt` (and steps 4 to 6 in the VM in `ch05-vm-writable.txt`,
+`ch05-drop.txt`, step 7 in `ch05-vm-slow.txt` and `ch05-vm-trace.txt` (and steps 4 to 6 in the VM in `ch05-vm-writable.txt`,
 `ch05-vm-grow.txt`, `ch05-vm-pause.txt` and `ch05-vm-drop.txt`).

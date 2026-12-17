@@ -1,0 +1,11 @@
+# node referees/node/echo.js 2390; mela load --echo --port 2390 --phones 100 --every 1000 --for 4; sample PID 2 -file FILE (README step 5): the top of the report's call graph, the main thread down to its kevent (one run)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, 48 GiB, Node.js v22.16.0, 2026-12-17; the whole report: 532 lines
+Call graph:
+    1411 Thread_52929289   DispatchQueue_1: com.apple.main-thread  (serial)
+    + 1411 start  (in dyld) + 6652  [0x19ccb4d7c]
+    +   1411 node::Start(int, char**)  (in node) + 600  [0x100254a80]
+    +     1411 node::NodeMainInstance::Run()  (in node) + 276  [0x1002e2a7c]
+    +       1411 node::SpinEventLoopInternal(node::Environment*)  (in node) + 256  [0x10019a4f4]
+    +         1411 uv_run  (in node) + 408  [0x100e73318]
+    +           1405 uv__io_poll  (in node) + 776  [0x100e864cc]
+    +           ! 1405 kevent  (in libsystem_kernel.dylib) + 8  [0x19cd49fcc]

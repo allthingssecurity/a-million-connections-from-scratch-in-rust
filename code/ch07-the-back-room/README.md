@@ -103,7 +103,8 @@ cat /proc/sys/kernel/threads-max /proc/sys/vm/max_map_count
 grep 'Max processes' /proc/self/limits
 cargo run -q --release -- jobs --job hash --jobs 40000 --thread-per-job
 cargo run -q --release -- jobs --job hash --jobs 40000 --workers 8
-# When you are done with the VM for today:
+# Only when you are done with the VM for today (chapter 8 uses it again;
+# leave it running if you go on):
 sh code/lab/linux-box.sh stop
 ```
 

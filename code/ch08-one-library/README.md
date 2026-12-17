@@ -26,8 +26,10 @@ On Linux without the lab VM (your own Linux machine), every step runs exactly as
 `--kqueue` or `--epoll`. Use port 10000 as the VM does if you like, and `strace` in place of `sample`.
 
 ```
-# Step 1 (8.1): which files name a kernel, and how many lines in each
-grep -c 'cfg(target_os' mela/src/*.rs mela/src/sys/*.rs
+# Step 1 (8.1): which files name a kernel (how many lines in each; the
+# pattern also finds cfg(not(target_os = ...))), then each file's length
+grep -c -E 'cfg\((not\()?target_os' mela/src/*.rs mela/src/sys/*.rs
+wc -l mela/src/*.rs mela/src/sys/*.rs
 
 # Step 2 (8.2 and 8.6): one phone in slow motion, Karan's callbacks and
 # then Aditi's tasks. Terminal 1, one of:
@@ -61,8 +63,10 @@ cargo run -q --release -- crowd --phones 1000 --for 5
 # while 100 phones talk (no administrator rights needed). Terminal 1,
 # mio-echo or mela desk --async as in step 4; terminal 2:
 cargo run -q --release -- crowd --phones 100 --for 4
-# terminal 3, at once:
-sample $(pgrep -n 'mio-echo|mela') 2
+# terminal 3, at once, the server's own process (not Chetan's crowd,
+# which is a mela too), one of:
+sample $(pgrep -x mio-echo) 2
+sample $(pgrep -f 'mela desk') 2
 
 # Step 6 (8.3): on the Mac, from the scale-book folder, with ch08 checked
 # out: start the lab VM, copy this checkout into it, as
@@ -91,7 +95,8 @@ cargo run -q --release -- desk --port 10000 --ports 2 --register register.txt --
 cargo run -q --release -- desk --async --port 10000 --ports 2 --register register.txt --no-sync
 # terminal 2:
 cargo run -q --release -- load --port 10000 --ports 2 --framed --phones 100000 --hold 3
-# When you are done with the VM for today:
+# Only when you are done with the VM for today (chapter 9 uses it again;
+# leave it running if you go on):
 sh code/lab/linux-box.sh stop
 ```
 

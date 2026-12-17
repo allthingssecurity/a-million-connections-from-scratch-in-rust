@@ -82,14 +82,14 @@ def main():
               + " + ".join(f"{n} in {f}" for f, n in rest)
               + f" = {sum(n for _, n in rest)}; in {', '.join(zero)}: 0")
 
-    # §8.5: Karan's state for one phone.
+    # §8.8: Karan's state for one phone.
     socket, fd, inbuf, queue, phone, refcell, rc = phone_state()
-    print(f"§8.5 Karan's phone: socket {socket} + fd {fd} + input buffer {inbuf} "
+    print(f"§8.8 Karan's phone: socket {socket} + fd {fd} + input buffer {inbuf} "
           f"+ write queue {queue} = {phone} bytes; + RefCell's 8 = {refcell}; "
           f"+ Rc's two counts 16 = {rc} bytes")
     if have("ch08-sizes.txt"):
         said = re.search(r"callbacks: (\d+) bytes", raw("ch08-sizes.txt")).group(1)
-        print(f"§8.5 mela says (ch08-sizes.txt): {said} bytes; by hand {rc}")
+        print(f"§8.8 mela says (ch08-sizes.txt): {said} bytes; by hand {rc}")
 
     # §8.8: one task, against one thread.
     place, waker, counts, extra = task_extra()
@@ -104,7 +104,8 @@ def main():
           "(ch08-sizes.txt)")
     print(f"§8.8 a thread's stack: 2 MiB = 2 × 1,024 × 1,024 = {g(STACK)} bytes; "
           f"{g(STACK)} / {task} = {g(STACK / task)} tasks")
-    resident = THREAD_RESIDENT_KIB * 1024
+    # Rounded to whole bytes, as the chapter prints it and works with it.
+    resident = round(THREAD_RESIDENT_KIB * 1024)
     print(f"§8.8 a thread per phone, resident (chapter 1): 18.48 KiB = "
           f"18.48 × 1,024 = {g(resident)} bytes; {g(resident)} / {task} = "
           f"{g(resident / task, 1)}")
