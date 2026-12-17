@@ -162,6 +162,14 @@ def main():
             print(f"§15.11 the Mac, {w} (ch15-busy.txt): {g(q, 1)} / 2 = "
                   f"{g(q / 2)} inserts a second / {per} a sync = "
                   f"{q / 2 / per:.0f} syncs a second")
+        for w in ("shards", "one"):
+            q = all_runs(t, f"busy, reads 50%, {w}, 10000 phones, queries a "
+                            f"second")[0]
+            per = all_runs(t, f"busy, reads 50%, {w}, 10000 phones, writes a "
+                              f"sync")[0]
+            print(f"§15.11 the Mac, {w}, 10,000 phones (ch15-busy.txt): "
+                  f"{g(q, 1)} / 2 = {g(q / 2)} inserts a second / {per} a "
+                  f"sync = {q / 2 / per:.0f} syncs a second")
     if have("ch15-vm-busy.txt"):
         t = raw("ch15-vm-busy.txt")
         one = all_runs(t, "busy, reads 50%, one, 1000 phones, queries a "

@@ -73,8 +73,8 @@ ulimit -n 30000
 cargo run -q --release -- load --echo --port 2390 --phones 10000 --every 1000 --busy 1000 --for 10 --threads 4 --watch PID
 ```
 
-Inside the lab VM, after `sh code/lab/linux-box.sh setup limits go java erlang` on the Mac (the open-file limit,
-and Go, Java and Erlang from Ubuntu's packages), then `sh code/lab/linux-box.sh shell` and `cd
+Inside the lab VM, after `sh code/lab/linux-box.sh setup go java erlang` on the Mac (Go, Java and Erlang from
+Ubuntu's packages; the open-file limit is chapter 0's), then `sh code/lab/linux-box.sh shell` and `cd
 ~/work/scale-book/code` after the copy that "Before you start" describes:
 
 ```

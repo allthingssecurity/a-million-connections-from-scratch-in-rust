@@ -24,6 +24,8 @@
 §15.6 uneven (ch15-steal.txt): Tokio / mela shared = 13,728.2 / 8,843.3 = 1.55; the lucky run / the median = 15,199.0 / 8,843.3 = 1.72
 §15.11 the Mac, shards (ch15-busy.txt): 88,163.0 / 2 = 44,082 inserts a second / 148.65 a sync = 297 syncs a second
 §15.11 the Mac, aware (ch15-busy.txt): 76,426.5 / 2 = 38,213 inserts a second / 124.9 a sync = 306 syncs a second
+§15.11 the Mac, shards, 10,000 phones (ch15-busy.txt): 37,615.6 / 2 = 18,808 inserts a second / 94.1 a sync = 200 syncs a second
+§15.11 the Mac, one, 10,000 phones (ch15-busy.txt): 61,354.9 / 2 = 30,677 inserts a second / 2791.15 a sync = 11 syncs a second
 §15.11 the lab VM, shards (ch15-vm-busy.txt): 284,200.4 / 97,200.8 = 2.92 times one loop
 §15.11 the lab VM, aware (ch15-vm-busy.txt): 353,371.4 / 97,200.8 = 3.64 times one loop
 §15.11 the lab VM, locked (ch15-vm-busy.txt): 395,788.7 / 97,200.8 = 4.07 times one loop
