@@ -10,8 +10,10 @@ use crate::cores::{self, Here, Plan, Server, Welcome};
 use crate::echo::say;
 use crate::locked::{self, Table};
 use crate::pgwire::{self, Front, PgError, Reader};
+use crate::pool::fingerprint;
 use crate::runtime::Loop;
 use crate::shards::{self, Msg, Shard};
+use crate::shed::{self, Rules, Turn, Waiting};
 use crate::sql::{self, Statement};
 use crate::store::log::Value;
 use crate::store::{self, Opened, Store, Then};
@@ -34,6 +36,12 @@ pub struct Options {
     pub workers: usize,
     /// Every message in and out, for one phone in slow motion.
     pub show: bool,
+    /// Chapter 17: the rules for saying no early (`shed.rs`).
+    pub rules: Rules,
+    /// Chapter 17: work done in the loop for every question before it is
+    /// run, chapter 15's fingerprint, this many rounds (`--work`): a
+    /// search that costs the loop's core something.
+    pub work: u32,
 }
 
 /// The server's settings that psql keeps a copy of. psql reads
@@ -55,6 +63,15 @@ struct Counts {
     queries: u64,
     errors: u64,
     bad: u64,
+    /// Chapter 17: questions refused because the phone's queue was full,
+    /// answered "too late" because their deadline had passed, and phones
+    /// turned away at the door; questions read and waiting now, and the
+    /// bytes in every phone's write queue now.
+    busy: u64,
+    late: u64,
+    door: u64,
+    waiting: i64,
+    queued: i64,
 }
 
 /// Chapter 15: who keeps the rows for this loop's phones: chapter 11's
@@ -108,6 +125,21 @@ impl Keeper {
         }
     }
 
+    /// Chapter 17: questions waiting in this shard's lanes from the
+    /// others, and the deadline of the question about to be run.
+    fn inbox(&self) -> usize {
+        match self {
+            Keeper::Shard(s) => s.inbox(),
+            _ => 0,
+        }
+    }
+
+    fn by(&self, by: Option<u64>) {
+        if let Keeper::Shard(s) = self {
+            s.by.set(by);
+        }
+    }
+
     /// For the report: what the shard sent away and answered for others,
     /// or how often the shared table's lock was found taken.
     fn more(&self) -> String {
@@ -115,10 +147,19 @@ impl Keeper {
             Keeper::One(_) => String::new(),
             Keeper::Shard(s) => {
                 let c = s.counts();
-                format!(
+                let mut t = format!(
                     "; sent to other shards: {}, answered for other shards: {}",
                     c.sent_away, c.answered_for_others
-                )
+                );
+                // Chapter 17, only once a rule has refused something.
+                if c.late_for_others + c.inbox_full > 0 {
+                    t += &format!(
+                        "; too late when taken from the inbox: {}, not sent \
+                         (inbox full): {}",
+                        c.late_for_others, c.inbox_full
+                    );
+                }
+                t
             }
             Keeper::Locked(_, sh) => format!(
                 "; the table's lock (all loops): taken {}, found held by \
@@ -139,6 +180,9 @@ struct Site {
     extra: Vec<(String, String)>,
     counts: Cell<Counts>,
     next: Cell<u64>,
+    /// Chapter 17: the most phones this loop takes (`--max-phones`
+    /// shared out among the loops).
+    door: Option<usize>,
     /// The last report: when, the loop's CPU then, and the counts.
     last: RefCell<(Instant, Duration, Counts, store::Counts)>,
 }
@@ -199,6 +243,19 @@ impl Site {
             resident_kib().unwrap_or(0),
             self.rows.more()
         ));
+        // Chapter 17: where the questions wait, and what was refused.
+        say(&format!(
+            "{}waiting in mela: {} questions; write queues: {} bytes; \
+             inbox from other shards: {}; refused: {} busy, {} too late, {} \
+             at the door",
+            self.label,
+            c.waiting,
+            c.queued,
+            self.rows.inbox(),
+            c.busy,
+            c.late,
+            c.door
+        ));
     }
 }
 
@@ -214,6 +271,18 @@ struct Conn {
     busy: bool,
     /// Hang up once the write queue is empty.
     closing: bool,
+    /// Chapter 17: the messages read ahead (with any rule on), the
+    /// deadline of the question being run, a phone past the door, and
+    /// a guard so that a run answered at once does not drive the line
+    /// from inside its own drive. With questions read ahead, a phone
+    /// gets at most one run a turn (`ran_in`, the loop's turn), and at
+    /// most one drive waiting for the next turn (`next_turn`).
+    waiting: Waiting<Front>,
+    by: Option<u64>,
+    door: bool,
+    driving: bool,
+    ran_in: u64,
+    next_turn: bool,
 }
 
 type Line = Rc<RefCell<Conn>>;
@@ -271,11 +340,13 @@ fn site(
     extra: Vec<(String, String)>,
 ) -> Rc<Site> {
     let c0 = Counts::default();
+    let door = opts.rules.max_phones;
     Rc::new(Site {
         opts,
         rows,
         label,
         extra,
+        door,
         counts: Cell::new(c0),
         next: Cell::new(0),
         last: RefCell::new((
@@ -309,6 +380,8 @@ pub fn serve_shards(plan: Plan, opts: Options, sh: Sharding) -> io::Result<()> {
         let k = here.me;
         let mut o = opts.clone();
         o.store.dir = opts.store.dir.join(format!("shard-{k}"));
+        // Chapter 17: the door's limit shared out among the loops.
+        o.rules.max_phones = opts.rules.max_phones.map(|m| m.div_ceil(n));
         let (store, opened) = Store::open(o.store.clone())?;
         let label = format!("shard {k}: ");
         let strays = store.in_memory_not(|id| shards::owner(id, n) == k);
@@ -325,6 +398,7 @@ pub fn serve_shards(plan: Plan, opts: Options, sh: Sharding) -> io::Result<()> {
         ));
         store.start(lp);
         let shard = Shard::new(here.clone(), n, store);
+        shard.max_inbox.set(opts.rules.max_inbox);
         let mut extra = vec![("mela_shards".to_string(), n.to_string())];
         if let Some(p) = sh.shard_port {
             extra.push(("mela_shard_port".to_string(), p.to_string()));
@@ -445,6 +519,12 @@ fn welcome(
         out: WriteQueue::default(),
         busy: false,
         closing: false,
+        waiting: Waiting::default(),
+        by: None,
+        door: !shed::room(site.counts.get().phones - 1, site.door),
+        driving: false,
+        ran_in: u64::MAX,
+        next_turn: false,
     }));
     drive(lp, site, &c);
     Ok(())
@@ -458,6 +538,9 @@ fn again(site: &Rc<Site>, c: &Line) -> Box<dyn FnOnce(&mut Loop)> {
 /// Everything a line can do now: send what is queued, answer the next
 /// whole message, read more. The same order as chapter 9's `drive`.
 fn drive(lp: &mut Loop, site: &Rc<Site>, c: &Line) {
+    if site.opts.rules.reads_ahead() {
+        return drive_ahead(lp, site, c);
+    }
     loop {
         if c.borrow().line.is_none() {
             return;
@@ -518,6 +601,146 @@ fn drive(lp: &mut Loop, site: &Rc<Site>, c: &Line) {
     }
 }
 
+/// Chapter 17: with any of the shedding rules on, a line is driven this
+/// way. Every byte the kernel holds for the phone is read at once, and
+/// every whole message goes into the phone's queue, where the rules sort
+/// it: the bound refuses one question when the queue is full, and a
+/// question whose deadline has passed is answered "too late" when its
+/// turn comes, without being run. A refusal costs a few bytes in the
+/// write queue; the answers go out in the order asked. Nothing more is
+/// read from a phone whose replies the kernel has not taken: chapter 5's
+/// backpressure, all the way back to the phone.
+fn drive_ahead(lp: &mut Loop, site: &Rc<Site>, c: &Line) {
+    if c.borrow().driving {
+        // A run answered at once calls drive again from inside this one.
+        return next_turn(lp, site, c);
+    }
+    c.borrow_mut().driving = true;
+    sort_out(lp, site, c);
+    c.borrow_mut().driving = false;
+}
+
+fn sort_out(lp: &mut Loop, site: &Rc<Site>, c: &Line) {
+    loop {
+        if c.borrow().line.is_none() {
+            return;
+        }
+        match flush(site, c) {
+            Err(_) => return hang_up(lp, site, c, "the phone hung up"),
+            Ok(false) => {
+                let fd = c.borrow().fd;
+                lp.when_writable(fd, again(site, c));
+                return;
+            }
+            Ok(true) => {}
+        }
+        if c.borrow().closing {
+            return hang_up(lp, site, c, "after its last reply");
+        }
+        if let Err(why) = read_ahead(lp, site, c) {
+            return hang_up(lp, site, c, why);
+        }
+        if c.borrow().busy {
+            return; // the store's callback calls drive again
+        }
+        if c.borrow().ran_in == lp.turns() {
+            // One run a turn for each phone, however often it is lit:
+            // the others' turns come first.
+            return next_turn(lp, site, c);
+        }
+        let by = c.borrow().waiting.front_deadline();
+        c.borrow_mut().by = by;
+        let turn = c.borrow_mut().waiting.next(shed::wall_ms());
+        let Some(turn) = turn else {
+            return; // read_ahead asked for the lamp
+        };
+        site.count(|k| k.waiting -= 1);
+        match turn {
+            Turn::Busy(_) => {
+                site.count(|k| k.busy += 1);
+                let e = pgwire::error_response("53000", shed::BUSY);
+                send(site, c, &[e, pgwire::ready_for_query()]);
+            }
+            Turn::Late(_) => {
+                site.count(|k| k.late += 1);
+                let e = pgwire::error_response("57014", shed::LATE);
+                send(site, c, &[e, pgwire::ready_for_query()]);
+            }
+            Turn::Run(m) => {
+                c.borrow_mut().ran_in = lp.turns();
+                answer(lp, site, c, m);
+                if !c.borrow().busy {
+                    next_turn(lp, site, c);
+                }
+                return;
+            }
+        }
+    }
+}
+
+/// Drives the line again next turn, once, however many ask for it.
+fn next_turn(lp: &mut Loop, site: &Rc<Site>, c: &Line) {
+    if std::mem::replace(&mut c.borrow_mut().next_turn, true) {
+        return;
+    }
+    let (site, c) = (Rc::clone(site), Rc::clone(c));
+    lp.soon(Box::new(move |lp| {
+        c.borrow_mut().next_turn = false;
+        drive(lp, &site, &c)
+    }));
+}
+
+/// Reads until the kernel says "not now", and puts every whole message
+/// in the phone's queue under the rules. Then asks for the lamp.
+fn read_ahead(
+    lp: &mut Loop,
+    site: &Rc<Site>,
+    c: &Line,
+) -> Result<(), &'static str> {
+    loop {
+        let read = {
+            let cn = &mut *c.borrow_mut();
+            match cn.line.as_mut() {
+                Some(line) => lp.read(line, &mut cn.inb),
+                None => return Ok(()),
+            }
+        };
+        match read {
+            Ok(0) => return Err("the phone hung up"),
+            Ok(_) => {}
+            Err(e) if e.kind() == ErrorKind::WouldBlock => break,
+            Err(_) => return Err("a read failed"),
+        }
+    }
+    let rules = &site.opts.rules;
+    let now = shed::wall_ms();
+    loop {
+        let next = {
+            let cn = &mut *c.borrow_mut();
+            cn.reader.next(&mut cn.inb)
+        };
+        let m = match next {
+            Ok(Some(m)) => m,
+            Ok(None) => break,
+            Err(e) => {
+                refuse(site, c, &e);
+                break;
+            }
+        };
+        let (question, by) = match &m {
+            Front::Query(text) => {
+                (true, rules.deadline(shed::carried(text).0, now))
+            }
+            _ => (false, None),
+        };
+        c.borrow_mut().waiting.arrive(m, question, by, rules);
+        site.count(|k| k.waiting += 1);
+    }
+    let fd = c.borrow().fd;
+    lp.when_readable(fd, again(site, c));
+    Ok(())
+}
+
 fn flush(site: &Site, c: &Line) -> io::Result<bool> {
     let cn = &mut *c.borrow_mut();
     let Some(line) = cn.line.as_mut() else {
@@ -526,7 +749,11 @@ fn flush(site: &Site, c: &Line) -> io::Result<bool> {
     if cn.out.is_empty() {
         return Ok(true);
     }
-    let wrote = cn.out.write_to(line)?;
+    let before = cn.out.len();
+    let wrote = cn.out.write_to(line);
+    let gone = (before - cn.out.len()) as i64;
+    site.count(|k| k.queued -= gone);
+    let wrote = wrote?;
     if site.opts.show {
         for w in &wrote.writes {
             say(&format!("phone {}: write -> {w} bytes", cn.n));
@@ -540,7 +767,12 @@ fn hang_up(lp: &mut Loop, site: &Site, c: &Line, why: &str) {
     if let Some(line) = cn.line.take() {
         lp.forget(cn.fd);
         drop(line);
-        site.count(|k| k.phones -= 1);
+        let (left, waiting) = (cn.out.len() as i64, cn.waiting.len() as i64);
+        site.count(|k| {
+            k.phones -= 1;
+            k.queued -= left;
+            k.waiting -= waiting;
+        });
         site.show(&format!("phone {}: hung up: {why}", cn.n));
     }
 }
@@ -559,7 +791,9 @@ fn send(site: &Site, c: &Line, msgs: &[Vec<u8>]) {
             say(&format!("phone {}: queued {what}", cn.n));
         }
     }
-    cn.out.push(msgs.concat());
+    let reply = msgs.concat();
+    site.count(|k| k.queued += reply.len() as i64);
+    cn.out.push(reply);
 }
 
 /// A message mela cannot read: an ErrorResponse, then the line is closed.
@@ -580,6 +814,12 @@ fn answer(lp: &mut Loop, site: &Rc<Site>, c: &Line, m: Front) {
         }
         Front::CancelRequest => {
             hang_up(lp, site, c, "a CancelRequest (mela cancels nothing)")
+        }
+        Front::Startup { .. } if c.borrow().door => {
+            // Chapter 17: past the door, PostgreSQL's own answer.
+            site.count(|k| k.door += 1);
+            send(site, c, &[pgwire::fatal_response("53300", shed::FULL)]);
+            c.borrow_mut().closing = true;
         }
         Front::Startup {
             major,
@@ -619,7 +859,15 @@ fn answer(lp: &mut Loop, site: &Rc<Site>, c: &Line, m: Front) {
         Front::Query(text) => {
             site.count(|k| k.queries += 1);
             site.show(&format!("phone {n}: query: {text}"));
-            match sql::parse(&text) {
+            // Chapter 17: a deadline the phone wrote at the end is not SQL.
+            let (_, text) = shed::carried(&text);
+            if site.opts.work > 0 {
+                std::hint::black_box(fingerprint(
+                    text.as_bytes(),
+                    site.opts.work,
+                ));
+            }
+            match sql::parse(text) {
                 Err(e) => {
                     site.count(|k| k.errors += 1);
                     send(
@@ -684,6 +932,9 @@ fn run(
         return drive(lp, site, c);
     };
     let store = site.rows.clone();
+    // Chapter 17: a statement sent on to another shard carries the
+    // question's deadline with it.
+    store.by(c.borrow().by);
     let (site2, c2) = (Rc::clone(site), Rc::clone(c));
     // After a statement: its messages, then the next statement; after a
     // failure: an ErrorResponse and no more statements.
@@ -704,7 +955,8 @@ fn run(
             }
             Err(e) => {
                 site.count(|k| k.errors += 1);
-                let msg = pgwire::error_response("58030", &e.to_string());
+                let code = shed::sqlstate(&e);
+                let msg = pgwire::error_response(code, &e.to_string());
                 send(&site, &c, &[msg]);
                 run(lp, &site, &c, VecDeque::new());
             }
@@ -835,6 +1087,8 @@ mod tests {
             },
             workers: 2,
             show: false,
+            rules: Rules::default(),
+            work: 0,
         };
         std::thread::spawn(move || serve(vec![l], opts));
         let mut p = TcpStream::connect(at).unwrap();
@@ -908,6 +1162,8 @@ mod tests {
             },
             workers: 1,
             show: false,
+            rules: Rules::default(),
+            work: 0,
         };
         let plan = Plan {
             loops: 3,
@@ -979,6 +1235,83 @@ mod tests {
         for k in 0..3 {
             assert!(dir.join(format!("shard-{k}")).is_dir());
         }
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// Chapter 17: two may wait, the oldest is refused; a question past
+    /// its deadline is answered "too late" without being run; a second
+    /// phone past a door of one is told "too many" and hung up on.
+    #[test]
+    fn the_rules_say_no_early() {
+        let dir = std::env::temp_dir()
+            .join(format!("mela-db-{}-rules", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let at = l.local_addr().unwrap();
+        let opts = Options {
+            store: store::Options {
+                dir: dir.clone(),
+                commit: Commit::Group,
+                memtable_bytes: 1 << 20,
+                compact_at: 4,
+                sync: Sync::Full,
+                witness: false,
+                show: false,
+            },
+            workers: 2,
+            show: false,
+            rules: Rules {
+                max_queue: Some(2),
+                deadlines: true,
+                max_phones: Some(1),
+                ..Rules::default()
+            },
+            work: 0,
+        };
+        std::thread::spawn(move || serve(vec![l], opts));
+        // Every message up to the `n`th ReadyForQuery (or the hang-up).
+        let replies = |p: &mut TcpStream, n: usize| {
+            let (mut inb, mut got, mut ready) = (InBuf::default(), vec![], 0);
+            loop {
+                while let Some(m) = pgwire::next_from_server(&mut inb).unwrap()
+                {
+                    ready += usize::from(m.0 == b'Z');
+                    got.push(m);
+                    if ready == n {
+                        return got;
+                    }
+                }
+                let mut b = [0u8; 4096];
+                match p.read(&mut b).unwrap() {
+                    0 => return got,
+                    k => inb.push(&b[..k]),
+                }
+            }
+        };
+        let code = |m: &(u8, Vec<u8>)| {
+            let c = m.1.windows(6).find(|w| w[0] == b'C');
+            c.map(|w| String::from_utf8_lossy(&w[1..]).to_string())
+        };
+        let mut p = TcpStream::connect(at).unwrap();
+        p.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+        p.write_all(&pgwire::startup("khoya", "desk")).unwrap();
+        replies(&mut p, 1);
+        let q = "SELECT * FROM notices WHERE id = 1";
+        let past = format!("{q}{}", shed::comment(shed::wall_ms() - 1_000));
+        let three = [pgwire::query(q), pgwire::query(q), pgwire::query(&past)];
+        p.write_all(&three.concat()).unwrap();
+        let got = replies(&mut p, 3);
+        let kinds: Vec<u8> = got.iter().map(|m| m.0).collect();
+        assert_eq!(kinds, b"EZTCZEZ".to_vec(), "{got:?}");
+        assert_eq!(code(&got[0]).as_deref(), Some("53000"));
+        assert_eq!(code(&got[5]).as_deref(), Some("57014"));
+        let mut p2 = TcpStream::connect(at).unwrap();
+        p2.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+        p2.write_all(&pgwire::startup("khoya", "desk")).unwrap();
+        let got = replies(&mut p2, 1);
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert_eq!(code(&got[0]).as_deref(), Some("53300"));
+        assert!(got[0].1.windows(5).any(|w| w == b"FATAL"));
         let _ = std::fs::remove_dir_all(dir);
     }
 }

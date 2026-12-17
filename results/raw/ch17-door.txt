@@ -1,0 +1,12 @@
+# mela db --max-phones 2; mela load --db --phones 2 --every 500 --for 4 meanwhile; psql (PostgreSQL) 19.0
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores (8 performance, 4 efficiency), 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+== psql -h 127.0.0.1 -p 2354 -U khoya -d desk -c "SELECT count(*) FROM notices"
+psql: error: connection to server at "127.0.0.1", port 2354 failed: FATAL:  sorry, too many clients already
+== the same, after the two phones hung up
+ count 
+-------
+     7
+(1 row)
+
+== the server's last report
+mela db: 7.012 s: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 1 at the door

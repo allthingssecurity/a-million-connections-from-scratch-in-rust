@@ -49,7 +49,11 @@
 //! message for the others; and `locked`, Karan's one table behind one lock
 //! for every loop. Chapter 16 adds `limits`: the limits a million lines
 //! meet (open files, the ports for a caller's own end, the listen queue,
-//! TCP's memory), read from the kernel. It is learning code: not audited, and not meant to carry
+//! TCP's memory), read from the kernel. Chapter 17 adds `shed`: the rules
+//! for saying no early when the phones ask faster than the loops answer (a
+//! bound on each phone's questions waiting and which one to refuse,
+//! deadlines carried with each question, a bound on each shard's inbox,
+//! and the door). It is learning code: not audited, and not meant to carry
 //! real traffic.
 #![deny(unsafe_code)]
 
@@ -76,6 +80,7 @@ pub mod readiness;
 pub mod resp;
 pub mod runtime;
 pub mod shards;
+pub mod shed;
 pub mod sql;
 pub mod store;
 pub mod sys;

@@ -1,0 +1,5 @@
+# mela's own code: the Rust files under code/mela/src, their lines (tests included), and the files that say unsafe
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores (8 performance, 4 efficiency), 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+44 files, 21230 lines
+files with 'unsafe' outside comments: mela/src/lib.rs mela/src/sys/connect.rs mela/src/sys/cpu.rs mela/src/sys/disk.rs mela/src/sys/epoll.rs mela/src/sys/kqueue.rs mela/src/sys/limits.rs mela/src/sys/memory.rs mela/src/sys/poll.rs mela/src/sys/select.rs mela/src/sys/sockopt.rs mela/src/sys/wake.rs 
+mela's dependencies (mela/Cargo.toml): libc = "0.2.191" 

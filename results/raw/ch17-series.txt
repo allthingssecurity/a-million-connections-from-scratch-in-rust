@@ -1,0 +1,238 @@
+# the first run of each rule in ch17-shed.txt, in full: the tool's count with --series (one line a second) and the server's reports
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores (8 performance, 4 efficiency), 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+== calm, run 1, the tool's count
+Chetan's count: 10000 phones connected, 0 refused; 10000 ready (startup answered), all in 0.771 s
+Chetan's count: for 20 s, each phone one query every 2000 ms, answered or not (offered: 5000 a second); 10103 inserts and 89893 point reads sent
+Chetan's count: 99996 answered (4965.6 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+Chetan's count: each answered in: median 0.226 ms, 99th percentile 7.937 ms, highest 139.764 ms
+Chetan's count: inserts: median 5.642 ms, 99th percentile 11.444 ms, highest 139.764 ms; point reads: median 0.211 ms, 99th percentile 2.708 ms, highest 139.416 ms
+Chetan's tool: 4 threads, 3.26 CPU-seconds in 20.1 s (16.2% of a core); resident 15904 KiB
+second  1: sent 4995, answered in time 4987, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 11.1 ms
+second  2: sent 4999, answered in time 5003, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 8.1 ms
+second  3: sent 5000, answered in time 4998, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 7.9 ms
+second  4: sent 5000, answered in time 5003, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 7.9 ms
+second  5: sent 4999, answered in time 4998, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 8.1 ms
+second  6: sent 5003, answered in time 5006, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 7.8 ms
+second  7: sent 4999, answered in time 4999, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 7.1 ms
+second  8: sent 5001, answered in time 5001, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 8.0 ms
+second  9: sent 4997, answered in time 4990, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 7.8 ms
+second 10: sent 5001, answered in time 5007, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 7.4 ms
+second 11: sent 5000, answered in time 5002, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 8.2 ms
+second 12: sent 5001, answered in time 5001, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 7.6 ms
+second 13: sent 5001, answered in time 5000, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 8.0 ms
+second 14: sent 5000, answered in time 4999, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 8.0 ms
+second 15: sent 4999, answered in time 5000, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 7.1 ms
+second 16: sent 5000, answered in time 4994, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 7.1 ms
+second 17: sent 5000, answered in time 5000, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 7.8 ms
+second 18: sent 4999, answered in time 5005, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 7.1 ms
+second 19: sent 5002, answered in time 5000, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 7.4 ms
+second 20: sent 5000, answered in time 4986, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 7.6 ms
+second 21: sent 0, answered in time 17, too late 0, refused 0, cancelled 0; wait: median 41.4 ms, 99th percentile 139.8 ms
+Chetan's count: patience 2000 ms; answered in time 99996, too late 0; refused 0 (busy 0, cancelled past their deadline 0); no answer by the end 0; turned away at the door 0
+Chetan's count: goodput 4999.6 answers in time a second, over the 20.0 s the phones asked (100.0% of the questions sent); refused 0.0% of them
+Chetan's count: the answers in time: median 0.226 ms, 99th percentile 7.937 ms
+== calm, run 1, the server's reports, seconds 5, 10 and 20
+mela db: 5.008 s: phones on the line: 10000, queries: 8020 (5001 a second), writes: 854 (542 a second), syncs: 307 (2.8 writes a sync); memtable rows: 854, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 54.4% of a core; resident 8832 KiB
+mela db: 5.008 s: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 10.011 s: phones on the line: 10000, queries: 33038 (5001 a second), writes: 3306 (518 a second), syncs: 1351 (2.4 writes a sync); memtable rows: 3306, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 54.3% of a core; resident 10000 KiB
+mela db: 10.013 s: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 20.020 s: phones on the line: 10000, queries: 83084 (5015 a second), writes: 8344 (474 a second), syncs: 3465 (2.3 writes a sync); memtable rows: 8344, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 53.8% of a core; resident 11488 KiB
+mela db: 20.020 s: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+== none, run 1, the tool's count
+Chetan's count: 10000 phones connected, 0 refused; 10000 ready (startup answered), all in 1.211 s
+Chetan's count: for 20 s, each phone one query every 500 ms, answered or not (offered: 20000 a second); 42338 inserts and 357650 point reads sent
+Chetan's count: 233476 answered (7781.5 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+Chetan's count: each answered in: median 8220.312 ms, 99th percentile 23657.524 ms, highest 28206.270 ms
+Chetan's count: inserts: median 14454.776 ms, 99th percentile 26037.187 ms, highest 28206.270 ms; point reads: median 7498.166 ms, 99th percentile 23103.123 ms, highest 27627.271 ms
+Chetan's tool: 4 threads, 11.63 CPU-seconds in 30.0 s (38.8% of a core); resident 49888 KiB
+second  1: sent 19992, answered in time 3939, too late 0, refused 0, cancelled 0; wait: median 311.6 ms, 99th percentile 769.0 ms
+second  2: sent 19976, answered in time 7734, too late 0, refused 0, cancelled 0; wait: median 781.6 ms, 99th percentile 1482.6 ms
+second  3: sent 20025, answered in time 7323, too late 952, refused 0, cancelled 0; wait: median 869.2 ms, 99th percentile 2524.8 ms
+second  4: sent 19990, answered in time 5969, too late 1984, refused 0, cancelled 0; wait: median 547.0 ms, 99th percentile 3238.7 ms
+second  5: sent 19999, answered in time 5237, too late 2903, refused 0, cancelled 0; wait: median 803.6 ms, 99th percentile 4151.0 ms
+second  6: sent 19999, answered in time 4461, too late 3424, refused 0, cancelled 0; wait: median 1360.0 ms, 99th percentile 5233.4 ms
+second  7: sent 20005, answered in time 3811, too late 4048, refused 0, cancelled 0; wait: median 2149.1 ms, 99th percentile 5595.6 ms
+second  8: sent 20002, answered in time 2968, too late 4323, refused 0, cancelled 0; wait: median 3111.2 ms, 99th percentile 6607.6 ms
+second  9: sent 20002, answered in time 856, too late 7261, refused 0, cancelled 0; wait: median 5802.8 ms, 99th percentile 8709.1 ms
+second 10: sent 20004, answered in time 647, too late 7265, refused 0, cancelled 0; wait: median 6827.3 ms, 99th percentile 9624.0 ms
+second 11: sent 19990, answered in time 3190, too late 4420, refused 0, cancelled 0; wait: median 2488.0 ms, 99th percentile 9748.8 ms
+second 12: sent 20003, answered in time 2208, too late 4551, refused 0, cancelled 0; wait: median 2989.2 ms, 99th percentile 10896.7 ms
+second 13: sent 19993, answered in time 451, too late 7769, refused 0, cancelled 0; wait: median 8415.5 ms, 99th percentile 12187.8 ms
+second 14: sent 19999, answered in time 368, too late 5846, refused 0, cancelled 0; wait: median 8481.3 ms, 99th percentile 12849.8 ms
+second 15: sent 19983, answered in time 265, too late 5381, refused 0, cancelled 0; wait: median 9254.0 ms, 99th percentile 13752.7 ms
+second 16: sent 20021, answered in time 311, too late 6821, refused 0, cancelled 0; wait: median 9660.1 ms, 99th percentile 14677.6 ms
+second 17: sent 20003, answered in time 203, too late 6681, refused 0, cancelled 0; wait: median 9940.2 ms, 99th percentile 15519.4 ms
+second 18: sent 20003, answered in time 225, too late 6591, refused 0, cancelled 0; wait: median 10366.7 ms, 99th percentile 16338.4 ms
+second 19: sent 19965, answered in time 233, too late 7106, refused 0, cancelled 0; wait: median 10761.6 ms, 99th percentile 17033.5 ms
+second 20: sent 20034, answered in time 171, too late 6518, refused 0, cancelled 0; wait: median 11857.2 ms, 99th percentile 18092.6 ms
+second 21: sent 0, answered in time 970, too late 6829, refused 0, cancelled 0; wait: median 5926.1 ms, 99th percentile 15747.7 ms
+second 22: sent 0, answered in time 70, too late 8857, refused 0, cancelled 0; wait: median 12138.6 ms, 99th percentile 20730.9 ms
+second 23: sent 0, answered in time 0, too late 9381, refused 0, cancelled 0; wait: median 15282.4 ms, 99th percentile 21566.3 ms
+second 24: sent 0, answered in time 0, too late 9059, refused 0, cancelled 0; wait: median 12454.9 ms, 99th percentile 20067.2 ms
+second 25: sent 0, answered in time 0, too late 8684, refused 0, cancelled 0; wait: median 13645.3 ms, 99th percentile 22929.5 ms
+second 26: sent 0, answered in time 0, too late 9171, refused 0, cancelled 0; wait: median 16728.0 ms, 99th percentile 23682.8 ms
+second 27: sent 0, answered in time 0, too late 8936, refused 0, cancelled 0; wait: median 17740.0 ms, 99th percentile 24681.7 ms
+second 28: sent 0, answered in time 0, too late 9076, refused 0, cancelled 0; wait: median 16874.2 ms, 99th percentile 24886.9 ms
+second 29: sent 0, answered in time 0, too late 9017, refused 0, cancelled 0; wait: median 18030.1 ms, 99th percentile 26038.2 ms
+second 30: sent 0, answered in time 0, too late 9005, refused 0, cancelled 0; wait: median 18211.4 ms, 99th percentile 26841.7 ms
+second 31: sent 0, answered in time 0, too late 7, refused 0, cancelled 0; wait: median 14247.1 ms, 99th percentile 19744.5 ms
+Chetan's count: patience 2000 ms; answered in time 51610, too late 181866; refused 0 (busy 0, cancelled past their deadline 0); no answer by the end 166512; turned away at the door 0
+Chetan's count: goodput 2576.9 answers in time a second, over the 20.0 s the phones asked (12.9% of the questions sent); refused 0.0% of them
+Chetan's count: the answers in time: median 477.545 ms, 99th percentile 1968.455 ms
+== none, run 1, the server's reports, seconds 5, 10 and 20
+mela db: 10.739 s: phones on the line: 10000, queries: 57539 (8879 a second), writes: 1070 (0 a second), syncs: 4 (no syncs); memtable rows: 1070, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 95.7% of a core; resident 17104 KiB
+mela db: 10.739 s: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+== newest, run 1, the tool's count
+Chetan's count: 10000 phones connected, 0 refused; 10000 ready (startup answered), all in 0.652 s
+Chetan's count: for 20 s, each phone one query every 500 ms, answered or not (offered: 20000 a second); 41563 inserts and 358429 point reads sent
+Chetan's count: 189217 answered (9145.5 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+Chetan's count: each answered in: median 943.386 ms, 99th percentile 2457.864 ms, highest 3793.185 ms
+Chetan's count: inserts: median 2246.442 ms, 99th percentile 3172.254 ms, highest 3793.185 ms; point reads: median 919.990 ms, 99th percentile 1543.831 ms, highest 2186.057 ms
+Chetan's tool: 4 threads, 9.74 CPU-seconds in 20.7 s (47.1% of a core); resident 24864 KiB
+second  1: sent 19986, answered in time 5829, too late 0, refused 1567, cancelled 0; wait: median 357.9 ms, 99th percentile 671.5 ms
+second  2: sent 20005, answered in time 9897, too late 0, refused 7891, cancelled 0; wait: median 822.2 ms, 99th percentile 1422.8 ms
+second  3: sent 19999, answered in time 8910, too late 624, refused 10002, cancelled 0; wait: median 898.3 ms, 99th percentile 2224.3 ms
+second  4: sent 19995, answered in time 7800, too late 928, refused 9956, cancelled 0; wait: median 938.3 ms, 99th percentile 2964.7 ms
+second  5: sent 20011, answered in time 8326, too late 926, refused 11639, cancelled 0; wait: median 1002.3 ms, 99th percentile 3056.4 ms
+second  6: sent 19993, answered in time 8722, too late 669, refused 9949, cancelled 0; wait: median 946.6 ms, 99th percentile 2455.7 ms
+second  7: sent 20000, answered in time 8785, too late 496, refused 11526, cancelled 0; wait: median 974.0 ms, 99th percentile 2449.5 ms
+second  8: sent 19996, answered in time 8071, too late 652, refused 11072, cancelled 0; wait: median 1012.9 ms, 99th percentile 2416.9 ms
+second  9: sent 20011, answered in time 8426, too late 1173, refused 10925, cancelled 0; wait: median 1036.7 ms, 99th percentile 2535.0 ms
+second 10: sent 19988, answered in time 8686, too late 432, refused 12323, cancelled 0; wait: median 981.9 ms, 99th percentile 2383.6 ms
+second 11: sent 20001, answered in time 8186, too late 475, refused 8848, cancelled 0; wait: median 935.9 ms, 99th percentile 2327.0 ms
+second 12: sent 20000, answered in time 9183, too late 421, refused 11394, cancelled 0; wait: median 1011.4 ms, 99th percentile 2455.8 ms
+second 13: sent 20007, answered in time 8713, too late 1036, refused 11777, cancelled 0; wait: median 963.4 ms, 99th percentile 2454.0 ms
+second 14: sent 19995, answered in time 8936, too late 526, refused 10704, cancelled 0; wait: median 906.7 ms, 99th percentile 2340.0 ms
+second 15: sent 20004, answered in time 8592, too late 535, refused 10368, cancelled 0; wait: median 894.9 ms, 99th percentile 2374.3 ms
+second 16: sent 19996, answered in time 8280, too late 676, refused 9972, cancelled 0; wait: median 938.6 ms, 99th percentile 2423.2 ms
+second 17: sent 20003, answered in time 8509, too late 623, refused 10471, cancelled 0; wait: median 955.9 ms, 99th percentile 2450.4 ms
+second 18: sent 19998, answered in time 8732, too late 629, refused 10792, cancelled 0; wait: median 937.6 ms, 99th percentile 2433.6 ms
+second 19: sent 19999, answered in time 8140, too late 634, refused 11110, cancelled 0; wait: median 976.0 ms, 99th percentile 2443.5 ms
+second 20: sent 20005, answered in time 8165, too late 1027, refused 11123, cancelled 0; wait: median 951.7 ms, 99th percentile 3038.9 ms
+second 21: sent 0, answered in time 6907, too late 940, refused 7366, cancelled 0; wait: median 1022.2 ms, 99th percentile 2339.1 ms
+Chetan's count: patience 2000 ms; answered in time 175795, too late 13422; refused 210775 (busy 210775, cancelled past their deadline 0); no answer by the end 0; turned away at the door 0
+Chetan's count: goodput 8789.3 answers in time a second, over the 20.0 s the phones asked (43.9% of the questions sent); refused 52.7% of them
+Chetan's count: the answers in time: median 926.229 ms, 99th percentile 1688.048 ms
+== newest, run 1, the server's reports, seconds 5, 10 and 20
+mela db: 5.280 s: phones on the line: 10000, queries: 17415 (9530 a second), writes: 1759 (865 a second), syncs: 6 (943.0 writes a sync); memtable rows: 1759, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 97.0% of a core; resident 14432 KiB
+mela db: 5.280 s: waiting in mela: 2057 questions; write queues: 94651 bytes; inbox from other shards: 0; refused: 9307 busy, 0 too late, 0 at the door
+mela db: 10.778 s: phones on the line: 10000, queries: 68110 (9102 a second), writes: 7142 (799 a second), syncs: 12 (875.0 writes a sync); memtable rows: 7142, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 95.8% of a core; resident 19232 KiB
+mela db: 10.778 s: waiting in mela: 1911 questions; write queues: 122896 bytes; inbox from other shards: 0; refused: 67435 busy, 0 too late, 0 at the door
+mela db: 20.581 s: phones on the line: 10000, queries: 158658 (9194 a second), writes: 15352 (793 a second), syncs: 23 (822.0 writes a sync); memtable rows: 15352, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 96.5% of a core; resident 22640 KiB
+mela db: 20.581 s: waiting in mela: 3440 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 173908 busy, 0 too late, 0 at the door
+== oldest, run 1, the tool's count
+Chetan's count: 10000 phones connected, 0 refused; 10000 ready (startup answered), all in 0.832 s
+Chetan's count: for 20 s, each phone one query every 500 ms, answered or not (offered: 20000 a second); 40971 inserts and 359020 point reads sent
+Chetan's count: 166666 answered (7949.1 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+Chetan's count: each answered in: median 341.981 ms, 99th percentile 2577.174 ms, highest 3292.058 ms
+Chetan's count: inserts: median 1867.926 ms, 99th percentile 2976.797 ms, highest 3292.058 ms; point reads: median 307.914 ms, 99th percentile 905.978 ms, highest 1295.254 ms
+Chetan's tool: 4 threads, 12.32 CPU-seconds in 21.0 s (58.8% of a core); resident 23680 KiB
+second  1: sent 19992, answered in time 6371, too late 0, refused 618, cancelled 0; wait: median 353.3 ms, 99th percentile 853.8 ms
+second  2: sent 20002, answered in time 7387, too late 0, refused 9213, cancelled 0; wait: median 302.4 ms, 99th percentile 542.1 ms
+second  3: sent 19995, answered in time 6148, too late 369, refused 12065, cancelled 0; wait: median 397.9 ms, 99th percentile 2315.0 ms
+second  4: sent 20005, answered in time 5963, too late 1051, refused 13442, cancelled 0; wait: median 364.0 ms, 99th percentile 2989.4 ms
+second  5: sent 19994, answered in time 7824, too late 0, refused 10836, cancelled 0; wait: median 290.0 ms, 99th percentile 683.0 ms
+second  6: sent 20003, answered in time 6374, too late 1052, refused 13567, cancelled 0; wait: median 414.5 ms, 99th percentile 2914.9 ms
+second  7: sent 19996, answered in time 8909, too late 496, refused 13596, cancelled 0; wait: median 339.8 ms, 99th percentile 2673.6 ms
+second  8: sent 20000, answered in time 6880, too late 563, refused 11355, cancelled 0; wait: median 264.7 ms, 99th percentile 2358.1 ms
+second  9: sent 19999, answered in time 6042, too late 374, refused 10996, cancelled 0; wait: median 402.7 ms, 99th percentile 2444.2 ms
+second 10: sent 20005, answered in time 6980, too late 323, refused 14257, cancelled 0; wait: median 308.4 ms, 99th percentile 2650.7 ms
+second 11: sent 20005, answered in time 8881, too late 309, refused 13866, cancelled 0; wait: median 294.4 ms, 99th percentile 2294.2 ms
+second 12: sent 19997, answered in time 9127, too late 637, refused 11688, cancelled 0; wait: median 356.8 ms, 99th percentile 2618.5 ms
+second 13: sent 19993, answered in time 8929, too late 23, refused 11000, cancelled 0; wait: median 278.2 ms, 99th percentile 1892.8 ms
+second 14: sent 20004, answered in time 8406, too late 18, refused 9560, cancelled 0; wait: median 390.1 ms, 99th percentile 1855.0 ms
+second 15: sent 20001, answered in time 8641, too late 22, refused 11780, cancelled 0; wait: median 249.7 ms, 99th percentile 1928.7 ms
+second 16: sent 19995, answered in time 8923, too late 23, refused 12205, cancelled 0; wait: median 213.9 ms, 99th percentile 1965.6 ms
+second 17: sent 20006, answered in time 9769, too late 37, refused 10699, cancelled 0; wait: median 273.7 ms, 99th percentile 1941.7 ms
+second 18: sent 19999, answered in time 5659, too late 0, refused 9025, cancelled 0; wait: median 325.9 ms, 99th percentile 568.6 ms
+second 19: sent 20000, answered in time 7338, too late 259, refused 13182, cancelled 0; wait: median 276.7 ms, 99th percentile 2206.6 ms
+second 20: sent 19993, answered in time 7024, too late 704, refused 13829, cancelled 0; wait: median 295.1 ms, 99th percentile 2692.4 ms
+second 21: sent 7, answered in time 8351, too late 480, refused 6546, cancelled 0; wait: median 870.9 ms, 99th percentile 2473.9 ms
+Chetan's count: patience 2000 ms; answered in time 159926, too late 6740; refused 233325 (busy 233325, cancelled past their deadline 0); no answer by the end 0; turned away at the door 0
+Chetan's count: goodput 7995.8 answers in time a second, over the 20.0 s the phones asked (40.0% of the questions sent); refused 58.3% of them
+Chetan's count: the answers in time: median 330.144 ms, 99th percentile 1890.134 ms
+== oldest, run 1, the server's reports, seconds 5, 10 and 20
+mela db: 5.304 s: phones on the line: 10000, queries: 14035 (7637 a second), writes: 1022 (493 a second), syncs: 5 (570.0 writes a sync); memtable rows: 1022, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 96.8% of a core; resident 13344 KiB
+mela db: 5.305 s: waiting in mela: 139 questions; write queues: 69829 bytes; inbox from other shards: 0; refused: 7503 busy, 0 too late, 0 at the door
+mela db: 10.891 s: phones on the line: 10000, queries: 57000 (8102 a second), writes: 4769 (1021 a second), syncs: 9 (1094.0 writes a sync); memtable rows: 4769, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 95.2% of a core; resident 19840 KiB
+mela db: 10.891 s: waiting in mela: 2126 questions; write queues: 11322 bytes; inbox from other shards: 0; refused: 77527 busy, 0 too late, 0 at the door
+mela db: 20.986 s: phones on the line: 10000, queries: 141566 (8028 a second), writes: 13879 (620 a second), syncs: 20 (724.0 writes a sync); memtable rows: 13879, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 95.8% of a core; resident 22688 KiB
+mela db: 20.986 s: waiting in mela: 128 questions; write queues: 109810 bytes; inbox from other shards: 0; refused: 195386 busy, 0 too late, 0 at the door
+== deadlines, run 1, the tool's count
+Chetan's count: 10000 phones connected, 0 refused; 10000 ready (startup answered), all in 0.779 s
+Chetan's count: for 20 s, each phone one query every 500 ms, answered or not (offered: 20000 a second); 41167 inserts and 358822 point reads sent
+Chetan's count: 173943 answered (7813.9 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+Chetan's count: each answered in: median 1915.660 ms, 99th percentile 9725.687 ms, highest 11086.466 ms
+Chetan's count: inserts: median 7790.475 ms, 99th percentile 10796.410 ms, highest 11086.466 ms; point reads: median 1816.454 ms, 99th percentile 2775.224 ms, highest 2990.581 ms
+Chetan's tool: 4 threads, 10.82 CPU-seconds in 22.3 s (48.6% of a core); resident 35232 KiB
+second  1: sent 19988, answered in time 6429, too late 0, refused 0, cancelled 0; wait: median 371.1 ms, 99th percentile 704.9 ms
+second  2: sent 19999, answered in time 7040, too late 0, refused 0, cancelled 0; wait: median 813.7 ms, 99th percentile 1391.5 ms
+second  3: sent 19998, answered in time 7519, too late 476, refused 0, cancelled 498; wait: median 1104.2 ms, 99th percentile 2172.8 ms
+second  4: sent 20008, answered in time 5230, too late 2392, refused 0, cancelled 5604; wait: median 1553.3 ms, 99th percentile 3350.1 ms
+second  5: sent 19996, answered in time 7709, too late 269, refused 0, cancelled 3191; wait: median 1815.9 ms, 99th percentile 2008.1 ms
+second  6: sent 19996, answered in time 7453, too late 572, refused 0, cancelled 4856; wait: median 1512.2 ms, 99th percentile 2324.1 ms
+second  7: sent 20003, answered in time 6856, too late 687, refused 0, cancelled 5727; wait: median 1341.2 ms, 99th percentile 2259.1 ms
+second  8: sent 20002, answered in time 6087, too late 1598, refused 0, cancelled 4821; wait: median 1339.4 ms, 99th percentile 2161.4 ms
+second  9: sent 20003, answered in time 7098, too late 1156, refused 0, cancelled 1090; wait: median 1309.2 ms, 99th percentile 2251.6 ms
+second 10: sent 20001, answered in time 5135, too late 2448, refused 0, cancelled 29362; wait: median 1256.3 ms, 99th percentile 9201.9 ms
+second 11: sent 19998, answered in time 6723, too late 2760, refused 0, cancelled 195; wait: median 1767.2 ms, 99th percentile 2265.9 ms
+second 12: sent 19997, answered in time 8228, too late 214, refused 0, cancelled 704; wait: median 984.5 ms, 99th percentile 2158.0 ms
+second 13: sent 19999, answered in time 1851, too late 3338, refused 0, cancelled 42612; wait: median 7662.7 ms, 99th percentile 10536.4 ms
+second 14: sent 20003, answered in time 1358, too late 6860, refused 0, cancelled 19319; wait: median 2375.2 ms, 99th percentile 7608.1 ms
+second 15: sent 19999, answered in time 737, too late 6381, refused 0, cancelled 2679; wait: median 2244.6 ms, 99th percentile 2617.3 ms
+second 16: sent 20003, answered in time 615, too late 8049, refused 0, cancelled 1220; wait: median 2270.2 ms, 99th percentile 2514.7 ms
+second 17: sent 19997, answered in time 865, too late 6753, refused 0, cancelled 1662; wait: median 2234.1 ms, 99th percentile 2461.9 ms
+second 18: sent 20001, answered in time 1913, too late 5791, refused 0, cancelled 3934; wait: median 2129.2 ms, 99th percentile 2394.1 ms
+second 19: sent 19999, answered in time 1174, too late 4139, refused 0, cancelled 20964; wait: median 2144.1 ms, 99th percentile 10769.7 ms
+second 20: sent 19988, answered in time 348, too late 7451, refused 0, cancelled 15094; wait: median 2591.3 ms, 99th percentile 9279.4 ms
+second 21: sent 11, answered in time 475, too late 6364, refused 0, cancelled 3462; wait: median 2156.0 ms, 99th percentile 2448.8 ms
+second 22: sent 0, answered in time 4378, too late 5963, refused 0, cancelled 37826; wait: median 2066.5 ms, 99th percentile 10848.8 ms
+second 23: sent 0, answered in time 0, too late 5061, refused 0, cancelled 21226; wait: median 4217.7 ms, 99th percentile 7707.1 ms
+Chetan's count: patience 2000 ms; answered in time 95221, too late 78722; refused 226046 (busy 0, cancelled past their deadline 226046); no answer by the end 0; turned away at the door 0
+Chetan's count: goodput 4541.6 answers in time a second, over the 20.0 s the phones asked (23.8% of the questions sent); refused 56.5% of them
+Chetan's count: the answers in time: median 1302.500 ms, 99th percentile 1991.649 ms
+== deadlines, run 1, the server's reports, seconds 5, 10 and 20
+mela db: 5.590 s: phones on the line: 10000, queries: 18706 (9099 a second), writes: 908 (360 a second), syncs: 6 (527.0 writes a sync); memtable rows: 908, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 97.3% of a core; resident 14320 KiB
+mela db: 5.590 s: waiting in mela: 4198 questions; write queues: 381743 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 10.521 s: phones on the line: 10000, queries: 62297 (8553 a second), writes: 1487 (0 a second), syncs: 7 (no syncs); memtable rows: 1487, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 96.9% of a core; resident 28096 KiB
+mela db: 10.521 s: waiting in mela: 23498 questions; write queues: 563266 bytes; inbox from other shards: 0; refused: 0 busy, 21045 too late, 0 at the door
+== both, run 1, the tool's count
+Chetan's count: 10000 phones connected, 0 refused; 10000 ready (startup answered), all in 0.814 s
+Chetan's count: for 20 s, each phone one query every 500 ms, answered or not (offered: 20000 a second); 41407 inserts and 358587 point reads sent
+Chetan's count: 174851 answered (8323.6 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+Chetan's count: each answered in: median 346.528 ms, 99th percentile 2416.062 ms, highest 3158.059 ms
+Chetan's count: inserts: median 1815.044 ms, 99th percentile 2880.453 ms, highest 3158.059 ms; point reads: median 314.834 ms, 99th percentile 891.942 ms, highest 1478.941 ms
+Chetan's tool: 4 threads, 11.00 CPU-seconds in 21.0 s (52.4% of a core); resident 22512 KiB
+second  1: sent 19993, answered in time 5320, too late 0, refused 1439, cancelled 0; wait: median 225.2 ms, 99th percentile 671.9 ms
+second  2: sent 20001, answered in time 6696, too late 0, refused 10311, cancelled 0; wait: median 289.9 ms, 99th percentile 575.1 ms
+second  3: sent 19991, answered in time 7683, too late 0, refused 10730, cancelled 0; wait: median 416.8 ms, 99th percentile 1932.4 ms
+second  4: sent 20004, answered in time 7312, too late 520, refused 12195, cancelled 0; wait: median 262.5 ms, 99th percentile 2452.9 ms
+second  5: sent 20007, answered in time 7572, too late 734, refused 14039, cancelled 0; wait: median 373.4 ms, 99th percentile 2875.0 ms
+second  6: sent 19996, answered in time 9291, too late 661, refused 12914, cancelled 0; wait: median 388.5 ms, 99th percentile 2678.6 ms
+second  7: sent 19997, answered in time 8708, too late 102, refused 8976, cancelled 0; wait: median 424.8 ms, 99th percentile 2017.2 ms
+second  8: sent 20000, answered in time 8649, too late 237, refused 12088, cancelled 0; wait: median 237.2 ms, 99th percentile 2097.8 ms
+second  9: sent 20002, answered in time 9088, too late 124, refused 11643, cancelled 0; wait: median 257.1 ms, 99th percentile 2015.4 ms
+second 10: sent 20001, answered in time 8846, too late 53, refused 10800, cancelled 0; wait: median 288.0 ms, 99th percentile 1932.4 ms
+second 11: sent 19996, answered in time 9678, too late 10, refused 11349, cancelled 0; wait: median 359.4 ms, 99th percentile 1918.4 ms
+second 12: sent 20001, answered in time 9568, too late 1, refused 11260, cancelled 0; wait: median 309.2 ms, 99th percentile 1787.7 ms
+second 13: sent 20004, answered in time 9066, too late 0, refused 8969, cancelled 0; wait: median 339.6 ms, 99th percentile 1743.0 ms
+second 14: sent 19994, answered in time 8017, too late 194, refused 9603, cancelled 0; wait: median 410.6 ms, 99th percentile 2050.7 ms
+second 15: sent 20007, answered in time 7129, too late 639, refused 11729, cancelled 0; wait: median 223.9 ms, 99th percentile 2223.7 ms
+second 16: sent 19993, answered in time 5796, too late 436, refused 11726, cancelled 0; wait: median 395.5 ms, 99th percentile 2437.4 ms
+second 17: sent 20005, answered in time 6471, too late 0, refused 12174, cancelled 0; wait: median 289.3 ms, 99th percentile 579.1 ms
+second 18: sent 20002, answered in time 6867, too late 573, refused 16083, cancelled 0; wait: median 249.8 ms, 99th percentile 2778.7 ms
+second 19: sent 19995, answered in time 8038, too late 878, refused 12941, cancelled 0; wait: median 343.8 ms, 99th percentile 2783.2 ms
+second 20: sent 20005, answered in time 8829, too late 113, refused 10489, cancelled 0; wait: median 385.2 ms, 99th percentile 2260.0 ms
+second 21: sent 0, answered in time 10743, too late 112, refused 3685, cancelled 0; wait: median 835.4 ms, 99th percentile 2031.4 ms
+second 22: sent 0, answered in time 97, too late 0, refused 0, cancelled 0; wait: median 1067.7 ms, 99th percentile 1283.9 ms
+Chetan's count: patience 2000 ms; answered in time 169464, too late 5387; refused 225143 (busy 225143, cancelled past their deadline 0); no answer by the end 0; turned away at the door 0
+Chetan's count: goodput 8468.0 answers in time a second, over the 20.0 s the phones asked (42.4% of the questions sent); refused 56.3% of them
+Chetan's count: the answers in time: median 337.169 ms, 99th percentile 1920.090 ms
+== both, run 1, the server's reports, seconds 5, 10 and 20
+mela db: 5.447 s: phones on the line: 10000, queries: 14614 (7705 a second), writes: 641 (0 a second), syncs: 5 (no syncs); memtable rows: 641, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 96.6% of a core; resident 14624 KiB
+mela db: 5.447 s: waiting in mela: 1910 questions; write queues: 117193 bytes; inbox from other shards: 0; refused: 11813 busy, 0 too late, 0 at the door
+mela db: 10.066 s: phones on the line: 10000, queries: 52868 (9154 a second), writes: 5617 (1846 a second), syncs: 10 (1072.5 writes a sync); memtable rows: 5617, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 97.2% of a core; resident 19264 KiB
+mela db: 10.066 s: waiting in mela: 33 questions; write queues: 42316 bytes; inbox from other shards: 0; refused: 67387 busy, 0 too late, 0 at the door
+mela db: 20.142 s: phones on the line: 10000, queries: 138605 (6689 a second), writes: 13356 (695 a second), syncs: 20 (810.0 writes a sync); memtable rows: 13356, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 93.6% of a core; resident 21904 KiB
+mela db: 20.142 s: waiting in mela: 1003 questions; write queues: 110898 bytes; inbox from other shards: 0; refused: 178734 busy, 0 too late, 0 at the door

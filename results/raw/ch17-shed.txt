@@ -1,0 +1,93 @@
+# mela db --work 1500 [RULES]; mela load --db --phones 10000 --threads 4 --open --patience 2000 --carry --reads 90 --for 20 --series --every MS (5 runs each; RULES as each block says)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores (8 performance, 4 efficiency), 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+== calm: mela db --work 1500 ; load --every 2000
+calm, run 1: goodput 4999.6 answers in time a second, over the 20.0 s the phones asked (100.0% of the questions sent); refused 0.0% of them; answers in time: median 0.226 ms, 99th percentile 7.937 ms; every answer: median 0.226 ms, 99th percentile 7.937 ms; all answers 4965.6 a second; the loop's CPU 54.35%
+calm, run 2: goodput 4999.5 answers in time a second, over the 20.0 s the phones asked (100.0% of the questions sent); refused 0.0% of them; answers in time: median 0.236 ms, 99th percentile 8.108 ms; every answer: median 0.236 ms, 99th percentile 8.108 ms; all answers 4986.8 a second; the loop's CPU 54.55%
+calm, run 3: goodput 4999.6 answers in time a second, over the 20.0 s the phones asked (100.0% of the questions sent); refused 0.0% of them; answers in time: median 0.278 ms, 99th percentile 8.317 ms; every answer: median 0.278 ms, 99th percentile 8.317 ms; all answers 4970.6 a second; the loop's CPU 56.8%
+calm, run 4: goodput 4999.6 answers in time a second, over the 20.0 s the phones asked (100.0% of the questions sent); refused 0.0% of them; answers in time: median 0.223 ms, 99th percentile 7.926 ms; every answer: median 0.223 ms, 99th percentile 7.926 ms; all answers 4969.3 a second; the loop's CPU 51.2%
+calm, run 5: goodput 4999.5 answers in time a second, over the 20.0 s the phones asked (100.0% of the questions sent); refused 0.0% of them; answers in time: median 0.753 ms, 99th percentile 12.044 ms; every answer: median 0.753 ms, 99th percentile 12.044 ms; all answers 4999.1 a second; the loop's CPU 62.75%
+calm, goodput, all runs: the median of the runs 4999.6 answers in time a second (4999.5 to 4999.6)
+calm, answered in time, all runs: the median of the runs 100 % of the questions sent (100.0 to 100.0)
+calm, refused, all runs: the median of the runs 0 % of the questions sent (0.0 to 0.0)
+calm, the answers in time, median, all runs: the median of the runs 0.236 ms (0.223 to 0.753)
+calm, the answers in time, 99th percentile, all runs: the median of the runs 8.108 ms (7.926 to 12.044)
+calm, every answer, in time or not, median, all runs: the median of the runs 0.236 ms (0.223 to 0.753)
+calm, every answer, in time or not, 99th percentile, all runs: the median of the runs 8.108 ms (7.926 to 12.044)
+calm, all answers, all runs: the median of the runs 4970.6 a second (4965.6 to 4999.1)
+calm, the loop's CPU, all runs: the median of the runs 54.55 % of a core (51.2 to 62.75)
+== none: mela db --work 1500 ; load --every 500
+none, run 1: goodput 2576.9 answers in time a second, over the 20.0 s the phones asked (12.9% of the questions sent); refused 0.0% of them; answers in time: median 477.545 ms, 99th percentile 1968.455 ms; every answer: median 8220.312 ms, 99th percentile 23657.524 ms; all answers 7781.5 a second; the loop's CPU 87.8%
+none, run 2: goodput 2605.8 answers in time a second, over the 20.0 s the phones asked (13.1% of the questions sent); refused 0.0% of them; answers in time: median 690.178 ms, 99th percentile 1962.893 ms; every answer: median 7324.738 ms, 99th percentile 22533.622 ms; all answers 8437.8 a second; the loop's CPU 90.6%
+none, run 3: goodput 2542.0 answers in time a second, over the 20.0 s the phones asked (12.7% of the questions sent); refused 0.0% of them; answers in time: median 791.162 ms, 99th percentile 1967.924 ms; every answer: median 7391.848 ms, 99th percentile 22780.423 ms; all answers 8279.4 a second; the loop's CPU 90.55%
+none, run 4: goodput 3177.6 answers in time a second, over the 20.0 s the phones asked (15.9% of the questions sent); refused 0.0% of them; answers in time: median 827.010 ms, 99th percentile 1975.670 ms; every answer: median 6802.372 ms, 99th percentile 21419.972 ms; all answers 10023.0 a second; the loop's CPU 94.8%
+none, run 5: goodput 3730.5 answers in time a second, over the 20.0 s the phones asked (18.8% of the questions sent); refused 0.0% of them; answers in time: median 800.686 ms, 99th percentile 1969.812 ms; every answer: median 5888.638 ms, 99th percentile 21190.020 ms; all answers 9882.2 a second; the loop's CPU 96.4%
+none, goodput, all runs: the median of the runs 2605.8 answers in time a second (2542.0 to 3730.5)
+none, answered in time, all runs: the median of the runs 13.1 % of the questions sent (12.7 to 18.8)
+none, refused, all runs: the median of the runs 0 % of the questions sent (0.0 to 0.0)
+none, the answers in time, median, all runs: the median of the runs 791.162 ms (477.545 to 827.010)
+none, the answers in time, 99th percentile, all runs: the median of the runs 1968.455 ms (1962.893 to 1975.670)
+none, every answer, in time or not, median, all runs: the median of the runs 7324.738 ms (5888.638 to 8220.312)
+none, every answer, in time or not, 99th percentile, all runs: the median of the runs 22533.622 ms (21190.020 to 23657.524)
+none, all answers, all runs: the median of the runs 8437.8 a second (7781.5 to 10023.0)
+none, the loop's CPU, all runs: the median of the runs 90.6 % of a core (87.8 to 96.4)
+== newest: mela db --work 1500 --max-queue 1 --shed newest; load --every 500
+newest, run 1: goodput 8789.3 answers in time a second, over the 20.0 s the phones asked (43.9% of the questions sent); refused 52.7% of them; answers in time: median 926.229 ms, 99th percentile 1688.048 ms; every answer: median 943.386 ms, 99th percentile 2457.864 ms; all answers 9145.5 a second; the loop's CPU 96.9%
+newest, run 2: goodput 8778.0 answers in time a second, over the 20.0 s the phones asked (43.9% of the questions sent); refused 52.7% of them; answers in time: median 938.832 ms, 99th percentile 1684.386 ms; every answer: median 952.878 ms, 99th percentile 2471.873 ms; all answers 9128.1 a second; the loop's CPU 96.8%
+newest, run 3: goodput 8807.3 answers in time a second, over the 20.0 s the phones asked (44.0% of the questions sent); refused 52.8% of them; answers in time: median 942.150 ms, 99th percentile 1820.676 ms; every answer: median 961.436 ms, 99th percentile 2604.566 ms; all answers 9013.1 a second; the loop's CPU 97%
+newest, run 4: goodput 8764.7 answers in time a second, over the 20.0 s the phones asked (43.8% of the questions sent); refused 52.9% of them; answers in time: median 934.258 ms, 99th percentile 1679.347 ms; every answer: median 949.803 ms, 99th percentile 2467.056 ms; all answers 9044.0 a second; the loop's CPU 97.05%
+newest, run 5: goodput 8608.5 answers in time a second, over the 20.0 s the phones asked (43.0% of the questions sent); refused 53.7% of them; answers in time: median 959.057 ms, 99th percentile 1749.710 ms; every answer: median 989.231 ms, 99th percentile 2593.893 ms; all answers 8827.2 a second; the loop's CPU 96.8%
+newest, goodput, all runs: the median of the runs 8778 answers in time a second (8608.5 to 8807.3)
+newest, answered in time, all runs: the median of the runs 43.9 % of the questions sent (43.0 to 44.0)
+newest, refused, all runs: the median of the runs 52.8 % of the questions sent (52.7 to 53.7)
+newest, the answers in time, median, all runs: the median of the runs 938.832 ms (926.229 to 959.057)
+newest, the answers in time, 99th percentile, all runs: the median of the runs 1688.048 ms (1679.347 to 1820.676)
+newest, every answer, in time or not, median, all runs: the median of the runs 952.878 ms (943.386 to 989.231)
+newest, every answer, in time or not, 99th percentile, all runs: the median of the runs 2471.873 ms (2457.864 to 2604.566)
+newest, all answers, all runs: the median of the runs 9044 a second (8827.2 to 9145.5)
+newest, the loop's CPU, all runs: the median of the runs 96.9 % of a core (96.8 to 97.05)
+== oldest: mela db --work 1500 --max-queue 1 --shed oldest; load --every 500
+oldest, run 1: goodput 7995.8 answers in time a second, over the 20.0 s the phones asked (40.0% of the questions sent); refused 58.3% of them; answers in time: median 330.144 ms, 99th percentile 1890.134 ms; every answer: median 341.981 ms, 99th percentile 2577.174 ms; all answers 7949.1 a second; the loop's CPU 96.6%
+oldest, run 2: goodput 8963.8 answers in time a second, over the 20.0 s the phones asked (44.8% of the questions sent); refused 54.4% of them; answers in time: median 303.432 ms, 99th percentile 1929.639 ms; every answer: median 309.639 ms, 99th percentile 2119.714 ms; all answers 8696.8 a second; the loop's CPU 96.8%
+oldest, run 3: goodput 8555.8 answers in time a second, over the 20.0 s the phones asked (42.8% of the questions sent); refused 56.0% of them; answers in time: median 331.274 ms, 99th percentile 1936.849 ms; every answer: median 344.297 ms, 99th percentile 2380.672 ms; all answers 8460.6 a second; the loop's CPU 97.05%
+oldest, run 4: goodput 7498.5 answers in time a second, over the 20.0 s the phones asked (38.2% of the questions sent); refused 59.4% of them; answers in time: median 324.902 ms, 99th percentile 1816.623 ms; every answer: median 340.188 ms, 99th percentile 2600.596 ms; all answers 7675.3 a second; the loop's CPU 96.75%
+oldest, run 5: goodput 8067.5 answers in time a second, over the 20.0 s the phones asked (40.3% of the questions sent); refused 57.9% of them; answers in time: median 317.962 ms, 99th percentile 1869.932 ms; every answer: median 329.089 ms, 99th percentile 2414.948 ms; all answers 8018.2 a second; the loop's CPU 96.8%
+oldest, goodput, all runs: the median of the runs 8067.5 answers in time a second (7498.5 to 8963.8)
+oldest, answered in time, all runs: the median of the runs 40.3 % of the questions sent (38.2 to 44.8)
+oldest, refused, all runs: the median of the runs 57.9 % of the questions sent (54.4 to 59.4)
+oldest, the answers in time, median, all runs: the median of the runs 324.902 ms (303.432 to 331.274)
+oldest, the answers in time, 99th percentile, all runs: the median of the runs 1890.134 ms (1816.623 to 1936.849)
+oldest, every answer, in time or not, median, all runs: the median of the runs 340.188 ms (309.639 to 344.297)
+oldest, every answer, in time or not, 99th percentile, all runs: the median of the runs 2414.948 ms (2119.714 to 2600.596)
+oldest, all answers, all runs: the median of the runs 8018.2 a second (7675.3 to 8696.8)
+oldest, the loop's CPU, all runs: the median of the runs 96.8 % of a core (96.6 to 97.05)
+== deadlines: mela db --work 1500 --deadlines; load --every 500
+deadlines, run 1: goodput 4541.6 answers in time a second, over the 20.0 s the phones asked (23.8% of the questions sent); refused 56.5% of them; answers in time: median 1302.500 ms, 99th percentile 1991.649 ms; every answer: median 1915.660 ms, 99th percentile 9725.687 ms; all answers 7813.9 a second; the loop's CPU 94.3%
+deadlines, run 2: goodput 4421.8 answers in time a second, over the 20.0 s the phones asked (23.0% of the questions sent); refused 57.4% of them; answers in time: median 1363.718 ms, 99th percentile 1989.330 ms; every answer: median 1939.131 ms, 99th percentile 10203.081 ms; all answers 7683.4 a second; the loop's CPU 93.5%
+deadlines, run 3: goodput 3746.6 answers in time a second, over the 20.0 s the phones asked (19.5% of the questions sent); refused 58.4% of them; answers in time: median 1390.691 ms, 99th percentile 1993.031 ms; every answer: median 2054.139 ms, 99th percentile 10051.709 ms; all answers 7450.3 a second; the loop's CPU 92.35%
+deadlines, run 4: goodput 4660.9 answers in time a second, over the 20.0 s the phones asked (23.6% of the questions sent); refused 59.3% of them; answers in time: median 1339.140 ms, 99th percentile 1989.919 ms; every answer: median 1896.705 ms, 99th percentile 10932.376 ms; all answers 7210.9 a second; the loop's CPU 86.6%
+deadlines, run 5: goodput 1914.1 answers in time a second, over the 20.0 s the phones asked (10.6% of the questions sent); refused 64.3% of them; answers in time: median 1603.521 ms, 99th percentile 1994.617 ms; every answer: median 2216.726 ms, 99th percentile 12983.997 ms; all answers 6452.3 a second; the loop's CPU 80.8%
+deadlines, goodput, all runs: the median of the runs 4421.8 answers in time a second (1914.1 to 4660.9)
+deadlines, answered in time, all runs: the median of the runs 23 % of the questions sent (10.6 to 23.8)
+deadlines, refused, all runs: the median of the runs 58.4 % of the questions sent (56.5 to 64.3)
+deadlines, the answers in time, median, all runs: the median of the runs 1363.718 ms (1302.500 to 1603.521)
+deadlines, the answers in time, 99th percentile, all runs: the median of the runs 1991.649 ms (1989.330 to 1994.617)
+deadlines, every answer, in time or not, median, all runs: the median of the runs 1939.131 ms (1896.705 to 2216.726)
+deadlines, every answer, in time or not, 99th percentile, all runs: the median of the runs 10203.081 ms (9725.687 to 12983.997)
+deadlines, all answers, all runs: the median of the runs 7450.3 a second (6452.3 to 7813.9)
+deadlines, the loop's CPU, all runs: the median of the runs 92.35 % of a core (80.8 to 94.3)
+== both: mela db --work 1500 --deadlines --max-queue 1 --shed oldest; load --every 500
+both, run 1: goodput 8468.0 answers in time a second, over the 20.0 s the phones asked (42.4% of the questions sent); refused 56.3% of them; answers in time: median 337.169 ms, 99th percentile 1920.090 ms; every answer: median 346.528 ms, 99th percentile 2416.062 ms; all answers 8323.6 a second; the loop's CPU 96.6%
+both, run 2: goodput 8193.5 answers in time a second, over the 20.0 s the phones asked (41.0% of the questions sent); refused 57.3% of them; answers in time: median 337.086 ms, 99th percentile 1895.340 ms; every answer: median 351.392 ms, 99th percentile 2494.949 ms; all answers 8132.3 a second; the loop's CPU 97.1%
+both, run 3: goodput 8316.1 answers in time a second, over the 20.0 s the phones asked (42.1% of the questions sent); refused 56.4% of them; answers in time: median 324.358 ms, 99th percentile 1910.344 ms; every answer: median 334.354 ms, 99th percentile 2295.856 ms; all answers 8262.6 a second; the loop's CPU 97.1%
+both, run 4: goodput 8452.9 answers in time a second, over the 20.0 s the phones asked (42.6% of the questions sent); refused 56.0% of them; answers in time: median 307.196 ms, 99th percentile 1896.945 ms; every answer: median 318.864 ms, 99th percentile 2247.523 ms; all answers 8349.9 a second; the loop's CPU 97.25%
+both, run 5: goodput 7761.8 answers in time a second, over the 20.0 s the phones asked (38.8% of the questions sent); refused 58.9% of them; answers in time: median 322.338 ms, 99th percentile 1792.838 ms; every answer: median 337.902 ms, 99th percentile 2789.376 ms; all answers 7858.8 a second; the loop's CPU 96.6%
+both, goodput, all runs: the median of the runs 8316.1 answers in time a second (7761.8 to 8468.0)
+both, answered in time, all runs: the median of the runs 42.1 % of the questions sent (38.8 to 42.6)
+both, refused, all runs: the median of the runs 56.4 % of the questions sent (56.0 to 58.9)
+both, the answers in time, median, all runs: the median of the runs 324.358 ms (307.196 to 337.169)
+both, the answers in time, 99th percentile, all runs: the median of the runs 1896.945 ms (1792.838 to 1920.090)
+both, every answer, in time or not, median, all runs: the median of the runs 337.902 ms (318.864 to 351.392)
+both, every answer, in time or not, 99th percentile, all runs: the median of the runs 2416.062 ms (2247.523 to 2789.376)
+both, all answers, all runs: the median of the runs 8262.6 a second (7858.8 to 8349.9)
+both, the loop's CPU, all runs: the median of the runs 97.1 % of a core (96.6 to 97.25)

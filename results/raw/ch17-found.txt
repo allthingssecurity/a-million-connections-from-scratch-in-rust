@@ -1,0 +1,13 @@
+# mela db; psql (PostgreSQL) 19.0: the notice, then its update, with psql's timing on
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores (8 performance, 4 efficiency), 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+INSERT 0 1
+Timing is on.
+INSERT 0 1
+Time: 3.758 ms
+ id |                       notice                        
+----+-----------------------------------------------------
+  1 | Gudiya, 5 years, red frock: found, with her family.
+(1 row)
+
+Time: 0.123 ms

@@ -1,0 +1,7 @@
+# mela db --work 1500; mela load --db --phones 10000 --threads 4 --open --patience 2000 --carry --reads 90 --for 20 --series --every 500; netstat -an -p tcp after 10 s: the server's lines on port 2354, their Recv-Q added up
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores (8 performance, 4 efficiency), 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+none, 10 s in: 10000 lines; 9303 with bytes waiting; Recv-Q added up: 6170048 bytes; the most on one line: 1359 bytes
+none, 10 s in: mela db: 10.977 s: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+both, 10 s in: 10000 lines; 8224 with bytes waiting; Recv-Q added up: 1160593 bytes; the most on one line: 405 bytes
+both, 10 s in: mela db: 11.018 s: waiting in mela: 225 questions; write queues: 199713 bytes; inbox from other shards: 0; refused: 79340 busy, 0 too late, 0 at the door

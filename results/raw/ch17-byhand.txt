@@ -1,0 +1,32 @@
+# python3 code/ch17-what-goes-wrong/byhand.py --answers (Python 3.15.2)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores (8 performance, 4 efficiency), 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+§17.1 6 arrive a minute, 4 answered: the line grows by 6 - 4 = 2 a minute; after 10 minutes 20 in line, the next waits 20 / 4 = 5 minutes
+§17.1 6 arrive a minute, 4 answered: the line grows by 6 - 4 = 2 a minute; after 60 minutes 120 in line, the next waits 120 / 4 = 30 minutes
+§17.2 calm: 10,000 phones, one question every 2 s: 10,000 / 2 = 5,000 a second
+§17.2 one loop, busy (ch17-capacity.txt): 8,955.3 a second; the calm run asks 5,000 / 8,955.3 = 56% of it
+§17.3 the overload: 10,000 / 0.5 = 20,000 a second, 2.23 times what the loop answers
+§17.3 a point read with its deadline is 73 bytes on the line, an insert 160; 9 reads in 10: 0.9 × 73 + 0.1 × 160 = 81.7 bytes a question
+§17.3 the kernel's rooms, 10 s in (ch17-queue.txt): 6,170,048 bytes / 81.7 = 75,521 questions, 7.6 a phone
+§17.3 a question joining then: 75,521 / 8,955.3 = 8.4 s before its turn
+§17.9 calm (ch17-shed.txt): goodput 4,999.6 a second × 20 s = 99,992 answers in time, of about 100,000 sent (100.0%); refused 0.0%
+§17.9 none (ch17-shed.txt): goodput 2,605.8 a second × 20 s = 52,116 answers in time, of about 400,000 sent (13.1%); refused 0.0%
+§17.9 newest (ch17-shed.txt): goodput 8,778.0 a second × 20 s = 175,560 answers in time, of about 400,000 sent (43.9%); refused 52.8%
+§17.9 oldest (ch17-shed.txt): goodput 8,067.5 a second × 20 s = 161,350 answers in time, of about 400,000 sent (40.3%); refused 57.9%
+§17.9 deadlines (ch17-shed.txt): goodput 4,421.8 a second × 20 s = 88,436 answers in time, of about 400,000 sent (23.0%); refused 58.4%
+§17.9 both (ch17-shed.txt): goodput 8,316.1 a second × 20 s = 166,322 answers in time, of about 400,000 sent (42.1%); refused 56.4%
+§17.5 oldest: 8,067.5 / 8,955.3 = 90% of the loop's busy answers
+§17.5 both: 8,316.1 / 8,955.3 = 93% of the loop's busy answers
+§17.5 half the questions, at most, can be answered: 8,955.3 / 20,000 = 45%
+§17.5 --max-queue 1: up to 10,000 questions waiting across 10,000 phones; at 8,955.3 a second, 10,000 / 8,955.3 = 1.12 s for the last to reach the front
+§17.10 a million phones, one question every 10 s: 1,000,000 / 10 = 100,000 a second; 100,000 / 128,247.6 (chapter 16's four full shards) = 0.78 times
+§17.10 a million phones, one question every 5 s: 1,000,000 / 5 = 200,000 a second; 200,000 / 128,247.6 (chapter 16's four full shards) = 1.56 times
+§17.10 no rules, every 5 s: in flight = 128,364.1 a second × 5.797 s = 744,182
+§17.10 the kernel's rooms at the most: 68,502,965 bytes on 719,858 lines; / 81.7 bytes a question = 838,470 questions
+§17.10 TCP's memory at the most: 883,690 pages × 4,096 bytes = 3.37 GiB
+§17.10 a bound of one question a phone: 1,000,000 phones × 1 / 128,247.6 a second = 7.8 s for the last to reach the front
+§17.10 the rules, every 5 s: 4,904,897 refusals / 30.9 s = 158,735 a second, beside 31,509.4 answers a second
+§17.10 the door: 500,000 phones / 5 s = 100,000 a second, 78% of 128,247.6
+-- answers --
+1. the line grows by 7 - 4 = 3 a minute; after 20 minutes 60 people; the next waits 60 / 4 = 15 minutes
+2. at most 10,000 × 2 = 20,000 questions waiting; at 10,000 a second, 20,000 / 10,000 = 2 s
+3. 40.3% of 400,000 = 161,200 answered in time (ch17-shed.txt, the median of the runs)

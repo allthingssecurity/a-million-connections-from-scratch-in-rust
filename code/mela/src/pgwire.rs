@@ -285,8 +285,18 @@ pub fn empty_query_response() -> Vec<u8> {
 /// `E`: an error, as fields: a letter, then a string. S and V the
 /// severity, C the SQLSTATE code, M the message; a 0 after the last.
 pub fn error_response(code: &str, why: &str) -> Vec<u8> {
+    error_with("ERROR", code, why)
+}
+
+/// Chapter 17: an error that ends the session (severity FATAL), as
+/// PostgreSQL sends when its connections are all taken.
+pub fn fatal_response(code: &str, why: &str) -> Vec<u8> {
+    error_with("FATAL", code, why)
+}
+
+fn error_with(severity: &str, code: &str, why: &str) -> Vec<u8> {
     let mut b = Vec::new();
-    for (field, value) in [(b'S', "ERROR"), (b'V', "ERROR"), (b'C', code)] {
+    for (field, value) in [(b'S', severity), (b'V', severity), (b'C', code)] {
         b.push(field);
         cstr(&mut b, value);
     }

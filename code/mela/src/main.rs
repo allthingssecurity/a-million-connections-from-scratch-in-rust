@@ -1832,11 +1832,17 @@ impl DbOpts {
 fn db(args: &[String]) -> Result<(), String> {
     use mela::store::{Commit, log::Sync};
     echo::set_name("db");
-    let o = db_opts(args, &["--witness", "--show"])?;
+    let o = db_opts(args, &["--witness", "--show", "--deadlines"])?;
     o.check(&[
         "--port",
         "--ports",
         "--dir",
+        "--max-queue",
+        "--shed",
+        "--deadline-ms",
+        "--max-phones",
+        "--max-inbox",
+        "--work",
         "--commit",
         "--every",
         "--memtable-kib",
@@ -1881,7 +1887,10 @@ fn db(args: &[String]) -> Result<(), String> {
         },
         workers,
         show: o.has("--show"),
+        rules: shed_rules(&o)?,
+        work: o.num("--work", 0)?,
     };
+    say_rules(&opts.rules);
     let addrs = o.addrs()?;
     let shards: usize = o.num("--shards", 0)?;
     let locked: usize = o.num("--locked", 0)?;
@@ -1922,6 +1931,63 @@ fn db(args: &[String]) -> Result<(), String> {
         mela::db::line_bytes()
     ));
     mela::db::serve(listeners, opts).map_err(|e| e.to_string())
+}
+
+/// Chapter 17: the rules for saying no early, from `--max-queue N`,
+/// `--shed newest|oldest`, `--deadlines`, `--deadline-ms MS`,
+/// `--max-phones N` and `--max-inbox N`. None given: no rule.
+fn shed_rules(o: &DbOpts) -> Result<mela::shed::Rules, String> {
+    use mela::shed::{Drop, Rules};
+    let opt = |name: &str| -> Result<Option<usize>, String> {
+        o.get(name).map(|_| o.num(name, 0)).transpose()
+    };
+    let drop = match o.get("--shed") {
+        Some(s) => Drop::parse(s).ok_or("--shed newest or oldest")?,
+        None => Drop::Oldest,
+    };
+    let r = Rules {
+        max_queue: opt("--max-queue")?,
+        drop,
+        deadlines: o.has("--deadlines"),
+        deadline_ms: opt("--deadline-ms")?.map(|ms| ms as u64),
+        max_phones: opt("--max-phones")?,
+        max_inbox: opt("--max-inbox")?,
+    };
+    if r.max_queue == Some(0) || r.max_inbox == Some(0) {
+        return Err("--max-queue and --max-inbox from 1".into());
+    }
+    Ok(r)
+}
+
+/// One line saying which rules are on.
+fn say_rules(r: &mela::shed::Rules) {
+    let mut on = Vec::new();
+    if let Some(n) = r.max_queue {
+        on.push(format!(
+            "at most {n} questions waiting a phone, the {} refused",
+            match r.drop {
+                mela::shed::Drop::Newest => "newest",
+                mela::shed::Drop::Oldest => "oldest",
+            }
+        ));
+    }
+    if r.deadlines {
+        on.push("each question's own deadline honoured".to_string());
+    }
+    if let Some(ms) = r.deadline_ms {
+        on.push(format!("{ms} ms for a question without one"));
+    }
+    if let Some(n) = r.max_inbox {
+        on.push(format!("at most {n} questions in a lane to a shard"));
+    }
+    if let Some(n) = r.max_phones {
+        on.push(format!("at most {n} phones, the next told \"too many\""));
+    }
+    if on.is_empty() {
+        echo::say("shedding: none (each phone's questions wait their turn)");
+    } else {
+        echo::say(&format!("shedding: {}", on.join("; ")));
+    }
 }
 
 /// Chapter 15: `mela db --shards N` (one shard of the rows on each of N
@@ -2020,7 +2086,10 @@ fn powercut(args: &[String]) -> Result<(), String> {
 
 /// `mela load --db`: Chetan's phones speaking PostgreSQL's protocol.
 fn db_load(args: &[String]) -> Result<(), String> {
-    let o = db_opts(args, &["--db", "--shard-aware"])?;
+    let o = db_opts(
+        args,
+        &["--db", "--shard-aware", "--open", "--carry", "--series"],
+    )?;
     o.check(&[
         "--port",
         "--ports",
@@ -2036,6 +2105,7 @@ fn db_load(args: &[String]) -> Result<(), String> {
         "--threads",
         "--from-ips",
         "--warm",
+        "--patience",
     ])?;
     let to = o.addrs()?;
     let from_ips: usize = o.num("--from-ips", 0)?;
@@ -2090,13 +2160,24 @@ fn db_load(args: &[String]) -> Result<(), String> {
         shard_aware,
         from_ips,
         warm: o.num("--warm", 0.0)?,
+        open: o.has("--open"),
+        patience_ms: o
+            .get("--patience")
+            .map(|_| o.num("--patience", 0))
+            .transpose()?,
+        carry: o.has("--carry"),
     };
     if opts.warm < 0.0 || opts.warm >= secs || opts.warm > 0.0 && busy == 0 {
         return Err("--warm goes with --busy, from 0 to below --for".into());
     }
+    if opts.carry && opts.patience_ms.is_none() {
+        return Err("--carry writes the phone's patience: --patience MS".into());
+    }
+    let (series, patience) = (o.has("--series"), opts.patience_ms);
     let how = match every {
         Some(ms) => format!(
-            "each phone one query every {ms} ms (offered: {:.0} a second)",
+            "each phone one query every {ms} ms{} (offered: {:.0} a second)",
+            if opts.open { ", answered or not" } else { "" },
             phones as f64 * 1000.0 / ms as f64
         ),
         None => {
@@ -2185,6 +2266,9 @@ fn db_load(args: &[String]) -> Result<(), String> {
         100.0 * c.cpu_secs / c.run_secs.max(1e-9),
         c.resident_kib
     );
+    if let Some(ms) = patience {
+        overload_count(&mut c, ms, series);
+    }
     if let Some(file) = acked {
         let mut s = String::with_capacity(c.acked.len() * 8);
         for id in &c.acked {
@@ -2197,6 +2281,80 @@ fn db_load(args: &[String]) -> Result<(), String> {
         );
     }
     Ok(())
+}
+
+/// Chapter 17: the overload run's count. Second by second (with
+/// `--series`): the questions sent, the answers in time, too late,
+/// refused and cancelled, and the wait of that second's answers. Then
+/// the goodput: answers in time, a second, over the seconds that sent.
+fn overload_count(c: &mut mela::pgload::Counted, patience: u64, series: bool) {
+    let ms = |us: u32| us as f64 / 1000.0;
+    let pick =
+        |t: &[u32], pc: usize| t[(t.len() * pc).div_ceil(100).max(1) - 1];
+    if series {
+        for (i, s) in c.seconds.iter_mut().enumerate() {
+            s.waits.sort_unstable();
+            let waits = if s.waits.is_empty() {
+                "no answers".to_string()
+            } else {
+                format!(
+                    "wait: median {:.1} ms, 99th percentile {:.1} ms",
+                    ms(pick(&s.waits, 50)),
+                    ms(pick(&s.waits, 99))
+                )
+            };
+            println!(
+                "second {:>2}: sent {}, answered in time {}, too late {}, \
+                 refused {}, cancelled {}; {waits}",
+                i + 1,
+                s.sent,
+                s.in_time,
+                s.too_late,
+                s.busy,
+                s.cancelled
+            );
+        }
+    }
+    let secs = c.send_secs.max(1e-9);
+    let inside: u64 = c
+        .seconds
+        .iter()
+        .take(secs.ceil() as usize)
+        .map(|s| s.in_time)
+        .sum();
+    c.in_time_us.sort_unstable();
+    let fast = if c.in_time_us.is_empty() {
+        "none".to_string()
+    } else {
+        format!(
+            "median {:.3} ms, 99th percentile {:.3} ms",
+            ms(pick(&c.in_time_us, 50)),
+            ms(pick(&c.in_time_us, 99))
+        )
+    };
+    let refused = c.busy + c.cancelled;
+    println!(
+        "Chetan's count: patience {patience} ms; answered in time {}, too \
+         late {}; refused {} (busy {}, cancelled past their deadline {}); \
+         no answer by the end {}; turned away at the door {}",
+        c.in_time,
+        c.too_late,
+        refused,
+        c.busy,
+        c.cancelled,
+        c.unanswered,
+        c.turned_away
+    );
+    println!(
+        "Chetan's count: goodput {:.1} answers in time a second, over the \
+         {:.1} s the phones asked ({:.1}% of the questions sent); refused \
+         {:.1}% of them",
+        inside as f64 / secs,
+        secs,
+        100.0 * c.in_time as f64 / c.sent.max(1) as f64,
+        100.0 * refused as f64 / c.sent.max(1) as f64
+    );
+    println!("Chetan's count: the answers in time: {fast}");
 }
 
 /// `mela load --db --check FILE`: after a restart, which acknowledged ids

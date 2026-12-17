@@ -1,0 +1,9 @@
+# mela db --work 1500; mela load --db --phones 10000 --threads 4 --busy 1000 --reads 90 --for 5 (5 runs)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores (8 performance, 4 efficiency), 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+run 1: Chetan's count: 53271 answered (10494.2 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+run 2: Chetan's count: 47274 answered (9248.6 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+run 3: Chetan's count: 46144 answered (8955.3 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+run 4: Chetan's count: 43307 answered (8488.3 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+run 5: Chetan's count: 42883 answered (8367.5 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+busy, one loop, --work 1500, answered, all runs: the median of the runs 8955.3 a second (8367.5 to 10494.2)

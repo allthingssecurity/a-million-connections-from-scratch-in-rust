@@ -1,0 +1,15 @@
+# cargo test --release --lib (shed, db, shards, pgload) (in code/)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores (8 performance, 4 efficiency), 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+test shed::tests::a_deadline_is_checked_at_its_turn ... ok
+test shed::tests::only_questions_count ... ok
+test shed::tests::refusals_keep_their_place ... ok
+test shed::tests::the_door ... ok
+test shards::tests::four_shards_share_the_ids ... ok
+test shed::tests::the_server_deadline_counts_from_the_read ... ok
+test shed::tests::three_questions_room_for_one ... ok
+test shed::tests::errors_keep_their_codes ... ok
+test shed::tests::the_carried_deadline_is_read_and_cut_off ... ok
+test db::tests::the_rules_say_no_early ... ok
+test db::tests::a_session_from_startup_to_terminate ... ok
+test db::tests::three_shards_answer_one_phone ... ok
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 137 filtered out; finished in 0.04s

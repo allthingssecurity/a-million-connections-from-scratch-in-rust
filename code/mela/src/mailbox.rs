@@ -105,6 +105,19 @@ impl<T: Send> Mailbox<T> {
         }
     }
 
+    /// Chapter 17: messages waiting now in the lane from `from` to `to`.
+    pub fn in_lane(&self, from: usize, to: usize) -> usize {
+        self.lane(from, to).len()
+    }
+
+    /// Chapter 17: messages waiting now in every lane to loop `me`.
+    pub fn waiting(&self, me: usize) -> usize {
+        (0..self.n)
+            .filter(|&from| from != me)
+            .map(|from| self.in_lane(from, me))
+            .sum()
+    }
+
     /// What the lanes to loop `me` have carried so far.
     pub fn carried(&self, me: usize) -> Carried {
         Carried {

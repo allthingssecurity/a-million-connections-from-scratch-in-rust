@@ -13,6 +13,7 @@
 
 use crate::cores::{Here, Note};
 use crate::runtime::Loop;
+use crate::shed;
 use crate::store::log::Value;
 use crate::store::{Store, Then};
 use std::cell::{Cell, RefCell};
@@ -43,8 +44,17 @@ pub enum Answer {
 
 /// What goes through the lanes between shards.
 pub enum Msg {
-    Ask { from: usize, token: u64, ask: Ask },
-    Answer { token: u64, answer: Answer },
+    /// Chapter 17: `by`, the asking phone's deadline, travels with it.
+    Ask {
+        from: usize,
+        token: u64,
+        ask: Ask,
+        by: Option<u64>,
+    },
+    Answer {
+        token: u64,
+        answer: Answer,
+    },
 }
 
 /// A query this shard sent away, waiting for its answer.
@@ -72,6 +82,11 @@ struct Gather {
 pub struct Counts {
     pub sent_away: u64,
     pub answered_for_others: u64,
+    /// Chapter 17: questions from other shards found past their deadline
+    /// when taken from the inbox, and questions not sent because the
+    /// owner's inbox from this shard was full.
+    pub late_for_others: u64,
+    pub inbox_full: u64,
 }
 
 /// One shard: its number, its store, and the lanes to the others.
@@ -83,6 +98,11 @@ pub struct Shard {
     waiting: RefCell<HashMap<u64, Waiting>>,
     next: Cell<u64>,
     counts: Cell<Counts>,
+    /// Chapter 17: the deadline of the question the loop is running now
+    /// (set by the server just before it asks the shard), and the most
+    /// questions one lane may hold.
+    pub by: Cell<Option<u64>>,
+    pub max_inbox: Cell<Option<usize>>,
 }
 
 fn text(e: io::Error) -> String {
@@ -90,6 +110,9 @@ fn text(e: io::Error) -> String {
 }
 
 fn error(s: String) -> io::Error {
+    if s == shed::LATE {
+        return shed::late();
+    }
     io::Error::other(s)
 }
 
@@ -103,11 +126,19 @@ impl Shard {
             waiting: RefCell::new(HashMap::new()),
             next: Cell::new(0),
             counts: Cell::new(Counts::default()),
+            by: Cell::new(None),
+            max_inbox: Cell::new(None),
         })
     }
 
     pub fn counts(&self) -> Counts {
         self.counts.get()
+    }
+
+    /// Chapter 17: questions and answers waiting in the lanes to this
+    /// shard.
+    pub fn inbox(&self) -> usize {
+        self.here.mail.waiting(self.me)
     }
 
     fn count(&self, f: impl FnOnce(&mut Counts)) {
@@ -119,6 +150,15 @@ impl Shard {
     /// Sends `ask` to shard `to`, keeping `w` for its answer. If the lane
     /// cannot wake the owner, the query fails here.
     fn send(&self, lp: &mut Loop, to: usize, ask: Ask, w: Waiting) {
+        // Chapter 17: a full inbox at the owner refuses here, at once.
+        let full = self
+            .max_inbox
+            .get()
+            .is_some_and(|max| self.here.mail.in_lane(self.me, to) >= max);
+        if full {
+            self.count(|c| c.inbox_full += 1);
+            return fail(lp, w, shed::BUSY.to_string());
+        }
         let token = self.next.get();
         self.next.set(token + 1);
         self.waiting.borrow_mut().insert(token, w);
@@ -127,6 +167,7 @@ impl Shard {
             from: self.me,
             token,
             ask,
+            by: self.by.get(),
         };
         if let Err(e) = self.here.mail.send(self.me, to, Note::Other(msg)) {
             let w = self.waiting.borrow_mut().remove(&token);
@@ -189,7 +230,27 @@ impl Shard {
     /// store, or the answer to one this shard sent.
     pub fn note(self: &Rc<Shard>, lp: &mut Loop, msg: Msg) {
         match msg {
-            Msg::Ask { from, token, ask } => self.run_for(lp, from, token, ask),
+            Msg::Ask {
+                from,
+                token,
+                ask,
+                by,
+            } => {
+                // Chapter 17: its asker has given up; do not run it.
+                if by.is_some_and(|by| shed::wall_ms() > by) {
+                    self.count(|c| c.late_for_others += 1);
+                    let a = match ask {
+                        Ask::Put(..) => Answer::Done(Err(shed::LATE.into())),
+                        Ask::Get(_) => Answer::Row(Err(shed::LATE.into())),
+                        Ask::Scan(_) => Answer::Rows(Err(shed::LATE.into())),
+                    };
+                    let msg = Msg::Answer { token, answer: a };
+                    let _ =
+                        self.here.mail.send(self.me, from, Note::Other(msg));
+                    return;
+                }
+                self.run_for(lp, from, token, ask)
+            }
             Msg::Answer { token, answer: a } => {
                 let w = self.waiting.borrow_mut().remove(&token);
                 if let Some(w) = w {

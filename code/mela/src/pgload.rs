@@ -12,16 +12,29 @@
 //!
 //! Each query is an INSERT of a notice under a new id, or a point SELECT
 //! of an id this run inserted, chosen at random by `reads_percent`.
+//!
+//! Chapter 17 adds the phones of the overload run:
+//!
+//! - **open** (`open`): a phone asks on its turn even when its last
+//!   answer has not come, as an app on a timer does; the questions queue
+//!   on the line, and the answers come back in the order asked;
+//! - **patience** (`patience_ms`): a phone gives up on a question after
+//!   that long; an answer after it is counted "too late", and only the
+//!   answers in time count as goodput;
+//! - **carry** (`carry`): each question carries its deadline, the time
+//!   the phone will give up, as a comment at its end (`shed.rs`).
 
 use crate::buffer::{InBuf, WriteQueue};
 use crate::echo::GUDIYA;
 use crate::pgwire;
 use crate::runtime::Loop;
+use crate::shed;
 use crate::sys::connect::connect_from;
 use crate::sys::cpu::thread_cpu;
 use crate::sys::memory::resident_kib;
 use crate::timer::Dice;
 use std::cell::RefCell;
+use std::collections::VecDeque;
 use std::io::{self, ErrorKind, Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpStream};
 use std::os::fd::{AsRawFd, RawFd};
@@ -67,6 +80,12 @@ pub struct Options {
     /// the window (`window_*` below), so that the window sees the phones
     /// only once each has asked again many times.
     pub warm: f64,
+    /// Chapter 17: ask on every turn, answered or not.
+    pub open: bool,
+    /// Chapter 17: give up on a question after this many ms.
+    pub patience_ms: Option<u64>,
+    /// Chapter 17: write the deadline at the end of each question.
+    pub carry: bool,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -85,6 +104,23 @@ struct Phone {
     out: WriteQueue,
     state: State,
     failed: bool,
+    /// Chapter 17: the questions out, oldest first (when each was sent,
+    /// and the id if an INSERT), and the SQLSTATE of an error that came
+    /// for the front one.
+    asked: VecDeque<(Instant, Option<i64>)>,
+    error: Option<[u8; 5]>,
+}
+
+/// Chapter 17: what one second of the run brought back.
+#[derive(Clone, Debug, Default)]
+pub struct Second {
+    pub sent: u64,
+    pub in_time: u64,
+    pub too_late: u64,
+    pub busy: u64,
+    pub cancelled: u64,
+    /// The waits of the answers that came this second, in µs.
+    pub waits: Vec<u32>,
 }
 
 /// What the phones counted.
@@ -119,6 +155,20 @@ pub struct Counted {
     pub run_secs: f64,
     pub resident_kib: u64,
     pub threads: usize,
+    /// Chapter 17: answers within the phone's patience and after it,
+    /// refusals (53000), questions cancelled past their deadline
+    /// (57014), phones turned away at the door (53300), questions with
+    /// no answer when the run ended; the waits of the answers in time;
+    /// the run second by second; the seconds that sent.
+    pub in_time: u64,
+    pub too_late: u64,
+    pub busy: u64,
+    pub cancelled: u64,
+    pub turned_away: usize,
+    pub unanswered: u64,
+    pub in_time_us: Vec<u32>,
+    pub seconds: Vec<Second>,
+    pub send_secs: f64,
 }
 
 struct Tool {
@@ -133,6 +183,8 @@ struct Tool {
     stop_sending: bool,
     /// Chapter 16: answers from this moment on are in the window.
     window_from: Option<Instant>,
+    /// When the questions started (chapter 17's seconds count from it).
+    start: Option<Instant>,
     /// Phones waiting for their startup's answer, and phones gone.
     starting: usize,
     gone: usize,
@@ -187,6 +239,25 @@ pub fn run(opts: Options) -> io::Result<Counted> {
         all.read_us.extend(c.read_us);
         all.acked.extend(c.acked);
         all.cpu_secs += c.cpu_secs;
+        all.in_time += c.in_time;
+        all.too_late += c.too_late;
+        all.busy += c.busy;
+        all.cancelled += c.cancelled;
+        all.turned_away += c.turned_away;
+        all.unanswered += c.unanswered;
+        all.in_time_us.extend(c.in_time_us);
+        all.send_secs = all.send_secs.max(c.send_secs);
+        if all.seconds.len() < c.seconds.len() {
+            all.seconds.resize(c.seconds.len(), Second::default());
+        }
+        for (a, b) in all.seconds.iter_mut().zip(c.seconds) {
+            a.sent += b.sent;
+            a.in_time += b.in_time;
+            a.too_late += b.too_late;
+            a.busy += b.busy;
+            a.cancelled += b.cancelled;
+            a.waits.extend(b.waits);
+        }
         all.run_secs = all.run_secs.max(c.run_secs);
     }
     all.threads = threads;
@@ -216,6 +287,7 @@ fn run_one(opts: Options, all_ready: Arc<Barrier>) -> io::Result<Counted> {
         inserted: vec![Vec::new(); shards],
         stop_sending: false,
         window_from: None,
+        start: None,
         starting: 0,
         gone: 0,
     }));
@@ -288,6 +360,7 @@ fn run_one(opts: Options, all_ready: Arc<Barrier>) -> io::Result<Counted> {
         tool.borrow_mut().window_from =
             Some(start + Duration::from_secs_f64(warm));
     }
+    tool.borrow_mut().start = Some(start);
     let (secs, every, busy) = {
         let tl = tool.borrow();
         (tl.opts.secs, tl.opts.every, tl.opts.busy)
@@ -302,10 +375,14 @@ fn run_one(opts: Options, all_ready: Arc<Barrier>) -> io::Result<Counted> {
             // Every phone once every `ms`: by now, this many turns.
             let ms_since = start.elapsed().as_secs_f64() * 1000.0;
             let due = (ms_since * n as f64 / ms as f64) as u64;
+            let open = tool.borrow().opts.open;
             while turns_sent < due {
                 let k = (turns_sent % n as u64) as usize;
-                let waiting =
-                    matches!(tool.borrow().phones[k].state, State::Waiting(..));
+                let waiting = !open
+                    && matches!(
+                        tool.borrow().phones[k].state,
+                        State::Waiting(..)
+                    );
                 if waiting {
                     tool.borrow_mut().counted.late += 1;
                 } else {
@@ -319,6 +396,7 @@ fn run_one(opts: Options, all_ready: Arc<Barrier>) -> io::Result<Counted> {
         lp.turn(true)?;
     }
     tool.borrow_mut().stop_sending = true;
+    let send_secs = start.elapsed().as_secs_f64();
     // The replies still on their way: at most 10 s more.
     let t = Instant::now();
     while outstanding(&tool) > 0 && t.elapsed() < Duration::from_secs(10) {
@@ -332,7 +410,78 @@ fn run_one(opts: Options, all_ready: Arc<Barrier>) -> io::Result<Counted> {
     tl.counted.resident_kib = resident_kib().unwrap_or(0);
     tl.counted.threads = 1;
     tl.counted.lost_lines = tl.phones.iter().filter(|p| p.failed).count();
+    tl.counted.unanswered =
+        tl.phones.iter().map(|p| p.asked.len() as u64).sum();
+    tl.counted.send_secs = send_secs;
     Ok(std::mem::take(&mut tl.counted))
+}
+
+impl Tool {
+    /// The second of the run now, counted from the first question; the
+    /// seconds before it go to second 0.
+    fn second(&mut self) -> usize {
+        let s = self.start.map_or(0, |t| t.elapsed().as_secs() as usize);
+        if self.counted.seconds.len() <= s {
+            self.counted.seconds.resize(s + 1, Second::default());
+        }
+        s
+    }
+
+    /// A question's answer came: counted by what it was and when.
+    fn answered(
+        &mut self,
+        sent: Instant,
+        id: Option<i64>,
+        error: Option<[u8; 5]>,
+    ) {
+        let us = sent.elapsed().as_micros().min(u32::MAX as u128) as u32;
+        let sec = self.second();
+        let c = &mut self.counted;
+        match error.as_ref().map(|e| &e[..]) {
+            Some(b"53000") => {
+                c.busy += 1;
+                c.seconds[sec].busy += 1;
+            }
+            Some(b"57014") => {
+                c.cancelled += 1;
+                c.seconds[sec].cancelled += 1;
+            }
+            Some(_) => c.errors += 1,
+            None => {
+                c.took_us.push(us);
+                match id {
+                    Some(_) => c.insert_us.push(us),
+                    None => c.read_us.push(us),
+                }
+                c.answered += 1;
+                c.seconds[sec].waits.push(us);
+                let late = self
+                    .opts
+                    .patience_ms
+                    .is_some_and(|ms| u64::from(us) > ms * 1000);
+                if late {
+                    c.too_late += 1;
+                    c.seconds[sec].too_late += 1;
+                } else {
+                    c.in_time += 1;
+                    c.in_time_us.push(us);
+                    c.seconds[sec].in_time += 1;
+                }
+            }
+        }
+    }
+}
+
+/// The SQLSTATE code in an ErrorResponse's body (its `C` field), or
+/// "?????".
+fn sqlstate(body: &[u8]) -> [u8; 5] {
+    let mut code = *b"?????";
+    for f in body.split(|b| *b == 0) {
+        if f.len() == 6 && f[0] == b'C' {
+            code.copy_from_slice(&f[1..]);
+        }
+    }
+    code
 }
 
 /// One phone: connect (from a 127.1.0.x address when asked), send the
@@ -359,6 +508,8 @@ fn call(
         out: WriteQueue::default(),
         state: State::Starting,
         failed: false,
+        asked: VecDeque::new(),
+        error: None,
     })
 }
 
@@ -387,7 +538,10 @@ fn outstanding(tool: &Shared) -> usize {
 fn ask(lp: &mut Loop, tool: &Shared, k: usize) {
     {
         let tl = &mut *tool.borrow_mut();
-        if tl.phones[k].state != State::Idle || tl.stop_sending {
+        let state = tl.phones[k].state;
+        let free = state == State::Idle
+            || (tl.opts.open && matches!(state, State::Waiting(..)));
+        if !free || tl.stop_sending {
             return;
         }
         let shards = tl.next_id.len();
@@ -410,9 +564,18 @@ fn ask(lp: &mut Loop, tool: &Shared, k: usize) {
             )
         };
         tl.counted.sent += 1;
+        let sec = tl.second();
+        tl.counted.seconds[sec].sent += 1;
+        // Chapter 17: the time this phone will give up, written on it.
+        let sql = match (tl.opts.carry, tl.opts.patience_ms) {
+            (true, Some(ms)) => sql + &shed::comment(shed::wall_ms() + ms),
+            _ => sql,
+        };
         let p = &mut tl.phones[k];
         p.out.push(pgwire::query(&sql));
-        p.state = State::Waiting(Instant::now(), id);
+        let now = Instant::now();
+        p.asked.push_back((now, id));
+        p.state = State::Waiting(now, id);
     }
     serve(lp, tool, k);
 }
@@ -456,9 +619,17 @@ fn serve(lp: &mut Loop, tool: &Shared, k: usize) {
             };
             let (kind, body) = m;
             let state = tl.phones[k].state;
+            let front = tl.phones[k].asked.front().copied();
             match (kind, state) {
-                (b'E', _) => tl.counted.errors += 1,
-                (b'C', State::Waiting(_, Some(id))) => {
+                (b'E', _) => {
+                    let code = sqlstate(&body);
+                    if state == State::Starting && &code == b"53300" {
+                        tl.counted.turned_away += 1;
+                    }
+                    tl.phones[k].error = Some(code);
+                }
+                (b'C', State::Waiting(..)) if front.is_some() => {
+                    let id = front.and_then(|f| f.1).unwrap_or(0);
                     if body.starts_with(b"INSERT") {
                         let s = k % tl.inserted.len();
                         tl.inserted[s].push(id);
@@ -472,22 +643,27 @@ fn serve(lp: &mut Loop, tool: &Shared, k: usize) {
                     tl.starting -= 1;
                     tl.phones[k].state = State::Idle;
                 }
-                (b'Z', State::Waiting(sent, _)) => {
-                    let us = sent.elapsed().as_micros().min(u32::MAX as u128);
-                    tl.counted.took_us.push(us as u32);
-                    let in_window = !tl.stop_sending
-                        && tl.window_from.is_some_and(|w| Instant::now() >= w);
-                    if in_window {
+                (b'Z', State::Waiting(..)) => {
+                    let p = &mut tl.phones[k];
+                    let (Some((sent, id)), error) =
+                        (p.asked.pop_front(), p.error.take())
+                    else {
+                        continue;
+                    };
+                    p.state = match p.asked.front() {
+                        Some(&(t, id)) => State::Waiting(t, id),
+                        None => State::Idle,
+                    };
+                    if error.is_none()
+                        && !tl.stop_sending
+                        && tl.window_from.is_some_and(|w| Instant::now() >= w)
+                    {
+                        let us =
+                            sent.elapsed().as_micros().min(u32::MAX as u128);
                         tl.counted.window_answered += 1;
                         tl.counted.window_us.push(us as u32);
                     }
-                    match state {
-                        State::Waiting(_, Some(_)) => &mut tl.counted.insert_us,
-                        _ => &mut tl.counted.read_us,
-                    }
-                    .push(us as u32);
-                    tl.counted.answered += 1;
-                    tl.phones[k].state = State::Idle;
+                    tl.answered(sent, id, error);
                     again_now = k < tl.opts.busy;
                 }
                 _ => {}

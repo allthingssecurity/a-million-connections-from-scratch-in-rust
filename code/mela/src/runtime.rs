@@ -235,6 +235,12 @@ impl Loop {
     /// Calls `f` on the next turn, which will not sleep: a way to go on
     /// later without calling yourself again and again, and without making
     /// every other line wait while you do.
+    /// How many turns the loop has made (chapter 17: one question a
+    /// phone a turn).
+    pub fn turns(&self) -> u64 {
+        self.counts.wakeups
+    }
+
     pub fn soon(&mut self, f: Callback) {
         self.due.push(f);
     }

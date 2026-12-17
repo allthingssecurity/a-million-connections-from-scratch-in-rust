@@ -1,0 +1,760 @@
+# mela db --shards 4 [RULES]; mela load --db --phones 1000000 --from-ips 64 --threads 4 --open --patience 2000 --carry --reads 90 --for 30 --series --every MS; the samples every 2 s (one run each: a run takes several minutes)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+# the server pinned to CPUs 0-3 (taskset -c 0-3), the load tool to CPUs 4-7 (taskset -c 4-7)
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+tcp_mem (pages of 4 KiB): 189594	252793	379188
+== every 10000 ms, none: mela db --shards 4 
+Chetan's count: 1000000 phones connected, 0 refused; 1000000 ready (startup answered), all in 8.780 s
+Chetan's count: for 30 s, each phone one query every 10000 ms, answered or not (offered: 100000 a second); 301765 inserts and 2698229 point reads sent
+Chetan's count: 2999994 answered (99981.5 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+Chetan's count: each answered in: median 0.505 ms, 99th percentile 11.578 ms, highest 204.693 ms; average 1.381 ms
+Chetan's count: inserts: median 1.937 ms, 99th percentile 20.806 ms, highest 166.260 ms; point reads: median 0.408 ms, 99th percentile 10.677 ms, highest 204.693 ms
+Chetan's tool: 4 threads, 44.01 CPU-seconds in 30.0 s (146.7% of a core); resident 395908 KiB
+second  1: sent 99928, answered in time 99786, too late 0, refused 0, cancelled 0; wait: median 0.4 ms, 99th percentile 7.2 ms
+second  2: sent 100045, answered in time 100124, too late 0, refused 0, cancelled 0; wait: median 0.3 ms, 99th percentile 4.5 ms
+second  3: sent 99957, answered in time 99980, too late 0, refused 0, cancelled 0; wait: median 0.4 ms, 99th percentile 6.9 ms
+second  4: sent 100064, answered in time 100050, too late 0, refused 0, cancelled 0; wait: median 0.5 ms, 99th percentile 13.9 ms
+second  5: sent 99998, answered in time 100008, too late 0, refused 0, cancelled 0; wait: median 0.4 ms, 99th percentile 6.3 ms
+second  6: sent 100000, answered in time 99973, too late 0, refused 0, cancelled 0; wait: median 0.4 ms, 99th percentile 4.7 ms
+second  7: sent 99955, answered in time 99997, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 5.8 ms
+second  8: sent 100023, answered in time 100021, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 3.7 ms
+second  9: sent 100022, answered in time 100013, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 3.6 ms
+second 10: sent 100000, answered in time 100015, too late 0, refused 0, cancelled 0; wait: median 0.1 ms, 99th percentile 70.1 ms
+second 11: sent 99984, answered in time 99958, too late 0, refused 0, cancelled 0; wait: median 0.5 ms, 99th percentile 6.0 ms
+second 12: sent 100017, answered in time 99988, too late 0, refused 0, cancelled 0; wait: median 0.7 ms, 99th percentile 11.8 ms
+second 13: sent 99996, answered in time 100048, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 3.1 ms
+second 14: sent 100002, answered in time 99989, too late 0, refused 0, cancelled 0; wait: median 0.3 ms, 99th percentile 4.6 ms
+second 15: sent 100004, answered in time 99992, too late 0, refused 0, cancelled 0; wait: median 0.3 ms, 99th percentile 4.7 ms
+second 16: sent 99999, answered in time 96717, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 39.1 ms
+second 17: sent 99994, answered in time 103259, too late 0, refused 0, cancelled 0; wait: median 1.2 ms, 99th percentile 42.7 ms
+second 18: sent 100002, answered in time 100009, too late 0, refused 0, cancelled 0; wait: median 0.7 ms, 99th percentile 11.0 ms
+second 19: sent 100006, answered in time 100013, too late 0, refused 0, cancelled 0; wait: median 0.4 ms, 99th percentile 4.1 ms
+second 20: sent 99930, answered in time 99943, too late 0, refused 0, cancelled 0; wait: median 0.5 ms, 99th percentile 9.2 ms
+second 21: sent 100051, answered in time 99876, too late 0, refused 0, cancelled 0; wait: median 2.7 ms, 99th percentile 18.2 ms
+second 22: sent 100015, answered in time 100191, too late 0, refused 0, cancelled 0; wait: median 1.2 ms, 99th percentile 9.9 ms
+second 23: sent 99965, answered in time 99938, too late 0, refused 0, cancelled 0; wait: median 0.9 ms, 99th percentile 5.9 ms
+second 24: sent 100015, answered in time 99927, too late 0, refused 0, cancelled 0; wait: median 1.5 ms, 99th percentile 11.9 ms
+second 25: sent 100020, answered in time 100091, too late 0, refused 0, cancelled 0; wait: median 1.1 ms, 99th percentile 12.7 ms
+second 26: sent 99996, answered in time 100026, too late 0, refused 0, cancelled 0; wait: median 0.8 ms, 99th percentile 9.6 ms
+second 27: sent 99999, answered in time 100015, too late 0, refused 0, cancelled 0; wait: median 1.0 ms, 99th percentile 9.6 ms
+second 28: sent 100007, answered in time 99990, too late 0, refused 0, cancelled 0; wait: median 1.0 ms, 99th percentile 20.8 ms
+second 29: sent 99999, answered in time 99742, too late 0, refused 0, cancelled 0; wait: median 0.6 ms, 99th percentile 12.9 ms
+second 30: sent 100000, answered in time 100272, too late 0, refused 0, cancelled 0; wait: median 0.4 ms, 99th percentile 4.2 ms
+second 31: sent 1, answered in time 43, too late 0, refused 0, cancelled 0; wait: median 2.1 ms, 99th percentile 4.5 ms
+Chetan's count: patience 2000 ms; answered in time 2999994, too late 0; refused 0 (busy 0, cancelled past their deadline 0); no answer by the end 0; turned away at the door 0
+Chetan's count: goodput 99987.7 answers in time a second, over the 30.0 s the phones asked (100.0% of the questions sent); refused 0.0% of them
+Chetan's count: the answers in time: median 0.505 ms, 99th percentile 11.578 ms
+the server: VmHWM 750132 kB (the most it held)
+-- the server's reports, every fifth second
+mela db: 0.000 s: shedding: none (each phone's questions wait their turn)
+mela db: 0.000 s: db on 127.0.0.1:10050, epoll underneath; 4 shards, one loop each; id N belongs to shard N mod 4; shard k's store in code/lab/out/ch17/data-m-none/shard-k, group commit; accept: reuseport: a listener of its own in each loop; 4 workers a shard
+mela db: 0.001 s: shard 2: store in code/lab/out/ch17/data-m-none/shard-2; 0 SSTables (0 rows); commit log: 0 segments replayed (0 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.001 s: shard 0: store in code/lab/out/ch17/data-m-none/shard-0; 0 SSTables (0 rows); commit log: 0 segments replayed (0 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.001 s: shard 1: store in code/lab/out/ch17/data-m-none/shard-1; 0 SSTables (0 rows); commit log: 0 segments replayed (0 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.001 s: shard 3: store in code/lab/out/ch17/data-m-none/shard-3; 0 SSTables (0 rows); commit log: 0 segments replayed (0 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 5.003 s: 4 loops: on the line [130623 131056 131113 131239]; phones given [167662 167906 168200 168438]; calls taken [167662 167906 168200 168438]; listener lit [31008 28147 26537 31036], found nothing [0 0 0 0]; answers [0 0 0 0]; CPU [58% 61% 47% 55%]; resident 419656 KiB
+mela db: 5.003 s: shard 3: phones on the line: 168449, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 55.2% of a core; resident 419664 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 5.003 s: shard 3: waiting in mela: 0 questions; write queues: 2387 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 5.005 s: shard 0: phones on the line: 167712, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 51.7% of a core; resident 419728 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 5.005 s: shard 0: waiting in mela: 0 questions; write queues: 1085 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 5.012 s: shard 2: phones on the line: 168453, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 71.9% of a core; resident 420056 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 5.012 s: shard 2: waiting in mela: 0 questions; write queues: 1085 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 5.012 s: shard 1: phones on the line: 168166, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 63.1% of a core; resident 420076 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 5.012 s: shard 1: waiting in mela: 0 questions; write queues: 217 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 10.006 s: 4 loops: on the line [249702 249764 250462 250072]; phones given [249702 249764 250462 250072]; calls taken [249702 249764 250462 250072]; listener lit [51056 49008 48114 51147], found nothing [0 0 0 0]; answers [0 0 0 0]; CPU [25% 24% 27% 0%]; resident 604772 KiB
+mela db: 10.006 s: shard 3: phones on the line: 250072, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 0.0% of a core; resident 604776 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 10.006 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 10.007 s: shard 0: phones on the line: 249702, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 0.0% of a core; resident 604776 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 10.007 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 10.014 s: shard 2: phones on the line: 250462, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 0.0% of a core; resident 604776 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 10.014 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 10.014 s: shard 1: phones on the line: 249764, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 0.0% of a core; resident 604776 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 10.014 s: shard 1: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 15.006 s: 4 loops: on the line [249702 249764 250462 250072]; phones given [249702 249764 250462 250072]; calls taken [249702 249764 250462 250072]; listener lit [51056 49008 48114 51147], found nothing [0 0 0 0]; answers [40367 40701 40654 40411]; CPU [60% 60% 59% 61%]; resident 630140 KiB
+mela db: 15.007 s: shard 3: phones on the line: 250072, queries: 65526 (25116 a second), writes: 6616 (2411 a second), syncs: 2373 (2.5 writes a sync); memtable rows: 6616, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 56.0% of a core; resident 630144 KiB; sent to other shards: 49224, answered for other shards: 49123
+mela db: 15.007 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 1; refused: 0 busy, 0 too late, 0 at the door
+mela db: 15.008 s: shard 0: phones on the line: 249702, queries: 65328 (24963 a second), writes: 6615 (2411 a second), syncs: 2360 (2.6 writes a sync); memtable rows: 6615, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 55.3% of a core; resident 630144 KiB; sent to other shards: 49053, answered for other shards: 48896
+mela db: 15.008 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 15.019 s: shard 2: phones on the line: 250462, queries: 65506 (24852 a second), writes: 6645 (2427 a second), syncs: 2337 (2.6 writes a sync); memtable rows: 6645, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 55.3% of a core; resident 630252 KiB; sent to other shards: 48918, answered for other shards: 49331
+mela db: 15.019 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 4; refused: 0 busy, 0 too late, 0 at the door
+mela db: 15.019 s: shard 1: phones on the line: 249764, queries: 65738 (25045 a second), writes: 6646 (2430 a second), syncs: 2380 (2.5 writes a sync); memtable rows: 6646, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 56.5% of a core; resident 630252 KiB; sent to other shards: 49370, answered for other shards: 49194
+mela db: 15.019 s: shard 1: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 2; refused: 0 busy, 0 too late, 0 at the door
+mela db: 20.007 s: shard 3: phones on the line: 250072, queries: 190655 (24848 a second), writes: 19417 (2578 a second), syncs: 7496 (2.4 writes a sync); memtable rows: 19417, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 56.5% of a core; resident 677884 KiB; sent to other shards: 143034, answered for other shards: 142966
+mela db: 20.007 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 4; refused: 0 busy, 0 too late, 0 at the door
+mela db: 20.007 s: 4 loops: on the line [249702 249764 250462 250072]; phones given [249702 249764 250462 250072]; calls taken [249702 249764 250462 250072]; listener lit [51056 49008 48114 51147], found nothing [0 0 0 0]; answers [164968 165585 165746 190655]; CPU [56% 55% 55% 112%]; resident 677884 KiB
+mela db: 20.008 s: shard 0: phones on the line: 249702, queries: 190065 (25097 a second), writes: 19417 (2580 a second), syncs: 7469 (2.4 writes a sync); memtable rows: 19417, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 57.0% of a core; resident 677888 KiB; sent to other shards: 142686, answered for other shards: 142994
+mela db: 20.008 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 3; refused: 0 busy, 0 too late, 0 at the door
+mela db: 20.019 s: shard 1: phones on the line: 249764, queries: 190553 (24967 a second), writes: 19445 (2571 a second), syncs: 7474 (2.4 writes a sync); memtable rows: 19445, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 56.1% of a core; resident 677988 KiB; sent to other shards: 142950, answered for other shards: 142683
+mela db: 20.019 s: shard 1: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 4; refused: 0 busy, 0 too late, 0 at the door
+mela db: 20.019 s: shard 2: phones on the line: 250462, queries: 190842 (25095 a second), writes: 19444 (2570 a second), syncs: 7394 (2.4 writes a sync); memtable rows: 19444, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 56.2% of a core; resident 677992 KiB; sent to other shards: 143065, answered for other shards: 143095
+mela db: 20.019 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 25.007 s: shard 3: phones on the line: 250072, queries: 315597 (25121 a second), writes: 32084 (2572 a second), syncs: 12481 (2.8 writes a sync); memtable rows: 32084, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 63.3% of a core; resident 714644 KiB; sent to other shards: 236641, answered for other shards: 237368
+mela db: 25.007 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 25.008 s: shard 0: phones on the line: 249702, queries: 315031 (24960 a second), writes: 32086 (2572 a second), syncs: 12398 (2.8 writes a sync); memtable rows: 32086, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 60.4% of a core; resident 714656 KiB; sent to other shards: 236474, answered for other shards: 236537
+mela db: 25.008 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 7; refused: 0 busy, 0 too late, 0 at the door
+mela db: 25.009 s: 4 loops: on the line [249702 249764 250462 250072]; phones given [249702 249764 250462 250072]; calls taken [249702 249764 250462 250072]; listener lit [51056 49008 48114 51147], found nothing [0 0 0 0]; answers [315031 290455 291136 315597]; CPU [60% 59% 58% 63%]; resident 714656 KiB
+mela db: 25.019 s: shard 1: phones on the line: 249764, queries: 315500 (25043 a second), writes: 32113 (2574 a second), syncs: 12439 (2.6 writes a sync); memtable rows: 32113, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 63.7% of a core; resident 714708 KiB; sent to other shards: 236958, answered for other shards: 236629
+mela db: 25.019 s: shard 1: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 3; refused: 0 busy, 0 too late, 0 at the door
+mela db: 25.019 s: shard 2: phones on the line: 250462, queries: 315992 (24878 a second), writes: 32113 (2577 a second), syncs: 12329 (2.7 writes a sync); memtable rows: 32113, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 61.8% of a core; resident 714708 KiB; sent to other shards: 236831, answered for other shards: 236383
+mela db: 25.019 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 2; refused: 0 busy, 0 too late, 0 at the door
+mela db: 30.007 s: shard 3: phones on the line: 250072, queries: 440728 (24869 a second), writes: 44553 (2499 a second), syncs: 17545 (2.5 writes a sync); memtable rows: 4221, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 56.1% of a core; resident 744596 KiB; sent to other shards: 330445, answered for other shards: 331124
+mela db: 30.007 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 30.008 s: shard 0: phones on the line: 249702, queries: 439768 (25098 a second), writes: 44554 (2496 a second), syncs: 17339 (2.6 writes a sync); memtable rows: 4224, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 55.5% of a core; resident 744596 KiB; sent to other shards: 330034, answered for other shards: 330133
+mela db: 30.008 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 23; refused: 0 busy, 0 too late, 0 at the door
+mela db: 30.009 s: 4 loops: on the line [249702 249764 250462 250072]; phones given [249702 249764 250462 250072]; calls taken [249702 249764 250462 250072]; listener lit [51056 49008 48114 51147], found nothing [0 0 0 0]; answers [439768 415349 416216 440728]; CPU [56% 58% 58% 56%]; resident 744596 KiB
+mela db: 30.019 s: shard 1: phones on the line: 249764, queries: 440320 (24967 a second), writes: 44589 (2507 a second), syncs: 17366 (2.8 writes a sync); memtable rows: 4259, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 56.3% of a core; resident 744596 KiB; sent to other shards: 330411, answered for other shards: 330624
+mela db: 30.019 s: shard 1: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 2; refused: 0 busy, 0 too late, 0 at the door
+mela db: 30.020 s: shard 2: phones on the line: 250462, queries: 441303 (25102 a second), writes: 44586 (2506 a second), syncs: 17349 (2.6 writes a sync); memtable rows: 4254, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 56.8% of a core; resident 744596 KiB; sent to other shards: 330812, answered for other shards: 329767
+mela db: 30.020 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 21; refused: 0 busy, 0 too late, 0 at the door
+mela db: 35.007 s: shard 3: phones on the line: 250072, queries: 565670 (25121 a second), writes: 56996 (2483 a second), syncs: 22613 (2.3 writes a sync); memtable rows: 16664, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 63.1% of a core; resident 744596 KiB; sent to other shards: 424070, answered for other shards: 424873
+mela db: 35.007 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 35.010 s: 4 loops: on the line [249702 249764 250462 250072]; phones given [249702 249764 250462 250072]; calls taken [249702 249764 250462 250072]; listener lit [51056 49008 48114 51147], found nothing [0 0 0 0]; answers [539843 540248 541813 565670]; CPU [64% 64% 63% 63%]; resident 744596 KiB
+mela db: 35.011 s: shard 0: phones on the line: 249702, queries: 564804 (24957 a second), writes: 57002 (2479 a second), syncs: 22338 (2.3 writes a sync); memtable rows: 16672, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 62.8% of a core; resident 744596 KiB; sent to other shards: 423843, answered for other shards: 423675
+mela db: 35.011 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 4; refused: 0 busy, 0 too late, 0 at the door
+mela db: 35.020 s: shard 1: phones on the line: 249764, queries: 565295 (25047 a second), writes: 57022 (2476 a second), syncs: 22418 (2.3 writes a sync); memtable rows: 16692, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 62.0% of a core; resident 744596 KiB; sent to other shards: 424142, answered for other shards: 424304
+mela db: 35.020 s: shard 1: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 4; refused: 0 busy, 0 too late, 0 at the door
+mela db: 35.029 s: shard 2: phones on the line: 250462, queries: 566673 (24867 a second), writes: 57045 (2473 a second), syncs: 22455 (2.3 writes a sync); memtable rows: 16713, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 61.9% of a core; resident 744596 KiB; sent to other shards: 424855, answered for other shards: 424067
+mela db: 35.029 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 7; refused: 0 busy, 0 too late, 0 at the door
+mela db: 40.009 s: shard 3: phones on the line: 250072, queries: 690833 (24851 a second), writes: 69373 (2458 a second), syncs: 27158 (2.8 writes a sync); memtable rows: 29041, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 58.1% of a core; resident 747388 KiB; sent to other shards: 518151, answered for other shards: 518608
+mela db: 40.009 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 14; refused: 0 busy, 0 too late, 0 at the door
+mela db: 40.010 s: 4 loops: on the line [249702 249764 250462 250072]; phones given [249702 249764 250462 250072]; calls taken [249702 249764 250462 250072]; listener lit [51056 49008 48114 51147], found nothing [0 0 0 0]; answers [664518 665171 666868 690833]; CPU [55% 58% 57% 58%]; resident 747388 KiB
+mela db: 40.014 s: shard 0: phones on the line: 249702, queries: 689614 (25100 a second), writes: 69393 (2464 a second), syncs: 26861 (2.9 writes a sync); memtable rows: 29063, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 56.7% of a core; resident 747388 KiB; sent to other shards: 517342, answered for other shards: 517886
+mela db: 40.014 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 4; refused: 0 busy, 0 too late, 0 at the door
+mela db: 40.022 s: shard 1: phones on the line: 249764, queries: 690151 (24979 a second), writes: 69419 (2475 a second), syncs: 26990 (3.0 writes a sync); memtable rows: 29089, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 55.7% of a core; resident 747400 KiB; sent to other shards: 517703, answered for other shards: 518123
+mela db: 40.022 s: shard 1: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 3; refused: 0 busy, 0 too late, 0 at the door
+mela db: 40.028 s: shard 2: phones on the line: 250462, queries: 692007 (25141 a second), writes: 69433 (2469 a second), syncs: 27063 (3.0 writes a sync); memtable rows: 29101, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 55.3% of a core; resident 747408 KiB; sent to other shards: 518739, answered for other shards: 517307
+mela db: 40.028 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 1; refused: 0 busy, 0 too late, 0 at the door
+mela db: 45.012 s: 4 loops: on the line [172492 173635 171789 172461]; phones given [249702 249764 250462 250072]; calls taken [249702 249764 250462 250072]; listener lit [51056 49008 48114 51147], found nothing [0 0 0 0]; answers [749105 749289 751384 750216]; CPU [94% 89% 95% 95%]; resident 749676 KiB
+mela db: 45.069 s: shard 3: phones on the line: 114093, queries: 750216 (0 a second), writes: 75441 (0 a second), syncs: 29618 (no syncs); memtable rows: 35109, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 94.0% of a core; resident 749676 KiB; sent to other shards: 562677, answered for other shards: 563323
+mela db: 45.069 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 45.089 s: shard 0: phones on the line: 109004, queries: 749105 (0 a second), writes: 75440 (0 a second), syncs: 29322 (no syncs); memtable rows: 35110, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 99.3% of a core; resident 749676 KiB; sent to other shards: 561840, answered for other shards: 562388
+mela db: 45.089 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 45.095 s: shard 1: phones on the line: 118339, queries: 749289 (0 a second), writes: 75443 (0 a second), syncs: 29423 (no syncs); memtable rows: 35113, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 89.1% of a core; resident 749676 KiB; sent to other shards: 562144, answered for other shards: 562654
+mela db: 45.095 s: shard 1: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 45.151 s: shard 2: phones on the line: 114445, queries: 751384 (0 a second), writes: 75441 (0 a second), syncs: 29474 (no syncs); memtable rows: 35109, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 92.7% of a core; resident 749676 KiB; sent to other shards: 563371, answered for other shards: 561667
+mela db: 45.151 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+-- the samples
+1797471304.497 MemAvailable 15677332 kB; TCP mem 1202 pages; server lines 52, 7 with bytes waiting, Recv-Q added up 238 bytes
+1797471306.511 MemAvailable 11958304 kB; TCP mem 389042 pages
+1797471308.521 MemAvailable 9144236 kB; TCP mem 684210 pages
+1797471310.539 MemAvailable 6947928 kB; TCP mem 900530 pages; server lines 961243, 44 with bytes waiting, Recv-Q added up 1496 bytes
+1797471314.775 MemAvailable 7173912 kB; TCP mem 434 pages
+1797471316.781 MemAvailable 7182780 kB; TCP mem 434 pages
+1797471318.790 MemAvailable 6778316 kB; TCP mem 0 pages; server lines 1000000, 42 with bytes waiting, Recv-Q added up 3465 bytes
+1797471322.721 MemAvailable 6321520 kB; TCP mem 0 pages
+1797471324.728 MemAvailable 6417680 kB; TCP mem 178 pages
+1797471326.735 MemAvailable 6886308 kB; TCP mem 0 pages; server lines 1000000, 29 with bytes waiting, Recv-Q added up 2460 bytes
+1797471330.603 MemAvailable 6481356 kB; TCP mem 178 pages
+1797471332.610 MemAvailable 6423764 kB; TCP mem 178 pages
+1797471334.619 MemAvailable 6203612 kB; TCP mem 0 pages; server lines 1000000, 58 with bytes waiting, Recv-Q added up 4829 bytes
+1797471338.520 MemAvailable 6745412 kB; TCP mem 0 pages
+1797471340.527 MemAvailable 6559804 kB; TCP mem 178 pages
+1797471342.535 MemAvailable 6241384 kB; TCP mem 178 pages; server lines 1000000, 76 with bytes waiting, Recv-Q added up 6383 bytes
+1797471346.618 MemAvailable 6743192 kB; TCP mem 18610 pages
+1797471348.655 MemAvailable 9883160 kB; TCP mem 48306 pages
+1797471350.671 MemAvailable 14859768 kB; TCP mem 434 pages; server lines 0, 0 with bytes waiting, Recv-Q added up 0 bytes
+== every 10000 ms, both: mela db --shards 4 --deadlines --max-queue 1 --shed oldest --max-inbox 10000
+Chetan's count: 1000000 phones connected, 0 refused; 1000000 ready (startup answered), all in 9.352 s
+Chetan's count: for 30 s, each phone one query every 10000 ms, answered or not (offered: 100000 a second); 301482 inserts and 2698509 point reads sent
+Chetan's count: 2999991 answered (99984.1 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+Chetan's count: each answered in: median 0.602 ms, 99th percentile 37.024 ms, highest 204.231 ms; average 2.226 ms
+Chetan's count: inserts: median 2.018 ms, 99th percentile 54.755 ms, highest 141.334 ms; point reads: median 0.485 ms, 99th percentile 35.505 ms, highest 204.231 ms
+Chetan's tool: 4 threads, 45.03 CPU-seconds in 30.0 s (150.1% of a core); resident 226540 KiB
+second  1: sent 99988, answered in time 99943, too late 0, refused 0, cancelled 0; wait: median 0.4 ms, 99th percentile 3.9 ms
+second  2: sent 100004, answered in time 99977, too late 0, refused 0, cancelled 0; wait: median 0.3 ms, 99th percentile 3.6 ms
+second  3: sent 100000, answered in time 100030, too late 0, refused 0, cancelled 0; wait: median 0.5 ms, 99th percentile 7.3 ms
+second  4: sent 99982, answered in time 99983, too late 0, refused 0, cancelled 0; wait: median 0.3 ms, 99th percentile 2.7 ms
+second  5: sent 100018, answered in time 100026, too late 0, refused 0, cancelled 0; wait: median 0.3 ms, 99th percentile 3.3 ms
+second  6: sent 99999, answered in time 99982, too late 0, refused 0, cancelled 0; wait: median 0.3 ms, 99th percentile 3.6 ms
+second  7: sent 100001, answered in time 100011, too late 0, refused 0, cancelled 0; wait: median 0.4 ms, 99th percentile 6.5 ms
+second  8: sent 100002, answered in time 99995, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 4.1 ms
+second  9: sent 99999, answered in time 100020, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 4.0 ms
+second 10: sent 99971, answered in time 99976, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 3.5 ms
+second 11: sent 100025, answered in time 96346, too late 0, refused 0, cancelled 0; wait: median 16.3 ms, 99th percentile 93.0 ms
+second 12: sent 99999, answered in time 103310, too late 0, refused 0, cancelled 0; wait: median 4.3 ms, 99th percentile 63.7 ms
+second 13: sent 100006, answered in time 100363, too late 0, refused 0, cancelled 0; wait: median 0.3 ms, 99th percentile 12.3 ms
+second 14: sent 99996, answered in time 99983, too late 0, refused 0, cancelled 0; wait: median 0.2 ms, 99th percentile 2.0 ms
+second 15: sent 100000, answered in time 100016, too late 0, refused 0, cancelled 0; wait: median 0.3 ms, 99th percentile 3.4 ms
+second 16: sent 99918, answered in time 96808, too late 0, refused 0, cancelled 0; wait: median 0.3 ms, 99th percentile 3.4 ms
+second 17: sent 100087, answered in time 103087, too late 0, refused 0, cancelled 0; wait: median 1.1 ms, 99th percentile 45.7 ms
+second 18: sent 99972, answered in time 100020, too late 0, refused 0, cancelled 0; wait: median 0.9 ms, 99th percentile 6.6 ms
+second 19: sent 100011, answered in time 100028, too late 0, refused 0, cancelled 0; wait: median 0.9 ms, 99th percentile 7.5 ms
+second 20: sent 99910, answered in time 99858, too late 0, refused 0, cancelled 0; wait: median 1.1 ms, 99th percentile 14.5 ms
+second 21: sent 100082, answered in time 100000, too late 0, refused 0, cancelled 0; wait: median 3.0 ms, 99th percentile 18.8 ms
+second 22: sent 100014, answered in time 100091, too late 0, refused 0, cancelled 0; wait: median 2.2 ms, 99th percentile 19.0 ms
+second 23: sent 100010, answered in time 100057, too late 0, refused 0, cancelled 0; wait: median 0.9 ms, 99th percentile 5.2 ms
+second 24: sent 99995, answered in time 99830, too late 0, refused 0, cancelled 0; wait: median 1.1 ms, 99th percentile 7.3 ms
+second 25: sent 100004, answered in time 100191, too late 0, refused 0, cancelled 0; wait: median 1.1 ms, 99th percentile 8.3 ms
+second 26: sent 100001, answered in time 100031, too late 0, refused 0, cancelled 0; wait: median 0.8 ms, 99th percentile 6.2 ms
+second 27: sent 99971, answered in time 99711, too late 0, refused 0, cancelled 0; wait: median 0.6 ms, 99th percentile 5.1 ms
+second 28: sent 100029, answered in time 100284, too late 0, refused 0, cancelled 0; wait: median 0.9 ms, 99th percentile 6.2 ms
+second 29: sent 99995, answered in time 99930, too late 0, refused 0, cancelled 0; wait: median 0.6 ms, 99th percentile 7.4 ms
+second 30: sent 100000, answered in time 100047, too late 0, refused 0, cancelled 0; wait: median 0.5 ms, 99th percentile 3.8 ms
+second 31: sent 2, answered in time 57, too late 0, refused 0, cancelled 0; wait: median 1.4 ms, 99th percentile 4.0 ms
+Chetan's count: patience 2000 ms; answered in time 2999991, too late 0; refused 0 (busy 0, cancelled past their deadline 0); no answer by the end 0; turned away at the door 0
+Chetan's count: goodput 99989.7 answers in time a second, over the 30.0 s the phones asked (100.0% of the questions sent); refused 0.0% of them
+Chetan's count: the answers in time: median 0.602 ms, 99th percentile 37.024 ms
+the server: VmHWM 992896 kB (the most it held)
+-- the server's reports, every fifth second
+mela db: 0.000 s: shedding: at most 1 questions waiting a phone, the oldest refused; each question's own deadline honoured; at most 10000 questions in a lane to a shard
+mela db: 0.000 s: db on 127.0.0.1:10050, epoll underneath; 4 shards, one loop each; id N belongs to shard N mod 4; shard k's store in code/lab/out/ch17/data-m-both/shard-k, group commit; accept: reuseport: a listener of its own in each loop; 4 workers a shard
+mela db: 0.001 s: shard 1: store in code/lab/out/ch17/data-m-both/shard-1; 0 SSTables (0 rows); commit log: 0 segments replayed (0 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.001 s: shard 3: store in code/lab/out/ch17/data-m-both/shard-3; 0 SSTables (0 rows); commit log: 0 segments replayed (0 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.002 s: shard 2: store in code/lab/out/ch17/data-m-both/shard-2; 0 SSTables (0 rows); commit log: 0 segments replayed (0 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.003 s: shard 0: store in code/lab/out/ch17/data-m-both/shard-0; 0 SSTables (0 rows); commit log: 0 segments replayed (0 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 5.004 s: shard 0: phones on the line: 144619, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 53.7% of a core; resident 505972 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 5.004 s: shard 0: waiting in mela: 0 questions; write queues: 10199 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 5.004 s: shard 2: phones on the line: 145708, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 57.2% of a core; resident 505972 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 5.004 s: shard 2: waiting in mela: 0 questions; write queues: 217 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 5.005 s: shard 1: phones on the line: 145622, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 55.4% of a core; resident 506064 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 5.005 s: shard 1: waiting in mela: 0 questions; write queues: 1736 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 5.005 s: 4 loops: on the line [144619 145622 145708 116682]; phones given [144645 145629 145743 145892]; calls taken [144645 145629 145743 145892]; listener lit [17890 17647 19405 15264], found nothing [0 0 0 0]; answers [0 0 0 0]; CPU [54% 123% 57% 62%]; resident 506064 KiB
+mela db: 5.021 s: shard 3: phones on the line: 146239, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 49.0% of a core; resident 507204 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 5.021 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 10.005 s: shard 0: phones on the line: 248986, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 8.5% of a core; resident 841752 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 10.005 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 10.006 s: 4 loops: on the line [248986 247723 247349 248238]; phones given [248986 250353 249893 250768]; calls taken [248986 250353 249893 250768]; listener lit [42029 41969 44908 38902], found nothing [0 0 0 0]; answers [0 0 0 0]; CPU [9% 0% 0% 39%]; resident 841752 KiB
+mela db: 10.006 s: shard 1: phones on the line: 250353, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 9.0% of a core; resident 841752 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 10.006 s: shard 1: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 10.006 s: shard 2: phones on the line: 249893, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 8.6% of a core; resident 841752 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 10.006 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 10.022 s: shard 3: phones on the line: 250768, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 8.8% of a core; resident 841752 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 10.023 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 15.007 s: 4 loops: on the line [248986 250353 249893 250768]; phones given [248986 250353 249893 250768]; calls taken [248986 250353 249893 250768]; listener lit [42029 41969 44908 38902], found nothing [0 0 0 0]; answers [27451 27271 27456 27725]; CPU [62% 61% 63% 62%]; resident 862772 KiB
+mela db: 15.007 s: shard 0: phones on the line: 248986, queries: 52023 (24593 a second), writes: 5257 (2439 a second), syncs: 2005 (2.6 writes a sync); memtable rows: 5257, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 61.0% of a core; resident 862780 KiB; sent to other shards: 38979, answered for other shards: 39395
+mela db: 15.007 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 15.008 s: shard 2: phones on the line: 249893, queries: 52786 (25330 a second), writes: 5276 (2453 a second), syncs: 2016 (2.5 writes a sync); memtable rows: 5276, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 62.9% of a core; resident 862792 KiB; sent to other shards: 39575, answered for other shards: 39013
+mela db: 15.008 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 1; refused: 0 busy, 0 too late, 0 at the door
+mela db: 15.010 s: shard 1: phones on the line: 250353, queries: 52229 (24910 a second), writes: 5271 (2442 a second), syncs: 1975 (2.6 writes a sync); memtable rows: 5271, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 61.8% of a core; resident 862820 KiB; sent to other shards: 39119, answered for other shards: 39064
+mela db: 15.010 s: shard 1: waiting in mela: 0 questions; write queues: 1288 bytes; inbox from other shards: 67; refused: 0 busy, 0 too late, 0 at the door
+mela db: 15.028 s: shard 3: phones on the line: 250768, queries: 52856 (25035 a second), writes: 5303 (2429 a second), syncs: 2021 (2.6 writes a sync); memtable rows: 5303, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 61.4% of a core; resident 862988 KiB; sent to other shards: 39642, answered for other shards: 39798
+mela db: 15.028 s: shard 3: waiting in mela: 0 questions; write queues: 2760 bytes; inbox from other shards: 59; refused: 0 busy, 0 too late, 0 at the door
+mela db: 20.007 s: shard 0: phones on the line: 248986, queries: 176531 (25088 a second), writes: 17980 (2552 a second), syncs: 6736 (3.0 writes a sync); memtable rows: 17980, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 58.7% of a core; resident 910688 KiB; sent to other shards: 132242, answered for other shards: 133199
+mela db: 20.007 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 5; refused: 0 busy, 0 too late, 0 at the door
+mela db: 20.008 s: shard 2: phones on the line: 249893, queries: 177464 (24779 a second), writes: 17987 (2556 a second), syncs: 6749 (3.0 writes a sync); memtable rows: 17987, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 60.7% of a core; resident 910708 KiB; sent to other shards: 132862, answered for other shards: 132959
+mela db: 20.008 s: shard 2: waiting in mela: 0 questions; write queues: 552 bytes; inbox from other shards: 4; refused: 0 busy, 0 too late, 0 at the door
+mela db: 20.008 s: 4 loops: on the line [248986 250353 249893 250768]; phones given [248986 250353 249893 250768]; calls taken [248986 250353 249893 250768]; listener lit [42029 41969 44908 38902], found nothing [0 0 0 0]; answers [176531 152635 152682 153270]; CPU [59% 63% 64% 64%]; resident 910708 KiB
+mela db: 20.010 s: shard 1: phones on the line: 250353, queries: 177776 (25136 a second), writes: 17994 (2557 a second), syncs: 6747 (3.0 writes a sync); memtable rows: 17994, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 59.8% of a core; resident 910724 KiB; sent to other shards: 133249, answered for other shards: 132409
+mela db: 20.010 s: shard 1: waiting in mela: 0 questions; write queues: 547 bytes; inbox from other shards: 4; refused: 0 busy, 0 too late, 0 at the door
+mela db: 20.030 s: shard 3: phones on the line: 250768, queries: 178320 (25042 a second), writes: 18042 (2550 a second), syncs: 6769 (3.1 writes a sync); memtable rows: 18042, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 57.6% of a core; resident 910916 KiB; sent to other shards: 133762, answered for other shards: 133471
+mela db: 20.030 s: shard 3: waiting in mela: 0 questions; write queues: 552 bytes; inbox from other shards: 17; refused: 0 busy, 0 too late, 0 at the door
+mela db: 25.007 s: shard 0: phones on the line: 248986, queries: 300995 (24603 a second), writes: 30699 (2536 a second), syncs: 10511 (3.7 writes a sync); memtable rows: 30699, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 60.7% of a core; resident 951088 KiB; sent to other shards: 225268, answered for other shards: 227149
+mela db: 25.007 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 2; refused: 0 busy, 0 too late, 0 at the door
+mela db: 25.009 s: shard 2: phones on the line: 249893, queries: 302723 (25389 a second), writes: 30703 (2529 a second), syncs: 10444 (4.1 writes a sync); memtable rows: 30703, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 62.4% of a core; resident 951104 KiB; sent to other shards: 226743, answered for other shards: 226555
+mela db: 25.009 s: shard 2: waiting in mela: 0 questions; write queues: 184 bytes; inbox from other shards: 6; refused: 0 busy, 0 too late, 0 at the door
+mela db: 25.011 s: 4 loops: on the line [248986 250353 249893 250768]; phones given [248986 250353 249893 250768]; calls taken [248986 250353 249893 250768]; listener lit [42029 41969 44908 38902], found nothing [0 0 0 0]; answers [300995 277662 302723 278563]; CPU [61% 67% 62% 65%]; resident 951116 KiB
+mela db: 25.012 s: shard 1: phones on the line: 250353, queries: 302682 (25022 a second), writes: 30712 (2531 a second), syncs: 10529 (3.9 writes a sync); memtable rows: 30712, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 60.2% of a core; resident 951116 KiB; sent to other shards: 226853, answered for other shards: 226013
+mela db: 25.012 s: shard 1: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 25.031 s: shard 3: phones on the line: 250768, queries: 303775 (25187 a second), writes: 30756 (2539 a second), syncs: 10489 (4.3 writes a sync); memtable rows: 30756, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 60.1% of a core; resident 951220 KiB; sent to other shards: 228136, answered for other shards: 227221
+mela db: 25.031 s: shard 3: waiting in mela: 0 questions; write queues: 732 bytes; inbox from other shards: 5; refused: 0 busy, 0 too late, 0 at the door
+mela db: 30.007 s: shard 0: phones on the line: 248986, queries: 425522 (25105 a second), writes: 43188 (2481 a second), syncs: 15567 (2.3 writes a sync); memtable rows: 2858, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 60.5% of a core; resident 975356 KiB; sent to other shards: 318736, answered for other shards: 321380
+mela db: 30.007 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 7; refused: 0 busy, 0 too late, 0 at the door
+mela db: 30.010 s: shard 2: phones on the line: 249893, queries: 427391 (24767 a second), writes: 43196 (2480 a second), syncs: 15459 (2.3 writes a sync); memtable rows: 2865, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 60.9% of a core; resident 975356 KiB; sent to other shards: 320069, answered for other shards: 320295
+mela db: 30.010 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 7; refused: 0 busy, 0 too late, 0 at the door
+mela db: 30.012 s: shard 1: phones on the line: 250353, queries: 428184 (25130 a second), writes: 43207 (2488 a second), syncs: 15600 (2.4 writes a sync); memtable rows: 2877, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 60.3% of a core; resident 975356 KiB; sent to other shards: 321078, answered for other shards: 319340
+mela db: 30.012 s: shard 1: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 3; refused: 0 busy, 0 too late, 0 at the door
+mela db: 30.012 s: 4 loops: on the line [248986 250353 249893 250768]; phones given [248986 250353 249893 250768]; calls taken [248986 250353 249893 250768]; listener lit [42029 41969 44908 38902], found nothing [0 0 0 0]; answers [425522 428184 427391 404096]; CPU [61% 122% 61% 61%]; resident 975356 KiB
+mela db: 30.031 s: shard 3: phones on the line: 250768, queries: 429139 (25044 a second), writes: 43257 (2486 a second), syncs: 15500 (2.3 writes a sync); memtable rows: 2926, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 60.1% of a core; resident 975356 KiB; sent to other shards: 322069, answered for other shards: 320894
+mela db: 30.031 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 4; refused: 0 busy, 0 too late, 0 at the door
+mela db: 35.011 s: shard 0: phones on the line: 248986, queries: 550090 (24632 a second), writes: 55632 (2522 a second), syncs: 20101 (2.8 writes a sync); memtable rows: 15302, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 67.6% of a core; resident 975356 KiB; sent to other shards: 412240, answered for other shards: 415356
+mela db: 35.011 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 35.014 s: 4 loops: on the line [248986 250353 249893 250768]; phones given [248986 250353 249893 250768]; calls taken [248986 250353 249893 250768]; listener lit [42029 41969 44908 38902], found nothing [0 0 0 0]; answers [550090 528201 527566 529443]; CPU [68% 69% 69% 67%]; resident 975356 KiB
+mela db: 35.020 s: shard 2: phones on the line: 249893, queries: 552914 (25346 a second), writes: 55664 (2525 a second), syncs: 19976 (2.8 writes a sync); memtable rows: 15333, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 70.5% of a core; resident 975356 KiB; sent to other shards: 413862, answered for other shards: 414357
+mela db: 35.020 s: shard 2: waiting in mela: 0 questions; write queues: 184 bytes; inbox from other shards: 6; refused: 0 busy, 0 too late, 0 at the door
+mela db: 35.021 s: shard 1: phones on the line: 250353, queries: 553270 (25077 a second), writes: 55666 (2550 a second), syncs: 19923 (3.3 writes a sync); memtable rows: 15336, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 66.6% of a core; resident 975356 KiB; sent to other shards: 414987, answered for other shards: 412915
+mela db: 35.021 s: shard 1: waiting in mela: 0 questions; write queues: 184 bytes; inbox from other shards: 22; refused: 0 busy, 0 too late, 0 at the door
+mela db: 35.034 s: shard 3: phones on the line: 250768, queries: 554612 (25124 a second), writes: 55700 (2532 a second), syncs: 20093 (2.9 writes a sync); memtable rows: 15369, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 68.2% of a core; resident 975356 KiB; sent to other shards: 416346, answered for other shards: 414705
+mela db: 35.034 s: shard 3: waiting in mela: 0 questions; write queues: 364 bytes; inbox from other shards: 15; refused: 0 busy, 0 too late, 0 at the door
+mela db: 40.013 s: shard 0: phones on the line: 248986, queries: 674607 (25034 a second), writes: 68023 (2453 a second), syncs: 25294 (2.3 writes a sync); memtable rows: 27693, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 57.3% of a core; resident 977744 KiB; sent to other shards: 505496, answered for other shards: 509274
+mela db: 40.013 s: shard 0: waiting in mela: 0 questions; write queues: 184 bytes; inbox from other shards: 29; refused: 0 busy, 0 too late, 0 at the door
+mela db: 40.015 s: 4 loops: on the line [248986 250353 249893 250768]; phones given [248986 250353 249893 250768]; calls taken [248986 250353 249893 250768]; listener lit [42029 41969 44908 38902], found nothing [0 0 0 0]; answers [674607 653655 652776 654920]; CPU [57% 60% 61% 60%]; resident 977748 KiB
+mela db: 40.020 s: shard 2: phones on the line: 249893, queries: 677522 (24764 a second), writes: 68046 (2457 a second), syncs: 25009 (2.4 writes a sync); memtable rows: 27715, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 56.7% of a core; resident 977748 KiB; sent to other shards: 507279, answered for other shards: 508221
+mela db: 40.020 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 10; refused: 0 busy, 0 too late, 0 at the door
+mela db: 40.022 s: shard 1: phones on the line: 250353, queries: 678775 (25116 a second), writes: 68052 (2452 a second), syncs: 24855 (2.4 writes a sync); memtable rows: 27722, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 57.1% of a core; resident 977748 KiB; sent to other shards: 509061, answered for other shards: 506230
+mela db: 40.022 s: shard 1: waiting in mela: 0 questions; write queues: 184 bytes; inbox from other shards: 4; refused: 0 busy, 0 too late, 0 at the door
+mela db: 40.034 s: shard 3: phones on the line: 250768, queries: 679975 (25042 a second), writes: 68071 (2438 a second), syncs: 25214 (2.3 writes a sync); memtable rows: 27740, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 57.0% of a core; resident 977760 KiB; sent to other shards: 510403, answered for other shards: 508495
+mela db: 40.034 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 11; refused: 0 busy, 0 too late, 0 at the door
+mela db: 45.016 s: 4 loops: on the line [194384 197423 202782 194029]; phones given [248986 250353 249893 250768]; calls taken [248986 250353 249893 250768]; listener lit [42029 41969 44908 38902], found nothing [0 0 0 0]; answers [746957 751056 749676 752302]; CPU [100% 94% 83% 98%]; resident 985856 KiB
+mela db: 45.055 s: shard 0: phones on the line: 143184, queries: 746957 (0 a second), writes: 75368 (0 a second), syncs: 28212 (no syncs); memtable rows: 35038, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 98.8% of a core; resident 985856 KiB; sent to other shards: 560033, answered for other shards: 563954
+mela db: 45.055 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 45.061 s: shard 2: phones on the line: 149534, queries: 749676 (0 a second), writes: 75372 (0 a second), syncs: 27945 (no syncs); memtable rows: 35041, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 98.6% of a core; resident 985856 KiB; sent to other shards: 561617, answered for other shards: 562516
+mela db: 45.061 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 45.071 s: shard 1: phones on the line: 143151, queries: 751056 (0 a second), writes: 75372 (0 a second), syncs: 27804 (no syncs); memtable rows: 35042, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 99.2% of a core; resident 985856 KiB; sent to other shards: 563185, answered for other shards: 560473
+mela db: 45.071 s: shard 1: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 45.090 s: shard 3: phones on the line: 140781, queries: 752302 (0 a second), writes: 75370 (0 a second), syncs: 28170 (no syncs); memtable rows: 35039, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 99.2% of a core; resident 985856 KiB; sent to other shards: 564403, answered for other shards: 562295
+mela db: 45.090 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+-- the samples
+1797471409.121 MemAvailable 15606716 kB; TCP mem 434 pages; server lines 49, 4 with bytes waiting, Recv-Q added up 136 bytes
+1797471411.134 MemAvailable 12461916 kB; TCP mem 328882 pages
+1797471413.143 MemAvailable 10002000 kB; TCP mem 589746 pages
+1797471415.163 MemAvailable 7585592 kB; TCP mem 816562 pages; server lines 894441, 59 with bytes waiting, Recv-Q added up 2006 bytes
+1797471419.087 MemAvailable 7108884 kB; TCP mem 178 pages
+1797471421.096 MemAvailable 6564444 kB; TCP mem 0 pages
+1797471423.106 MemAvailable 6581820 kB; TCP mem 178 pages; server lines 1000000, 21 with bytes waiting, Recv-Q added up 1760 bytes
+1797471426.894 MemAvailable 6101160 kB; TCP mem 0 pages
+1797471428.905 MemAvailable 6120228 kB; TCP mem 690 pages
+1797471430.914 MemAvailable 5977284 kB; TCP mem 178 pages; server lines 1000000, 917 with bytes waiting, Recv-Q added up 78669 bytes
+1797471435.006 MemAvailable 5795016 kB; TCP mem 0 pages
+1797471437.015 MemAvailable 5878600 kB; TCP mem 4018 pages
+1797471439.027 MemAvailable 6010364 kB; TCP mem 178 pages; server lines 1000000, 64 with bytes waiting, Recv-Q added up 5387 bytes
+1797471443.024 MemAvailable 5727924 kB; TCP mem 178 pages
+1797471445.032 MemAvailable 5783664 kB; TCP mem 434 pages
+1797471447.039 MemAvailable 5776708 kB; TCP mem 434 pages; server lines 1000000, 26 with bytes waiting, Recv-Q added up 2583 bytes
+1797471451.010 MemAvailable 6053580 kB; TCP mem 0 pages
+1797471453.027 MemAvailable 8079072 kB; TCP mem 47282 pages
+1797471455.039 MemAvailable 12128416 kB; TCP mem 16562 pages; server lines 0, 0 with bytes waiting, Recv-Q added up 0 bytes
+== every 5000 ms, none: mela db --shards 4 
+Chetan's count: 1000000 phones connected, 0 refused; 1000000 ready (startup answered), all in 9.123 s
+Chetan's count: for 30 s, each phone one query every 5000 ms, answered or not (offered: 200000 a second); 604174 inserts and 5394131 point reads sent
+Chetan's count: 5136407 answered (128364.1 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+Chetan's count: each answered in: median 4679.465 ms, 99th percentile 16770.517 ms, highest 20953.536 ms; average 5797.434 ms
+Chetan's count: inserts: median 5625.529 ms, 99th percentile 18349.593 ms, highest 20953.536 ms; point reads: median 4501.141 ms, 99th percentile 16378.299 ms, highest 20086.451 ms
+Chetan's tool: 4 threads, 112.55 CPU-seconds in 40.0 s (281.3% of a core); resident 241664 KiB
+second  1: sent 175710, answered in time 111058, too late 0, refused 0, cancelled 0; wait: median 98.9 ms, 99th percentile 547.5 ms
+second  2: sent 186117, answered in time 79872, too late 0, refused 0, cancelled 0; wait: median 406.3 ms, 99th percentile 1231.6 ms
+second  3: sent 189001, answered in time 103174, too late 1083, refused 0, cancelled 0; wait: median 601.7 ms, 99th percentile 2022.8 ms
+second  4: sent 235232, answered in time 144707, too late 55147, refused 0, cancelled 0; wait: median 1368.6 ms, 99th percentile 2962.6 ms
+second  5: sent 213850, answered in time 339414, too late 911, refused 0, cancelled 0; wait: median 917.5 ms, 99th percentile 1914.4 ms
+second  6: sent 198292, answered in time 109783, too late 3114, refused 0, cancelled 0; wait: median 957.3 ms, 99th percentile 2247.5 ms
+second  7: sent 200507, answered in time 161692, too late 17387, refused 0, cancelled 0; wait: median 1022.0 ms, 99th percentile 2466.9 ms
+second  8: sent 198032, answered in time 118045, too late 33024, refused 0, cancelled 0; wait: median 1431.4 ms, 99th percentile 2781.5 ms
+second  9: sent 197023, answered in time 89736, too late 42316, refused 0, cancelled 0; wait: median 1725.0 ms, 99th percentile 3111.6 ms
+second 10: sent 205728, answered in time 84754, too late 73827, refused 0, cancelled 0; wait: median 1949.5 ms, 99th percentile 3530.8 ms
+second 11: sent 183714, answered in time 12300, too late 48058, refused 0, cancelled 0; wait: median 2634.4 ms, 99th percentile 4649.2 ms
+second 12: sent 191933, answered in time 29102, too late 98394, refused 0, cancelled 0; wait: median 2635.9 ms, 99th percentile 4914.2 ms
+second 13: sent 202229, answered in time 7632, too late 95184, refused 0, cancelled 0; wait: median 3486.4 ms, 99th percentile 5248.8 ms
+second 14: sent 217809, answered in time 14645, too late 241818, refused 0, cancelled 0; wait: median 3642.8 ms, 99th percentile 5188.2 ms
+second 15: sent 204804, answered in time 20714, too late 129978, refused 0, cancelled 0; wait: median 3434.5 ms, 99th percentile 5683.9 ms
+second 16: sent 159449, answered in time 9090, too late 54876, refused 0, cancelled 0; wait: median 3457.2 ms, 99th percentile 5401.1 ms
+second 17: sent 188061, answered in time 5563, too late 71417, refused 0, cancelled 0; wait: median 4952.2 ms, 99th percentile 5949.5 ms
+second 18: sent 231514, answered in time 1543, too late 105455, refused 0, cancelled 0; wait: median 5097.7 ms, 99th percentile 7528.2 ms
+second 19: sent 214487, answered in time 6499, too late 160998, refused 0, cancelled 0; wait: median 4993.2 ms, 99th percentile 8002.3 ms
+second 20: sent 202844, answered in time 5984, too late 118061, refused 0, cancelled 0; wait: median 5936.2 ms, 99th percentile 7830.6 ms
+second 21: sent 154281, answered in time 1297, too late 49577, refused 0, cancelled 0; wait: median 6046.8 ms, 99th percentile 8605.1 ms
+second 22: sent 191496, answered in time 106, too late 51078, refused 0, cancelled 0; wait: median 5344.6 ms, 99th percentile 10240.1 ms
+second 23: sent 238219, answered in time 35, too late 107440, refused 0, cancelled 0; wait: median 5317.1 ms, 99th percentile 10289.5 ms
+second 24: sent 217944, answered in time 3377, too late 318686, refused 0, cancelled 0; wait: median 8255.3 ms, 99th percentile 10050.3 ms
+second 25: sent 201549, answered in time 4813, too late 149400, refused 0, cancelled 0; wait: median 6994.3 ms, 99th percentile 10457.6 ms
+second 26: sent 154323, answered in time 1578, too late 55100, refused 0, cancelled 0; wait: median 7135.6 ms, 99th percentile 10520.3 ms
+second 27: sent 174802, answered in time 341, too late 47084, refused 0, cancelled 0; wait: median 9774.4 ms, 99th percentile 12067.8 ms
+second 28: sent 192251, answered in time 27, too late 55385, refused 0, cancelled 0; wait: median 10108.0 ms, 99th percentile 10483.9 ms
+second 29: sent 229528, answered in time 590, too late 125704, refused 0, cancelled 0; wait: median 9985.0 ms, 99th percentile 14000.1 ms
+second 30: sent 247134, answered in time 3440, too late 159546, refused 0, cancelled 0; wait: median 9925.2 ms, 99th percentile 15003.2 ms
+second 31: sent 442, answered in time 2195, too late 218737, refused 0, cancelled 0; wait: median 10785.2 ms, 99th percentile 14557.3 ms
+second 32: sent 0, answered in time 557, too late 89468, refused 0, cancelled 0; wait: median 10635.8 ms, 99th percentile 15544.4 ms
+second 33: sent 0, answered in time 0, too late 97611, refused 0, cancelled 0; wait: median 11468.8 ms, 99th percentile 14849.8 ms
+second 34: sent 0, answered in time 0, too late 93277, refused 0, cancelled 0; wait: median 10933.8 ms, 99th percentile 15090.1 ms
+second 35: sent 0, answered in time 0, too late 95600, refused 0, cancelled 0; wait: median 12077.3 ms, 99th percentile 17231.7 ms
+second 36: sent 0, answered in time 0, too late 97165, refused 0, cancelled 0; wait: median 13434.1 ms, 99th percentile 17462.5 ms
+second 37: sent 0, answered in time 0, too late 129749, refused 0, cancelled 0; wait: median 13169.3 ms, 99th percentile 17409.5 ms
+second 38: sent 0, answered in time 0, too late 153165, refused 0, cancelled 0; wait: median 12895.3 ms, 99th percentile 17407.9 ms
+second 39: sent 0, answered in time 0, too late 106086, refused 0, cancelled 0; wait: median 15237.4 ms, 99th percentile 19310.1 ms
+second 40: sent 0, answered in time 0, too late 110471, refused 0, cancelled 0; wait: median 14485.0 ms, 99th percentile 18744.8 ms
+second 41: sent 0, answered in time 0, too late 1367, refused 0, cancelled 0; wait: median 12520.0 ms, 99th percentile 16105.2 ms
+Chetan's count: patience 2000 ms; answered in time 1473663, too late 3662744; refused 0 (busy 0, cancelled past their deadline 0); no answer by the end 861898; turned away at the door 0
+Chetan's count: goodput 49086.2 answers in time a second, over the 30.0 s the phones asked (24.6% of the questions sent); refused 0.0% of them
+Chetan's count: the answers in time: median 979.923 ms, 99th percentile 1977.425 ms
+the server: VmHWM 1338540 kB (the most it held)
+-- the server's reports, every fifth second
+mela db: 0.000 s: shedding: none (each phone's questions wait their turn)
+mela db: 0.000 s: db on 127.0.0.1:10050, epoll underneath; 4 shards, one loop each; id N belongs to shard N mod 4; shard k's store in code/lab/out/ch17/data-m-none/shard-k, group commit; accept: reuseport: a listener of its own in each loop; 4 workers a shard
+mela db: 0.000 s: shard 3: store in code/lab/out/ch17/data-m-none/shard-3; 0 SSTables (0 rows); commit log: 0 segments replayed (0 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.001 s: shard 1: store in code/lab/out/ch17/data-m-none/shard-1; 0 SSTables (0 rows); commit log: 0 segments replayed (0 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.001 s: shard 0: store in code/lab/out/ch17/data-m-none/shard-0; 0 SSTables (0 rows); commit log: 0 segments replayed (0 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.001 s: shard 2: store in code/lab/out/ch17/data-m-none/shard-2; 0 SSTables (0 rows); commit log: 0 segments replayed (0 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 5.004 s: 4 loops: on the line [121901 121463 121484 121452]; phones given [154549 153960 153941 154169]; calls taken [154549 153960 153941 154169]; listener lit [20709 19877 21553 18413], found nothing [0 0 0 0]; answers [0 0 0 0]; CPU [0% 0% 0% 55%]; resident 389228 KiB
+mela db: 5.005 s: shard 1: phones on the line: 154015, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 60.3% of a core; resident 389304 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 5.005 s: shard 1: waiting in mela: 0 questions; write queues: 11935 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 5.005 s: shard 3: phones on the line: 154196, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 70.4% of a core; resident 389320 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 5.005 s: shard 3: waiting in mela: 0 questions; write queues: 434 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 5.006 s: shard 0: phones on the line: 154601, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 62.4% of a core; resident 389364 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 5.006 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 5.007 s: shard 2: phones on the line: 154010, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 68.8% of a core; resident 389380 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 5.007 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 10.006 s: 4 loops: on the line [250853 249575 249053 250519]; phones given [250853 249575 249053 250519]; calls taken [250853 249575 249053 250519]; listener lit [41691 41371 43072 38767], found nothing [0 0 0 0]; answers [0 0 0 0]; CPU [29% 28% 31% 30%]; resident 605196 KiB
+mela db: 10.008 s: shard 2: phones on the line: 249053, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 0.0% of a core; resident 605200 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 10.008 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 10.008 s: shard 3: phones on the line: 250519, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 0.0% of a core; resident 605200 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 10.008 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 10.008 s: shard 1: phones on the line: 249575, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 0.0% of a core; resident 605200 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 10.008 s: shard 1: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 10.011 s: shard 0: phones on the line: 250853, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 0.0% of a core; resident 605200 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 10.011 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 15.013 s: 4 loops: on the line [250853 249575 249053 250519]; phones given [250853 249575 249053 250519]; calls taken [250853 249575 249053 250519]; listener lit [41691 41371 43072 38767], found nothing [0 0 0 0]; answers [60331 59978 59890 57128]; CPU [100% 99% 100% 101%]; resident 654644 KiB
+mela db: 15.059 s: shard 0: phones on the line: 250853, queries: 107409 (46648 a second), writes: 10085 (4511 a second), syncs: 130 (175.1 writes a sync); memtable rows: 10085, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 96.5% of a core; resident 655200 KiB; sent to other shards: 78678, answered for other shards: 82850
+mela db: 15.059 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 2582; refused: 0 busy, 0 too late, 0 at the door
+mela db: 15.082 s: shard 1: phones on the line: 249575, queries: 108084 (47096 a second), writes: 10119 (4501 a second), syncs: 92 (209.0 writes a sync); memtable rows: 10119, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 96.6% of a core; resident 655676 KiB; sent to other shards: 80416, answered for other shards: 79501
+mela db: 15.082 s: shard 1: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 3477; refused: 0 busy, 0 too late, 0 at the door
+mela db: 15.139 s: shard 2: phones on the line: 249053, queries: 106979 (45528 a second), writes: 9955 (4287 a second), syncs: 85 (295.6 writes a sync); memtable rows: 9955, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 95.4% of a core; resident 655928 KiB; sent to other shards: 80675, answered for other shards: 78002
+mela db: 15.139 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 3713; refused: 0 busy, 0 too late, 0 at the door
+mela db: 15.148 s: shard 3: phones on the line: 250519, queries: 107291 (46716 a second), writes: 10135 (4618 a second), syncs: 66 (381.5 writes a sync); memtable rows: 10135, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 95.9% of a core; resident 656000 KiB; sent to other shards: 82610, answered for other shards: 73832
+mela db: 15.148 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 4841; refused: 0 busy, 0 too late, 0 at the door
+mela db: 20.018 s: 4 loops: on the line [250853 249575 249053 250519]; phones given [250853 249575 249053 250519]; calls taken [250853 249575 249053 250519]; listener lit [41691 41371 43072 38767], found nothing [0 0 0 0]; answers [301787 308733 253400 303882]; CPU [96% 95% 97% 87%]; resident 776692 KiB
+mela db: 20.509 s: shard 1: phones on the line: 249575, queries: 357882 (38233 a second), writes: 31272 (2345 a second), syncs: 150 (1004.7 writes a sync); memtable rows: 31272, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 78.1% of a core; resident 788708 KiB; sent to other shards: 264460, answered for other shards: 260352
+mela db: 20.509 s: shard 1: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 27374; refused: 0 busy, 0 too late, 0 at the door
+mela db: 20.698 s: shard 3: phones on the line: 250519, queries: 346888 (31550 a second), writes: 29576 (1833 a second), syncs: 85 (1249.5 writes a sync); memtable rows: 29576, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 79.0% of a core; resident 792960 KiB; sent to other shards: 263665, answered for other shards: 248318
+mela db: 20.698 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 23287; refused: 0 busy, 0 too late, 0 at the door
+mela db: 20.717 s: shard 2: phones on the line: 249053, queries: 338390 (53262 a second), writes: 28050 (3838 a second), syncs: 98 (3062.5 writes a sync); memtable rows: 28050, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 91.5% of a core; resident 792960 KiB; sent to other shards: 258718, answered for other shards: 234324
+mela db: 20.717 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 52923; refused: 0 busy, 0 too late, 0 at the door
+mela db: 20.922 s: shard 0: phones on the line: 250853, queries: 363225 (48841 a second), writes: 30456 (3041 a second), syncs: 207 (1912.5 writes a sync); memtable rows: 30456, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 93.4% of a core; resident 794180 KiB; sent to other shards: 267938, answered for other shards: 273204
+mela db: 20.922 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 23737; refused: 0 busy, 0 too late, 0 at the door
+mela db: 25.019 s: 4 loops: on the line [250853 249575 249053 250519]; phones given [250853 249575 249053 250519]; calls taken [250853 249575 249053 250519]; listener lit [41691 41371 43072 38767], found nothing [0 0 0 0]; answers [505557 560627 479699 516868]; CPU [63% 72% 100% 82%]; resident 866004 KiB
+mela db: 25.231 s: shard 3: phones on the line: 250519, queries: 566019 (48694 a second), writes: 46625 (4570 a second), syncs: 90 (4613.0 writes a sync); memtable rows: 46625, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 85.3% of a core; resident 866268 KiB; sent to other shards: 429001, answered for other shards: 382194
+mela db: 25.231 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 35068; refused: 0 busy, 0 too late, 0 at the door
+mela db: 25.284 s: shard 2: phones on the line: 249053, queries: 532033 (41839 a second), writes: 44773 (4598 a second), syncs: 102 (5751.0 writes a sync); memtable rows: 44773, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 79.9% of a core; resident 866268 KiB; sent to other shards: 406425, answered for other shards: 373580
+mela db: 25.284 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 53923; refused: 0 busy, 0 too late, 0 at the door
+mela db: 25.322 s: shard 0: phones on the line: 250853, queries: 559828 (53835 a second), writes: 46691 (3572 a second), syncs: 212 (3601.0 writes a sync); memtable rows: 46691, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 85.7% of a core; resident 866268 KiB; sent to other shards: 414652, answered for other shards: 419408
+mela db: 25.322 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 17579; refused: 0 busy, 0 too late, 0 at the door
+mela db: 25.932 s: shard 1: phones on the line: 249575, queries: 565894 (4838 a second), writes: 50810 (3806 a second), syncs: 158 (4143.0 writes a sync); memtable rows: 10139, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 72.8% of a core; resident 873892 KiB; sent to other shards: 418077, answered for other shards: 422218
+mela db: 25.932 s: shard 1: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 41981; refused: 0 busy, 0 too late, 0 at the door
+mela db: 30.019 s: 4 loops: on the line [250853 249575 249053 250519]; phones given [250853 249575 249053 250519]; calls taken [250853 249575 249053 250519]; listener lit [41691 41371 43072 38767], found nothing [0 0 0 0]; answers [694862 754969 656265 709081]; CPU [0% 122% 0% 129%]; resident 1024028 KiB
+mela db: 30.243 s: shard 2: phones on the line: 249053, queries: 766518 (52568 a second), writes: 60167 (2708 a second), syncs: 105 (5679.0 writes a sync); memtable rows: 15394, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 87.3% of a core; resident 1028504 KiB; sent to other shards: 584698, answered for other shards: 515576
+mela db: 30.243 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 82931; refused: 0 busy, 0 too late, 0 at the door
+mela db: 30.588 s: shard 0: phones on the line: 250853, queries: 781211 (45462 a second), writes: 62783 (1723 a second), syncs: 216 (3272.0 writes a sync); memtable rows: 19693, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 81.8% of a core; resident 1030868 KiB; sent to other shards: 579685, answered for other shards: 566790
+mela db: 30.588 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 75729; refused: 0 busy, 0 too late, 0 at the door
+mela db: 35.021 s: 4 loops: on the line [250853 249575 249053 250519]; phones given [250853 249575 249053 250519]; calls taken [250853 249575 249053 250519]; listener lit [41691 41371 43072 38767], found nothing [0 0 0 0]; answers [917454 945455 863140 937021]; CPU [0% 226% 0% 248%]; resident 1102652 KiB
+mela db: 35.526 s: shard 2: phones on the line: 249053, queries: 969335 (36292 a second), writes: 75035 (2694 a second), syncs: 107 (7883.0 writes a sync); memtable rows: 30262, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 79.0% of a core; resident 1107208 KiB; sent to other shards: 737708, answered for other shards: 661702
+mela db: 35.526 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 98889; refused: 0 busy, 0 too late, 0 at the door
+mela db: 40.021 s: 4 loops: on the line [250853 249575 249053 250519]; phones given [250853 249575 249053 250519]; calls taken [250853 249575 249053 250519]; listener lit [41691 41371 43072 38767], found nothing [0 0 0 0]; answers [1126321 1052454 1082622 1026144]; CPU [301% 0% 0% 0%]; resident 1216384 KiB
+mela db: 40.796 s: shard 3: phones on the line: 250519, queries: 1155637 (34007 a second), writes: 89656 (2509 a second), syncs: 97 (9554.0 writes a sync); memtable rows: 47644, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 76.6% of a core; resident 1234372 KiB; sent to other shards: 873357, answered for other shards: 790613
+mela db: 40.796 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 147151; refused: 0 busy, 0 too late, 0 at the door
+mela db: 45.467 s: shard 2: phones on the line: 249053, queries: 1307360 (28629 a second), writes: 104348 (2396 a second), syncs: 110 (8980.0 writes a sync); memtable rows: 59575, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 66.5% of a core; resident 1267352 KiB; sent to other shards: 992768, answered for other shards: 883775
+mela db: 45.467 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 115090; refused: 0 busy, 0 too late, 0 at the door
+mela db: 45.473 s: shard 3: phones on the line: 250519, queries: 1294638 (29722 a second), writes: 99531 (2112 a second), syncs: 98 (9875.0 writes a sync); memtable rows: 57519, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 64.2% of a core; resident 1267360 KiB; sent to other shards: 978009, answered for other shards: 887720
+mela db: 45.473 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 148931; refused: 0 busy, 0 too late, 0 at the door
+mela db: 50.029 s: 4 loops: on the line [250853 249575 249053 250519]; phones given [250853 249575 249053 250519]; calls taken [250853 249575 249053 250519]; listener lit [41691 41371 43072 38767], found nothing [0 0 0 0]; answers [1363565 1346767 1402348 1397768]; CPU [0% 0% 309% 330%]; resident 1326664 KiB
+mela db: 50.429 s: shard 1: phones on the line: 249575, queries: 1437364 (24122 a second), writes: 112485 (3308 a second), syncs: 167 (12426.0 writes a sync); memtable rows: 31289, SSTables: 2, flushes: 2, compactions: 0; the loop's CPU: 82.7% of a core; resident 1328024 KiB; sent to other shards: 1066721, answered for other shards: 1051905
+mela db: 50.429 s: shard 1: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 137140; refused: 0 busy, 0 too late, 0 at the door
+mela db: 55.029 s: 4 loops: on the line [242946 249575 239021 250519]; phones given [250853 249575 249053 250519]; calls taken [250853 249575 249053 250519]; listener lit [41691 41371 43072 38767], found nothing [0 0 0 0]; answers [1491767 1437364 1486717 1397768]; CPU [538% 0% 468% 0%]; resident 1339008 KiB
+mela db: 55.566 s: shard 1: phones on the line: 221367, queries: 1496068 (11428 a second), writes: 138861 (5135 a second), syncs: 169 (13188.0 writes a sync); memtable rows: 57665, SSTables: 2, flushes: 2, compactions: 0; the loop's CPU: 86.3% of a core; resident 1339008 KiB; sent to other shards: 1110648, answered for other shards: 1142519
+mela db: 55.566 s: shard 1: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 44109; refused: 0 busy, 0 too late, 0 at the door
+mela db: 55.606 s: shard 3: phones on the line: 224547, queries: 1498601 (16803 a second), writes: 135723 (4097 a second), syncs: 101 (12292.0 writes a sync); memtable rows: 46067, SSTables: 2, flushes: 2, compactions: 0; the loop's CPU: 86.6% of a core; resident 1339008 KiB; sent to other shards: 1131554, answered for other shards: 1090050
+mela db: 55.606 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 60482; refused: 0 busy, 0 too late, 0 at the door
+-- the samples
+1797471515.539 MemAvailable 15611796 kB; TCP mem 1458 pages; server lines 49, 4 with bytes waiting, Recv-Q added up 136 bytes
+1797471517.552 MemAvailable 12321368 kB; TCP mem 349874 pages
+1797471519.580 MemAvailable 9723672 kB; TCP mem 621234 pages
+1797471521.606 MemAvailable 7615340 kB; TCP mem 840114 pages; server lines 930844, 62 with bytes waiting, Recv-Q added up 2108 bytes
+1797471525.748 MemAvailable 7483416 kB; TCP mem 178 pages
+1797471527.766 MemAvailable 6897584 kB; TCP mem 35250 pages
+1797471529.787 MemAvailable 6718716 kB; TCP mem 190642 pages; server lines 1000000, 53334 with bytes waiting, Recv-Q added up 4517708 bytes
+1797471534.029 MemAvailable 5903272 kB; TCP mem 144618 pages
+1797471536.045 MemAvailable 5632756 kB; TCP mem 208874 pages
+1797471538.062 MemAvailable 6074004 kB; TCP mem 281066 pages; server lines 1000000, 232186 with bytes waiting, Recv-Q added up 19657949 bytes
+1797471542.125 MemAvailable 5561068 kB; TCP mem 355818 pages
+1797471544.136 MemAvailable 5197576 kB; TCP mem 472810 pages
+1797471546.148 MemAvailable 5618988 kB; TCP mem 523242 pages; server lines 1000000, 451728 with bytes waiting, Recv-Q added up 38312990 bytes
+1797471550.530 MemAvailable 4838688 kB; TCP mem 820970 pages
+1797471552.546 MemAvailable 4693628 kB; TCP mem 740842 pages
+1797471554.567 MemAvailable 4524712 kB; TCP mem 883690 pages; server lines 1000000, 719858 with bytes waiting, Recv-Q added up 68502965 bytes
+1797471559.449 MemAvailable 4847472 kB; TCP mem 508906 pages
+1797471561.473 MemAvailable 4713828 kB; TCP mem 333802 pages
+1797471563.491 MemAvailable 4595464 kB; TCP mem 189162 pages; server lines 1000000, 123864 with bytes waiting, Recv-Q added up 10891772 bytes
+1797471568.203 MemAvailable 5076676 kB; TCP mem 261610 pages
+1797471570.220 MemAvailable 5395852 kB; TCP mem 530922 pages
+1797471572.230 MemAvailable 8281436 kB; TCP mem 160490 pages; server lines 0, 0 with bytes waiting, Recv-Q added up 0 bytes
+== every 5000 ms, both: mela db --shards 4 --deadlines --max-queue 1 --shed oldest --max-inbox 10000
+Chetan's count: 1000000 phones connected, 0 refused; 1000000 ready (startup answered), all in 9.256 s
+Chetan's count: for 30 s, each phone one query every 5000 ms, answered or not (offered: 200000 a second); 603877 inserts and 5378696 point reads sent
+Chetan's count: 1077676 answered (31509.4 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+Chetan's count: each answered in: median 1952.453 ms, 99th percentile 9739.758 ms, highest 12271.062 ms; average 2401.747 ms
+Chetan's count: inserts: median 3002.427 ms, 99th percentile 10952.960 ms, highest 12271.062 ms; point reads: median 1875.424 ms, 99th percentile 6179.282 ms, highest 9122.820 ms
+Chetan's tool: 4 threads, 95.01 CPU-seconds in 34.2 s (277.8% of a core); resident 576768 KiB
+second  1: sent 170620, answered in time 72018, too late 0, refused 0, cancelled 0; wait: median 150.0 ms, 99th percentile 603.1 ms
+second  2: sent 199931, answered in time 78415, too late 0, refused 0, cancelled 0; wait: median 532.7 ms, 99th percentile 1459.8 ms
+second  3: sent 208714, answered in time 131418, too late 1143, refused 0, cancelled 0; wait: median 1173.5 ms, 99th percentile 1937.1 ms
+second  4: sent 209899, answered in time 53234, too late 19732, refused 803, cancelled 0; wait: median 1402.2 ms, 99th percentile 3150.0 ms
+second  5: sent 210803, answered in time 129478, too late 134137, refused 19869, cancelled 0; wait: median 2011.4 ms, 99th percentile 3346.4 ms
+second  6: sent 197271, answered in time 43916, too late 47929, refused 29109, cancelled 1337; wait: median 2035.6 ms, 99th percentile 3224.9 ms
+second  7: sent 182430, answered in time 31769, too late 39135, refused 41005, cancelled 15741; wait: median 2332.4 ms, 99th percentile 3833.9 ms
+second  8: sent 207239, answered in time 9078, too late 30490, refused 18667, cancelled 34437; wait: median 2854.6 ms, 99th percentile 4939.6 ms
+second  9: sent 170338, answered in time 143, too late 9692, refused 10619, cancelled 28305; wait: median 2586.1 ms, 99th percentile 5345.7 ms
+second 10: sent 216918, answered in time 273, too late 20048, refused 11098, cancelled 103639; wait: median 4522.7 ms, 99th percentile 6389.8 ms
+second 11: sent 157823, answered in time 33, too late 5554, refused 3962, cancelled 55838; wait: median 4498.3 ms, 99th percentile 7030.3 ms
+second 12: sent 167521, answered in time 0, too late 4450, refused 4093, cancelled 46045; wait: median 5719.6 ms, 99th percentile 8353.7 ms
+second 13: sent 189680, answered in time 0, too late 2151, refused 2141, cancelled 149524; wait: median 5756.4 ms, 99th percentile 9438.6 ms
+second 14: sent 198037, answered in time 0, too late 5025, refused 836, cancelled 194005; wait: median 8140.4 ms, 99th percentile 10590.2 ms
+second 15: sent 296672, answered in time 0, too late 6407, refused 568, cancelled 323317; wait: median 10314.0 ms, 99th percentile 10642.0 ms
+second 16: sent 171131, answered in time 41, too late 10248, refused 545, cancelled 166828; wait: median 4914.5 ms, 99th percentile 10275.4 ms
+second 17: sent 199837, answered in time 0, too late 17478, refused 28, cancelled 187334; wait: median 4840.9 ms, 99th percentile 10259.0 ms
+second 18: sent 211027, answered in time 96, too late 1023, refused 328, cancelled 224329; wait: median 2341.8 ms, 99th percentile 9262.7 ms
+second 19: sent 192943, answered in time 126, too late 3878, refused 236, cancelled 244437; wait: median 2593.5 ms, 99th percentile 9684.1 ms
+second 20: sent 198239, answered in time 0, too late 11162, refused 3493, cancelled 189459; wait: median 3876.3 ms, 99th percentile 9130.4 ms
+second 21: sent 142757, answered in time 0, too late 8561, refused 1685, cancelled 90265; wait: median 5179.3 ms, 99th percentile 9461.8 ms
+second 22: sent 111310, answered in time 0, too late 6484, refused 2777, cancelled 66260; wait: median 5758.9 ms, 99th percentile 11099.5 ms
+second 23: sent 170473, answered in time 0, too late 12535, refused 6097, cancelled 141479; wait: median 6193.5 ms, 99th percentile 11383.9 ms
+second 24: sent 246629, answered in time 46, too late 823, refused 532, cancelled 241926; wait: median 5494.3 ms, 99th percentile 6249.7 ms
+second 25: sent 260146, answered in time 3313, too late 24601, refused 18663, cancelled 263576; wait: median 4411.1 ms, 99th percentile 8930.7 ms
+second 26: sent 192525, answered in time 0, too late 13567, refused 4860, cancelled 171667; wait: median 5587.7 ms, 99th percentile 10132.8 ms
+second 27: sent 165183, answered in time 0, too late 25685, refused 15105, cancelled 93338; wait: median 4718.6 ms, 99th percentile 10470.8 ms
+second 28: sent 257441, answered in time 0, too late 18802, refused 28653, cancelled 149081; wait: median 4871.9 ms, 99th percentile 5580.3 ms
+second 29: sent 189390, answered in time 0, too late 1305, refused 1779, cancelled 221305; wait: median 4811.0 ms, 99th percentile 9084.7 ms
+second 30: sent 196621, answered in time 0, too late 234, refused 68, cancelled 181366; wait: median 7173.0 ms, 99th percentile 10449.0 ms
+second 31: sent 93025, answered in time 5, too late 12595, refused 1461, cancelled 223732; wait: median 3709.4 ms, 99th percentile 10083.4 ms
+second 32: sent 0, answered in time 0, too late 14011, refused 2038, cancelled 237187; wait: median 4477.7 ms, 99th percentile 10220.7 ms
+second 33: sent 0, answered in time 0, too late 4277, refused 90, cancelled 315117; wait: median 5910.5 ms, 99th percentile 11194.4 ms
+second 34: sent 0, answered in time 0, too late 9888, refused 911, cancelled 252812; wait: median 6148.4 ms, 99th percentile 11572.0 ms
+second 35: sent 0, answered in time 0, too late 1224, refused 0, cancelled 59092; wait: median 6825.6 ms, 99th percentile 7712.2 ms
+Chetan's count: patience 2000 ms; answered in time 553402, too late 524274; refused 4904897 (busy 232119, cancelled past their deadline 4672778); no answer by the end 0; turned away at the door 0
+Chetan's count: goodput 17895.3 answers in time a second, over the 30.9 s the phones asked (9.3% of the questions sent); refused 82.0% of them
+Chetan's count: the answers in time: median 1191.849 ms, 99th percentile 1982.341 ms
+the server: VmHWM 1052300 kB (the most it held)
+-- the server's reports, every fifth second
+mela db: 0.000 s: shedding: at most 1 questions waiting a phone, the oldest refused; each question's own deadline honoured; at most 10000 questions in a lane to a shard
+mela db: 0.000 s: db on 127.0.0.1:10050, epoll underneath; 4 shards, one loop each; id N belongs to shard N mod 4; shard k's store in code/lab/out/ch17/data-m-both/shard-k, group commit; accept: reuseport: a listener of its own in each loop; 4 workers a shard
+mela db: 0.001 s: shard 3: store in code/lab/out/ch17/data-m-both/shard-3; 0 SSTables (0 rows); commit log: 0 segments replayed (0 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.002 s: shard 2: store in code/lab/out/ch17/data-m-both/shard-2; 0 SSTables (0 rows); commit log: 0 segments replayed (0 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.003 s: shard 0: store in code/lab/out/ch17/data-m-both/shard-0; 0 SSTables (0 rows); commit log: 0 segments replayed (0 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.003 s: shard 1: store in code/lab/out/ch17/data-m-both/shard-1; 0 SSTables (0 rows); commit log: 0 segments replayed (0 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 5.006 s: shard 2: phones on the line: 146423, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 53.5% of a core; resident 509968 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 5.006 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 5.007 s: shard 3: phones on the line: 146345, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 67.3% of a core; resident 510040 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 5.007 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 5.009 s: 4 loops: on the line [114802 114938 146423 146345]; phones given [146105 146776 146504 146404]; calls taken [146105 146776 146504 146404]; listener lit [18379 15355 16002 16743], found nothing [0 0 0 0]; answers [0 0 0 0]; CPU [77% 57% 54% 67%]; resident 510176 KiB
+mela db: 5.010 s: shard 0: phones on the line: 146145, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 51.9% of a core; resident 510260 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 5.010 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 5.011 s: shard 1: phones on the line: 146829, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 60.8% of a core; resident 510344 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 5.011 s: shard 1: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 10.008 s: shard 2: phones on the line: 250284, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 0.0% of a core; resident 840884 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 10.008 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 10.010 s: 4 loops: on the line [249988 249813 250284 249915]; phones given [249988 249813 250284 249915]; calls taken [249988 249813 250284 249915]; listener lit [38107 35808 36372 36358], found nothing [0 0 0 0]; answers [0 0 0 0]; CPU [46% 46% 0% 46%]; resident 840884 KiB
+mela db: 10.016 s: shard 1: phones on the line: 249813, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 0.0% of a core; resident 840884 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 10.016 s: shard 0: phones on the line: 249988, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 0.0% of a core; resident 840884 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 10.016 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 10.016 s: shard 1: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 10.016 s: shard 3: phones on the line: 249915, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 0.0% of a core; resident 840884 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 10.016 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 0 at the door
+mela db: 15.012 s: 4 loops: on the line [249988 249813 250284 249915]; phones given [249988 249813 250284 249915]; calls taken [249988 249813 250284 249915]; listener lit [38107 35808 36372 36358], found nothing [0 0 0 0]; answers [47422 47245 48650 47904]; CPU [89% 88% 90% 82%]; resident 900168 KiB
+mela db: 15.071 s: shard 2: phones on the line: 250284, queries: 94723 (45614 a second), writes: 7566 (3352 a second), syncs: 47 (483.7 writes a sync); memtable rows: 7566, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 96.1% of a core; resident 902672 KiB; sent to other shards: 70861, answered for other shards: 63316
+mela db: 15.071 s: shard 2: waiting in mela: 0 questions; write queues: 44221 bytes; inbox from other shards: 6518; refused: 0 busy, 0 too late, 0 at the door
+mela db: 15.125 s: shard 3: phones on the line: 249915, queries: 89882 (39916 a second), writes: 7663 (3864 a second), syncs: 33 (677.3 writes a sync); memtable rows: 7663, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 94.5% of a core; resident 904448 KiB; sent to other shards: 69228, answered for other shards: 58671
+mela db: 15.125 s: shard 3: waiting in mela: 0 questions; write queues: 36603 bytes; inbox from other shards: 10494; refused: 0 busy, 0 too late, 0 at the door
+mela db: 15.154 s: shard 1: phones on the line: 249813, queries: 91271 (42059 a second), writes: 7624 (3524 a second), syncs: 50 (614.8 writes a sync); memtable rows: 7624, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 90.5% of a core; resident 904956 KiB; sent to other shards: 67503, answered for other shards: 69773
+mela db: 15.154 s: shard 1: waiting in mela: 0 questions; write queues: 43051 bytes; inbox from other shards: 9951; refused: 0 busy, 0 too late, 0 at the door
+mela db: 15.201 s: shard 0: phones on the line: 249988, queries: 96567 (42946 a second), writes: 7945 (3802 a second), syncs: 36 (621.6 writes a sync); memtable rows: 7945, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 97.1% of a core; resident 906892 KiB; sent to other shards: 72050, answered for other shards: 68906
+mela db: 15.201 s: shard 0: waiting in mela: 0 questions; write queues: 42189 bytes; inbox from other shards: 11317; refused: 0 busy, 0 too late, 0 at the door
+mela db: 20.019 s: shard 2: phones on the line: 250284, queries: 267771 (39202 a second), writes: 17843 (2052 a second), syncs: 55 (2680.0 writes a sync); memtable rows: 17843, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 86.6% of a core; resident 1027460 KiB; sent to other shards: 185964, answered for other shards: 139052; too late when taken from the inbox: 30670, not sent (inbox full): 13010
+mela db: 20.019 s: shard 2: waiting in mela: 0 questions; write queues: 88049 bytes; inbox from other shards: 29670; refused: 0 busy, 0 too late, 0 at the door
+mela db: 20.047 s: 4 loops: on the line [249988 249813 250284 249915]; phones given [249988 249813 250284 249915]; calls taken [249988 249813 250284 249915]; listener lit [38107 35808 36372 36358], found nothing [0 0 0 0]; answers [254258 249985 267771 250643]; CPU [77% 95% 113% 75%]; resident 1027460 KiB
+mela db: 20.324 s: shard 0: phones on the line: 249988, queries: 280881 (25718 a second), writes: 18665 (2700 a second), syncs: 42 (2795.0 writes a sync); memtable rows: 18665, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 91.7% of a core; resident 1031884 KiB; sent to other shards: 177211, answered for other shards: 141033; too late when taken from the inbox: 31541, not sent (inbox full): 33373
+mela db: 20.324 s: shard 0: waiting in mela: 0 questions; write queues: 74633 bytes; inbox from other shards: 33141; refused: 0 busy, 0 too late, 0 at the door
+mela db: 20.552 s: shard 3: phones on the line: 249915, queries: 292626 (31110 a second), writes: 20109 (2234 a second), syncs: 41 (3015.0 writes a sync); memtable rows: 20109, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 89.0% of a core; resident 1033216 KiB; sent to other shards: 185048, answered for other shards: 140227; too late when taken from the inbox: 27302, not sent (inbox full): 37659
+mela db: 20.552 s: shard 3: waiting in mela: 0 questions; write queues: 65915 bytes; inbox from other shards: 16459; refused: 0 busy, 0 too late, 0 at the door
+mela db: 25.067 s: 4 loops: on the line [249988 249813 250284 249915]; phones given [249988 249813 250284 249915]; calls taken [249988 249813 250284 249915]; listener lit [38107 35808 36372 36358], found nothing [0 0 0 0]; answers [311929 305058 325022 307180]; CPU [0% 94% 0% 86%]; resident 1030948 KiB
+mela db: 25.467 s: shard 0: phones on the line: 249988, queries: 328068 (8819 a second), writes: 22413 (479 a second), syncs: 44 (876.0 writes a sync); memtable rows: 22413, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 63.1% of a core; resident 1030980 KiB; sent to other shards: 204349, answered for other shards: 142518; too late when taken from the inbox: 56117, not sent (inbox full): 41583
+mela db: 25.467 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 11010; refused: 0 busy, 130392 too late, 0 at the door
+mela db: 25.675 s: shard 3: phones on the line: 249915, queries: 315877 (6134 a second), writes: 23355 (267 a second), syncs: 43 (378.0 writes a sync); memtable rows: 23355, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 69.0% of a core; resident 1030980 KiB; sent to other shards: 195732, answered for other shards: 148520; too late when taken from the inbox: 53894, not sent (inbox full): 44322
+mela db: 25.675 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 3215; refused: 0 busy, 153415 too late, 0 at the door
+mela db: 25.895 s: shard 2: phones on the line: 250284, queries: 355635 (12758 a second), writes: 22269 (616 a second), syncs: 57 (1479.0 writes a sync); memtable rows: 22269, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 75.9% of a core; resident 1030980 KiB; sent to other shards: 238576, answered for other shards: 139052; too late when taken from the inbox: 52518, not sent (inbox full): 26468
+mela db: 25.895 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 18704; refused: 0 busy, 105225 too late, 0 at the door
+mela db: 25.928 s: shard 1: phones on the line: 249813, queries: 305058 (0 a second), writes: 21931 (1 a second), syncs: 59 (1.0 writes a sync); memtable rows: 21931, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 71.9% of a core; resident 1030980 KiB; sent to other shards: 196710, answered for other shards: 150670; too late when taken from the inbox: 74026, not sent (inbox full): 30942
+mela db: 25.928 s: shard 1: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 183870 too late, 0 at the door
+mela db: 30.017 s: shard 1: phones on the line: 249813, queries: 335223 (29160 a second), writes: 22067 (0 a second), syncs: 60 (no syncs); memtable rows: 22067, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 99.9% of a core; resident 1031160 KiB; sent to other shards: 219423, answered for other shards: 150893; too late when taken from the inbox: 74038, not sent (inbox full): 30942
+mela db: 30.017 s: shard 1: waiting in mela: 39 questions; write queues: 39280 bytes; inbox from other shards: 12126; refused: 0 busy, 425713 too late, 0 at the door
+mela db: 30.067 s: 4 loops: on the line [249988 249813 250284 249915]; phones given [249988 249813 250284 249915]; calls taken [249988 249813 250284 249915]; listener lit [38107 35808 36372 36358], found nothing [0 0 0 0]; answers [332571 335223 359428 316329]; CPU [95% 103% 101% 102%]; resident 1031160 KiB
+mela db: 30.566 s: shard 0: phones on the line: 249988, queries: 332571 (0 a second), writes: 23012 (0 a second), syncs: 46 (no syncs); memtable rows: 23012, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 99.8% of a core; resident 1032020 KiB; sent to other shards: 207664, answered for other shards: 142590; too late when taken from the inbox: 65274, not sent (inbox full): 41631
+mela db: 30.566 s: shard 0: waiting in mela: 16 questions; write queues: 0 bytes; inbox from other shards: 14114; refused: 0 busy, 445925 too late, 0 at the door
+mela db: 30.797 s: shard 3: phones on the line: 249915, queries: 334783 (17962 a second), writes: 24440 (994 a second), syncs: 45 (1021.0 writes a sync); memtable rows: 24440, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 99.6% of a core; resident 1032864 KiB; sent to other shards: 209772, answered for other shards: 151265; too late when taken from the inbox: 61990, not sent (inbox full): 44322
+mela db: 30.797 s: shard 3: waiting in mela: 57 questions; write queues: 46990 bytes; inbox from other shards: 7580; refused: 0 busy, 459619 too late, 0 at the door
+mela db: 35.086 s: 4 loops: on the line [249988 249813 250284 249915]; phones given [249988 249813 250284 249915]; calls taken [249988 249813 250284 249915]; listener lit [38107 35808 36372 36358], found nothing [0 0 0 0]; answers [399117 390964 359448 370460]; CPU [89% 133% 90% 0%]; resident 1040076 KiB
+mela db: 35.170 s: shard 2: phones on the line: 250284, queries: 359615 (156 a second), writes: 23324 (212 a second), syncs: 61 (227.0 writes a sync); memtable rows: 23324, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 78.0% of a core; resident 1040084 KiB; sent to other shards: 241531, answered for other shards: 143865; too late when taken from the inbox: 99557, not sent (inbox full): 26498
+mela db: 35.170 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 2862; refused: 0 busy, 638429 too late, 0 at the door
+mela db: 35.244 s: shard 3: phones on the line: 249915, queries: 380650 (7439 a second), writes: 26081 (1184 a second), syncs: 47 (1622.0 writes a sync); memtable rows: 26081, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 71.1% of a core; resident 1040144 KiB; sent to other shards: 236161, answered for other shards: 151265; too late when taken from the inbox: 77912, not sent (inbox full): 52199
+mela db: 35.244 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 14484; refused: 0 busy, 578545 too late, 0 at the door
+mela db: 35.674 s: shard 1: phones on the line: 249813, queries: 391164 (194 a second), writes: 24613 (0 a second), syncs: 63 (no syncs); memtable rows: 24613, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 94.6% of a core; resident 1040144 KiB; sent to other shards: 248924, answered for other shards: 154032; too late when taken from the inbox: 90043, not sent (inbox full): 43800
+mela db: 35.674 s: shard 1: waiting in mela: 37 questions; write queues: 7305 bytes; inbox from other shards: 26549; refused: 0 busy, 632758 too late, 0 at the door
+mela db: 35.697 s: shard 0: phones on the line: 249988, queries: 403412 (4126 a second), writes: 23788 (309 a second), syncs: 49 (322.0 writes a sync); memtable rows: 23788, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 79.7% of a core; resident 1040144 KiB; sent to other shards: 256895, answered for other shards: 146472; too late when taken from the inbox: 91792, not sent (inbox full): 45708
+mela db: 35.697 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 3008; refused: 0 busy, 616968 too late, 0 at the door
+mela db: 40.092 s: 4 loops: on the line [249988 249813 250284 249915]; phones given [249988 249813 250284 249915]; calls taken [249988 249813 250284 249915]; listener lit [38107 35808 36372 36358], found nothing [0 0 0 0]; answers [430936 457400 459778 419707]; CPU [98% 82% 142% 92%]; resident 1050420 KiB
+mela db: 40.169 s: shard 2: phones on the line: 250284, queries: 459778 (0 a second), writes: 24397 (0 a second), syncs: 63 (no syncs); memtable rows: 24397, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 96.0% of a core; resident 1050420 KiB; sent to other shards: 289515, answered for other shards: 145217; too late when taken from the inbox: 119800, not sent (inbox full): 54352
+mela db: 40.169 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 20626; refused: 0 busy, 725974 too late, 0 at the door
+mela db: 40.189 s: shard 0: phones on the line: 249988, queries: 430936 (0 a second), writes: 25907 (0 a second), syncs: 51 (no syncs); memtable rows: 25907, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 100.0% of a core; resident 1050420 KiB; sent to other shards: 270315, answered for other shards: 146864; too late when taken from the inbox: 132360, not sent (inbox full): 53039
+mela db: 40.189 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 748; refused: 0 busy, 782558 too late, 0 at the door
+mela db: 40.520 s: shard 3: phones on the line: 249915, queries: 419707 (0 a second), writes: 26334 (0 a second), syncs: 49 (no syncs); memtable rows: 26334, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 79.0% of a core; resident 1050420 KiB; sent to other shards: 253929, answered for other shards: 152600; too late when taken from the inbox: 120558, not sent (inbox full): 63350
+mela db: 40.520 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 15211; refused: 0 busy, 811919 too late, 0 at the door
+mela db: 45.096 s: 4 loops: on the line [249988 249813 250284 249915]; phones given [249988 249813 250284 249915]; calls taken [249988 249813 250284 249915]; listener lit [38107 35808 36372 36358], found nothing [0 0 0 0]; answers [466500 481997 481537 432380]; CPU [91% 101% 0% 98%]; resident 1052300 KiB
+mela db: 45.362 s: shard 2: phones on the line: 250284, queries: 481537 (0 a second), writes: 26331 (25 a second), syncs: 65 (35.0 writes a sync); memtable rows: 26331, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 85.1% of a core; resident 1052300 KiB; sent to other shards: 306075, answered for other shards: 148654; too late when taken from the inbox: 134100, not sent (inbox full): 54352
+mela db: 45.362 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 812; refused: 0 busy, 905588 too late, 0 at the door
+mela db: 45.467 s: shard 1: phones on the line: 249813, queries: 481997 (0 a second), writes: 27251 (0 a second), syncs: 67 (no syncs); memtable rows: 27251, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 99.6% of a core; resident 1052300 KiB; sent to other shards: 302803, answered for other shards: 154963; too late when taken from the inbox: 138897, not sent (inbox full): 57931
+mela db: 45.467 s: shard 1: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 4866; refused: 0 busy, 964010 too late, 0 at the door
+mela db: 45.674 s: shard 3: phones on the line: 249915, queries: 432380 (0 a second), writes: 27453 (0 a second), syncs: 51 (no syncs); memtable rows: 27453, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 97.3% of a core; resident 1052300 KiB; sent to other shards: 263349, answered for other shards: 157094; too late when taken from the inbox: 137981, not sent (inbox full): 63350
+mela db: 45.674 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 3977; refused: 0 busy, 1033740 too late, 0 at the door
+mela db: 45.819 s: shard 0: phones on the line: 249988, queries: 469942 (2458 a second), writes: 27350 (968 a second), syncs: 54 (1355.0 writes a sync); memtable rows: 27350, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 86.0% of a core; resident 1052300 KiB; sent to other shards: 296115, answered for other shards: 151570; too late when taken from the inbox: 142486, not sent (inbox full): 56486
+mela db: 45.819 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 1012079 too late, 0 at the door
+mela db: 50.096 s: 4 loops: on the line [162065 136152 125450 139704]; phones given [249988 249813 250284 249915]; calls taken [249988 249813 250284 249915]; listener lit [38107 35808 36372 36358], found nothing [0 0 0 0]; answers [469942 481997 481537 432380]; CPU [0% 102% 100% 95%]; resident 1052300 KiB
+mela db: 50.107 s: shard 0: phones on the line: 110865, queries: 469942 (0 a second), writes: 27439 (0 a second), syncs: 55 (no syncs); memtable rows: 27439, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 89.2% of a core; resident 1052300 KiB; sent to other shards: 296115, answered for other shards: 151570; too late when taken from the inbox: 142486, not sent (inbox full): 56486
+mela db: 50.107 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 1025563 too late, 0 at the door
+mela db: 50.468 s: shard 2: phones on the line: 80394, queries: 481537 (0 a second), writes: 27230 (0 a second), syncs: 66 (no syncs); memtable rows: 27230, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 83.5% of a core; resident 1052300 KiB; sent to other shards: 306075, answered for other shards: 148654; too late when taken from the inbox: 134881, not sent (inbox full): 54352
+mela db: 50.468 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 1015899 too late, 0 at the door
+mela db: 50.576 s: shard 1: phones on the line: 84952, queries: 481997 (0 a second), writes: 27892 (0 a second), syncs: 68 (no syncs); memtable rows: 27892, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 83.5% of a core; resident 1052300 KiB; sent to other shards: 302803, answered for other shards: 154963; too late when taken from the inbox: 139812, not sent (inbox full): 57931
+mela db: 50.576 s: shard 1: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 1012596 too late, 0 at the door
+mela db: 50.806 s: shard 3: phones on the line: 89528, queries: 432380 (0 a second), writes: 28189 (0 a second), syncs: 52 (no syncs); memtable rows: 28189, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 79.4% of a core; resident 1052300 KiB; sent to other shards: 263349, answered for other shards: 157094; too late when taken from the inbox: 138882, not sent (inbox full): 63350
+mela db: 50.806 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 1062659 too late, 0 at the door
+-- the samples
+1797471638.992 MemAvailable 15658576 kB; TCP mem 746 pages; server lines 50, 15 with bytes waiting, Recv-Q added up 510 bytes
+1797471641.008 MemAvailable 12475776 kB; TCP mem 323818 pages
+1797471643.023 MemAvailable 9878112 kB; TCP mem 592106 pages
+1797471645.030 MemAvailable 7778024 kB; TCP mem 810730 pages; server lines 887706, 66 with bytes waiting, Recv-Q added up 2244 bytes
+1797471649.075 MemAvailable 6999852 kB; TCP mem 0 pages
+1797471651.101 MemAvailable 6741072 kB; TCP mem 16874 pages
+1797471653.125 MemAvailable 6184128 kB; TCP mem 236650 pages; server lines 1000000, 123222 with bytes waiting, Recv-Q added up 10429153 bytes
+1797471657.575 MemAvailable 5487300 kB; TCP mem 306282 pages
+1797471659.602 MemAvailable 5243928 kB; TCP mem 555626 pages
+1797471661.632 MemAvailable 5018764 kB; TCP mem 821354 pages; server lines 1000000, 552599 with bytes waiting, Recv-Q added up 46768598 bytes
+1797471666.383 MemAvailable 4467204 kB; TCP mem 967530 pages
+1797471668.402 MemAvailable 4679876 kB; TCP mem 972394 pages
+1797471670.424 MemAvailable 4787880 kB; TCP mem 882794 pages; server lines 1000000, 426429 with bytes waiting, Recv-Q added up 36184666 bytes
+1797471674.965 MemAvailable 4862992 kB; TCP mem 911210 pages
+1797471676.985 MemAvailable 5500368 kB; TCP mem 905578 pages
+1797471679.006 MemAvailable 5056672 kB; TCP mem 1008490 pages; server lines 1000000, 569404 with bytes waiting, Recv-Q added up 48207457 bytes
+1797471683.282 MemAvailable 5106956 kB; TCP mem 466538 pages
+1797471685.309 MemAvailable 6101580 kB; TCP mem 33386 pages
+1797471687.331 MemAvailable 9168428 kB; TCP mem 124010 pages; server lines 372750, 1 with bytes waiting, Recv-Q added up 1 bytes
+== every 5000 ms, door: mela db --shards 4 --deadlines --max-queue 1 --shed oldest --max-inbox 10000 --max-phones 500000
+Chetan's count: 1000000 phones connected, 0 refused; 500000 ready (startup answered), all in 9.936 s
+Chetan's count: for 30 s, each phone one query every 5000 ms, answered or not (offered: 200000 a second); 301359 inserts and 2698641 point reads sent
+Chetan's count: 3000000 answered (99993.8 a second), 0 errors, 0 late (still waiting when their turn came), 500000 lines lost
+Chetan's count: each answered in: median 64.836 ms, 99th percentile 645.729 ms, highest 973.363 ms; average 150.965 ms
+Chetan's count: inserts: median 89.491 ms, 99th percentile 773.475 ms, highest 973.363 ms; point reads: median 62.620 ms, 99th percentile 624.154 ms, highest 783.443 ms
+Chetan's tool: 4 threads, 35.57 CPU-seconds in 30.0 s (118.5% of a core); resident 74424 KiB
+second  1: sent 199940, answered in time 198540, too late 0, refused 0, cancelled 0; wait: median 6.0 ms, 99th percentile 28.4 ms
+second  2: sent 199980, answered in time 182974, too late 0, refused 0, cancelled 0; wait: median 28.3 ms, 99th percentile 201.9 ms
+second  3: sent 100080, answered in time 118486, too late 0, refused 0, cancelled 0; wait: median 54.3 ms, 99th percentile 218.8 ms
+second  4: sent 0, answered in time 0, too late 0, refused 0, cancelled 0; no answers
+second  5: sent 0, answered in time 0, too late 0, refused 0, cancelled 0; no answers
+second  6: sent 199969, answered in time 199851, too late 0, refused 0, cancelled 0; wait: median 7.3 ms, 99th percentile 28.4 ms
+second  7: sent 200012, answered in time 199982, too late 0, refused 0, cancelled 0; wait: median 0.5 ms, 99th percentile 10.3 ms
+second  8: sent 100019, answered in time 100167, too late 0, refused 0, cancelled 0; wait: median 0.7 ms, 99th percentile 6.6 ms
+second  9: sent 0, answered in time 0, too late 0, refused 0, cancelled 0; no answers
+second 10: sent 0, answered in time 0, too late 0, refused 0, cancelled 0; no answers
+second 11: sent 199948, answered in time 190975, too late 0, refused 0, cancelled 0; wait: median 34.2 ms, 99th percentile 87.7 ms
+second 12: sent 200038, answered in time 205569, too late 0, refused 0, cancelled 0; wait: median 27.8 ms, 99th percentile 94.5 ms
+second 13: sent 100014, answered in time 103456, too late 0, refused 0, cancelled 0; wait: median 1.7 ms, 99th percentile 40.1 ms
+second 14: sent 0, answered in time 0, too late 0, refused 0, cancelled 0; no answers
+second 15: sent 0, answered in time 0, too late 0, refused 0, cancelled 0; no answers
+second 16: sent 199911, answered in time 140736, too late 0, refused 0, cancelled 0; wait: median 122.7 ms, 99th percentile 356.9 ms
+second 17: sent 200062, answered in time 168882, too late 0, refused 0, cancelled 0; wait: median 389.9 ms, 99th percentile 696.0 ms
+second 18: sent 100027, answered in time 190382, too late 0, refused 0, cancelled 0; wait: median 456.8 ms, 99th percentile 802.1 ms
+second 19: sent 0, answered in time 0, too late 0, refused 0, cancelled 0; no answers
+second 20: sent 0, answered in time 0, too late 0, refused 0, cancelled 0; no answers
+second 21: sent 199946, answered in time 157681, too late 0, refused 0, cancelled 0; wait: median 108.7 ms, 99th percentile 323.1 ms
+second 22: sent 199755, answered in time 180038, too late 0, refused 0, cancelled 0; wait: median 258.7 ms, 99th percentile 533.3 ms
+second 23: sent 100299, answered in time 162281, too late 0, refused 0, cancelled 0; wait: median 330.9 ms, 99th percentile 604.9 ms
+second 24: sent 0, answered in time 0, too late 0, refused 0, cancelled 0; no answers
+second 25: sent 0, answered in time 0, too late 0, refused 0, cancelled 0; no answers
+second 26: sent 199810, answered in time 154713, too late 0, refused 0, cancelled 0; wait: median 115.0 ms, 99th percentile 304.5 ms
+second 27: sent 200162, answered in time 176344, too late 0, refused 0, cancelled 0; wait: median 280.5 ms, 99th percentile 532.9 ms
+second 28: sent 100028, answered in time 168943, too late 0, refused 0, cancelled 0; wait: median 347.8 ms, 99th percentile 673.6 ms
+Chetan's count: patience 2000 ms; answered in time 3000000, too late 0; refused 0 (busy 0, cancelled past their deadline 0); no answer by the end 0; turned away at the door 500000
+Chetan's count: goodput 99998.8 answers in time a second, over the 30.0 s the phones asked (100.0% of the questions sent); refused 0.0% of them
+Chetan's count: the answers in time: median 64.836 ms, 99th percentile 645.729 ms
+the server: VmHWM 553892 kB (the most it held)
+-- the server's reports, every fifth second
+mela db: 0.000 s: shedding: at most 1 questions waiting a phone, the oldest refused; each question's own deadline honoured; at most 10000 questions in a lane to a shard; at most 500000 phones, the next told "too many"
+mela db: 0.000 s: db on 127.0.0.1:10050, epoll underneath; 4 shards, one loop each; id N belongs to shard N mod 4; shard k's store in code/lab/out/ch17/data-m-door/shard-k, group commit; accept: reuseport: a listener of its own in each loop; 4 workers a shard
+mela db: 0.001 s: shard 0: store in code/lab/out/ch17/data-m-door/shard-0; 0 SSTables (0 rows); commit log: 0 segments replayed (0 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.001 s: shard 2: store in code/lab/out/ch17/data-m-door/shard-2; 0 SSTables (0 rows); commit log: 0 segments replayed (0 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.001 s: shard 1: store in code/lab/out/ch17/data-m-door/shard-1; 0 SSTables (0 rows); commit log: 0 segments replayed (0 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 0.002 s: shard 3: store in code/lab/out/ch17/data-m-door/shard-3; 0 SSTables (0 rows); commit log: 0 segments replayed (0 writes), torn tail: 0 bytes cut; rows in memory that belong to another shard: 0
+mela db: 5.051 s: 4 loops: on the line [114028 113767 113832 113437]; phones given [148211 147820 148032 147201]; calls taken [148211 147820 148032 147201]; listener lit [14884 15483 17523 14751], found nothing [0 0 0 0]; answers [0 0 0 0]; CPU [51% 55% 0% 61%]; resident 444096 KiB
+mela db: 5.097 s: shard 3: phones on the line: 126725, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 59.4% of a core; resident 445052 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 5.097 s: shard 3: waiting in mela: 0 questions; write queues: 103500 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 23926 at the door
+mela db: 5.111 s: shard 2: phones on the line: 125000, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 64.1% of a core; resident 446124 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 5.111 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 24882 at the door
+mela db: 5.220 s: shard 0: phones on the line: 131474, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 62.4% of a core; resident 454312 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 5.220 s: shard 0: waiting in mela: 0 questions; write queues: 388440 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 29685 at the door
+mela db: 5.235 s: shard 1: phones on the line: 132010, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 60.6% of a core; resident 455128 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 5.235 s: shard 1: waiting in mela: 0 questions; write queues: 420600 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 29830 at the door
+mela db: 10.112 s: 4 loops: on the line [125001 125002 125000 125001]; phones given [250206 249499 250543 249752]; calls taken [250206 249499 250543 249752]; listener lit [30510 32578 33135 31100], found nothing [0 0 0 0]; answers [0 0 0 0]; CPU [48% 45% 51% 50%]; resident 449124 KiB
+mela db: 10.118 s: shard 3: phones on the line: 125000, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 12.1% of a core; resident 449124 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 10.118 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 124752 at the door
+mela db: 10.123 s: shard 2: phones on the line: 125000, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 11.7% of a core; resident 449124 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 10.123 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 125543 at the door
+mela db: 10.224 s: shard 0: phones on the line: 125000, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 8.4% of a core; resident 449124 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 10.224 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 125206 at the door
+mela db: 10.235 s: shard 1: phones on the line: 125000, queries: 0 (0 a second), writes: 0 (0 a second), syncs: 0 (no syncs); memtable rows: 0, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 8.7% of a core; resident 449124 KiB; sent to other shards: 0, answered for other shards: 0
+mela db: 10.235 s: shard 1: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 124499 at the door
+mela db: 15.117 s: 4 loops: on the line [125000 125000 125000 125000]; phones given [250206 249499 250543 249752]; calls taken [250206 249499 250543 249752]; listener lit [30510 32578 33135 31100], found nothing [0 0 0 0]; answers [36571 37265 31311 31681]; CPU [65% 66% 55% 56%]; resident 475732 KiB
+mela db: 15.131 s: shard 2: phones on the line: 125000, queries: 81522 (49977 a second), writes: 7997 (4751 a second), syncs: 762 (10.4 writes a sync); memtable rows: 7997, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 81.5% of a core; resident 475812 KiB; sent to other shards: 60756, answered for other shards: 59915
+mela db: 15.131 s: shard 2: waiting in mela: 0 questions; write queues: 7313 bytes; inbox from other shards: 158; refused: 0 busy, 0 too late, 125543 at the door
+mela db: 15.190 s: shard 3: phones on the line: 125000, queries: 81761 (47617 a second), writes: 7918 (4483 a second), syncs: 486 (13.6 writes a sync); memtable rows: 7918, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 76.8% of a core; resident 477608 KiB; sent to other shards: 61373, answered for other shards: 60851
+mela db: 15.190 s: shard 3: waiting in mela: 0 questions; write queues: 40189 bytes; inbox from other shards: 1768; refused: 0 busy, 0 too late, 124752 at the door
+mela db: 15.247 s: shard 0: phones on the line: 125000, queries: 86873 (49310 a second), writes: 8391 (4539 a second), syncs: 848 (9.1 writes a sync); memtable rows: 8391, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 79.6% of a core; resident 478760 KiB; sent to other shards: 65305, answered for other shards: 63398
+mela db: 15.247 s: shard 0: waiting in mela: 0 questions; write queues: 18283 bytes; inbox from other shards: 802; refused: 0 busy, 0 too late, 125206 at the door
+mela db: 15.251 s: shard 1: phones on the line: 125000, queries: 84619 (47019 a second), writes: 7929 (4083 a second), syncs: 526 (14.0 writes a sync); memtable rows: 7929, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 73.5% of a core; resident 479000 KiB; sent to other shards: 63553, answered for other shards: 62448
+mela db: 15.251 s: shard 1: waiting in mela: 0 questions; write queues: 37638 bytes; inbox from other shards: 3794; refused: 0 busy, 0 too late, 124499 at the door
+mela db: 20.122 s: 4 loops: on the line [125000 125000 125000 125000]; phones given [250206 249499 250543 249752]; calls taken [250206 249499 250543 249752]; listener lit [30510 32578 33135 31100], found nothing [0 0 0 0]; answers [162729 162734 157031 159834]; CPU [66% 68% 58% 62%]; resident 506992 KiB
+mela db: 20.143 s: shard 2: phones on the line: 125000, queries: 207285 (50246 a second), writes: 21077 (5153 a second), syncs: 2009 (7.1 writes a sync); memtable rows: 21077, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 87.5% of a core; resident 507244 KiB; sent to other shards: 154838, answered for other shards: 156084
+mela db: 20.143 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 14; refused: 0 busy, 0 too late, 125543 at the door
+mela db: 20.193 s: shard 3: phones on the line: 125000, queries: 209506 (49685 a second), writes: 21360 (5181 a second), syncs: 1710 (6.1 writes a sync); memtable rows: 21360, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 84.6% of a core; resident 507716 KiB; sent to other shards: 157225, answered for other shards: 157055
+mela db: 20.193 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 7; refused: 0 busy, 0 too late, 124752 at the door
+mela db: 20.252 s: shard 0: phones on the line: 125000, queries: 212888 (50171 a second), writes: 21648 (5170 a second), syncs: 2426 (6.4 writes a sync); memtable rows: 21648, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 85.3% of a core; resident 508312 KiB; sent to other shards: 159696, answered for other shards: 160456
+mela db: 20.252 s: shard 0: waiting in mela: 0 questions; write queues: 368 bytes; inbox from other shards: 8; refused: 0 busy, 0 too late, 125206 at the door
+mela db: 20.254 s: shard 1: phones on the line: 125000, queries: 212980 (50250 a second), writes: 21670 (5163 a second), syncs: 1755 (6.3 writes a sync); memtable rows: 21670, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 84.7% of a core; resident 508324 KiB; sent to other shards: 160053, answered for other shards: 158113
+mela db: 20.254 s: shard 1: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 3; refused: 0 busy, 0 too late, 124499 at the door
+mela db: 25.127 s: 4 loops: on the line [125000 125000 125000 125000]; phones given [250206 249499 250543 249752]; calls taken [250206 249499 250543 249752]; listener lit [30510 32578 33135 31100], found nothing [0 0 0 0]; answers [287934 287949 282788 285102]; CPU [70% 69% 62% 65%]; resident 525008 KiB
+mela db: 25.210 s: shard 3: phones on the line: 125000, queries: 335285 (50107 a second), writes: 33958 (5123 a second), syncs: 2927 (16.1 writes a sync); memtable rows: 33958, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 90.5% of a core; resident 525520 KiB; sent to other shards: 251450, answered for other shards: 250892
+mela db: 25.210 s: shard 3: waiting in mela: 0 questions; write queues: 4399 bytes; inbox from other shards: 148; refused: 0 busy, 0 too late, 124752 at the door
+mela db: 25.219 s: shard 2: phones on the line: 125000, queries: 335089 (50516 a second), writes: 33769 (5091 a second), syncs: 2935 (99.5 writes a sync); memtable rows: 33769, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 92.9% of a core; resident 525600 KiB; sent to other shards: 250631, answered for other shards: 251340
+mela db: 25.219 s: shard 2: waiting in mela: 0 questions; write queues: 36571 bytes; inbox from other shards: 1543; refused: 0 busy, 0 too late, 125543 at the door
+mela db: 25.254 s: shard 0: phones on the line: 125000, queries: 338030 (50103 a second), writes: 34205 (5076 a second), syncs: 3900 (11.8 writes a sync); memtable rows: 34205, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 87.7% of a core; resident 525756 KiB; sent to other shards: 253476, answered for other shards: 253504
+mela db: 25.254 s: shard 0: waiting in mela: 0 questions; write queues: 184 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 125206 at the door
+mela db: 25.284 s: shard 1: phones on the line: 125000, queries: 339128 (50698 a second), writes: 34262 (5207 a second), syncs: 2664 (93.9 writes a sync); memtable rows: 34262, SSTables: 0, flushes: 0, compactions: 0; the loop's CPU: 89.3% of a core; resident 525928 KiB; sent to other shards: 254654, answered for other shards: 252620
+mela db: 25.284 s: shard 1: waiting in mela: 0 questions; write queues: 20103 bytes; inbox from other shards: 546; refused: 0 busy, 0 too late, 124499 at the door
+mela db: 30.139 s: 4 loops: on the line [125000 125000 125000 125000]; phones given [250206 249499 250543 249752]; calls taken [250206 249499 250543 249752]; listener lit [30510 32578 33135 31100], found nothing [0 0 0 0]; answers [408536 409674 408824 405234]; CPU [58% 62% 60% 55%]; resident 551684 KiB
+mela db: 30.281 s: shard 2: phones on the line: 125000, queries: 454894 (44817 a second), writes: 44585 (3844 a second), syncs: 3279 (395.1 writes a sync); memtable rows: 4235, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 82.7% of a core; resident 552552 KiB; sent to other shards: 340728, answered for other shards: 338740
+mela db: 30.281 s: shard 2: waiting in mela: 0 questions; write queues: 2016 bytes; inbox from other shards: 1939; refused: 0 busy, 0 too late, 125543 at the door
+mela db: 30.302 s: shard 0: phones on the line: 125000, queries: 453584 (44063 a second), writes: 44509 (4028 a second), syncs: 4658 (514.8 writes a sync); memtable rows: 4118, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 80.4% of a core; resident 552552 KiB; sent to other shards: 340106, answered for other shards: 339431
+mela db: 30.302 s: shard 0: waiting in mela: 0 questions; write queues: 2748 bytes; inbox from other shards: 3053; refused: 0 busy, 0 too late, 125206 at the door
+mela db: 30.328 s: shard 1: phones on the line: 125000, queries: 457792 (47624 a second), writes: 44801 (4170 a second), syncs: 3355 (421.3 writes a sync); memtable rows: 4213, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 88.1% of a core; resident 552752 KiB; sent to other shards: 343689, answered for other shards: 337424
+mela db: 30.328 s: shard 1: waiting in mela: 0 questions; write queues: 4396 bytes; inbox from other shards: 5087; refused: 0 busy, 0 too late, 124499 at the door
+mela db: 30.345 s: shard 3: phones on the line: 125000, queries: 450283 (41909 a second), writes: 43952 (3466 a second), syncs: 3585 (532.3 writes a sync); memtable rows: 3459, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 77.3% of a core; resident 552752 KiB; sent to other shards: 337880, answered for other shards: 339556
+mela db: 30.345 s: shard 3: waiting in mela: 0 questions; write queues: 2544 bytes; inbox from other shards: 9235; refused: 0 busy, 0 too late, 124752 at the door
+mela db: 35.139 s: 4 loops: on the line [125000 125000 125000 125000]; phones given [250206 249499 250543 249752]; calls taken [250206 249499 250543 249752]; listener lit [30510 32578 33135 31100], found nothing [0 0 0 0]; answers [536960 542226 535889 545052]; CPU [71% 81% 67% 83%]; resident 553108 KiB
+mela db: 35.370 s: shard 1: phones on the line: 125000, queries: 588865 (46200 a second), writes: 58160 (3976 a second), syncs: 3598 (31.4 writes a sync); memtable rows: 17572, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 83.1% of a core; resident 553108 KiB; sent to other shards: 441602, answered for other shards: 438041
+mela db: 35.370 s: shard 1: waiting in mela: 0 questions; write queues: 13188 bytes; inbox from other shards: 1699; refused: 0 busy, 0 too late, 124499 at the door
+mela db: 35.387 s: shard 2: phones on the line: 125000, queries: 587077 (47697 a second), writes: 58080 (4358 a second), syncs: 3381 (389.8 writes a sync); memtable rows: 17730, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 88.0% of a core; resident 553108 KiB; sent to other shards: 439773, answered for other shards: 439221
+mela db: 35.387 s: shard 2: waiting in mela: 0 questions; write queues: 11868 bytes; inbox from other shards: 3489; refused: 0 busy, 0 too late, 125543 at the door
+mela db: 35.421 s: shard 0: phones on the line: 125000, queries: 584057 (46334 a second), writes: 57513 (3975 a second), syncs: 4744 (577.1 writes a sync); memtable rows: 17122, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 81.9% of a core; resident 553108 KiB; sent to other shards: 437903, answered for other shards: 439761
+mela db: 35.421 s: shard 0: waiting in mela: 0 questions; write queues: 11348 bytes; inbox from other shards: 7244; refused: 0 busy, 0 too late, 125206 at the door
+mela db: 35.541 s: shard 3: phones on the line: 125000, queries: 595216 (48223 a second), writes: 58964 (4619 a second), syncs: 3652 (400.4 writes a sync); memtable rows: 18471, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 85.5% of a core; resident 553108 KiB; sent to other shards: 447110, answered for other shards: 442270
+mela db: 35.541 s: shard 3: waiting in mela: 0 questions; write queues: 11880 bytes; inbox from other shards: 3500; refused: 0 busy, 0 too late, 124752 at the door
+mela db: 40.141 s: 4 loops: on the line [125000 125000 125000 125000]; phones given [250206 249499 250543 249752]; calls taken [250206 249499 250543 249752]; listener lit [30510 32578 33135 31100], found nothing [0 0 0 0]; answers [667423 665345 666411 676626]; CPU [80% 76% 78% 94%]; resident 553112 KiB
+mela db: 40.431 s: shard 1: phones on the line: 125000, queries: 712440 (46351 a second), writes: 70148 (3947 a second), syncs: 3717 (445.6 writes a sync); memtable rows: 29560, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 85.9% of a core; resident 553112 KiB; sent to other shards: 534086, answered for other shards: 533295
+mela db: 40.431 s: shard 1: waiting in mela: 0 questions; write queues: 17760 bytes; inbox from other shards: 3423; refused: 0 busy, 0 too late, 124499 at the door
+mela db: 40.456 s: shard 2: phones on the line: 125000, queries: 714528 (47731 a second), writes: 70345 (4068 a second), syncs: 3569 (372.8 writes a sync); memtable rows: 29995, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 86.9% of a core; resident 553112 KiB; sent to other shards: 535406, answered for other shards: 533565
+mela db: 40.456 s: shard 2: waiting in mela: 0 questions; write queues: 15568 bytes; inbox from other shards: 5398; refused: 0 busy, 0 too late, 125543 at the door
+mela db: 40.615 s: shard 3: phones on the line: 125000, queries: 727804 (50033 a second), writes: 72106 (4812 a second), syncs: 3808 (223.7 writes a sync); memtable rows: 31613, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 88.3% of a core; resident 553112 KiB; sent to other shards: 546452, answered for other shards: 537909
+mela db: 40.615 s: shard 3: waiting in mela: 0 questions; write queues: 16496 bytes; inbox from other shards: 2901; refused: 0 busy, 0 too late, 124752 at the door
+mela db: 40.628 s: shard 0: phones on the line: 125000, queries: 717591 (43893 a second), writes: 70811 (4019 a second), syncs: 4821 (574.2 writes a sync); memtable rows: 30420, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 80.5% of a core; resident 553112 KiB; sent to other shards: 538452, answered for other shards: 538856
+mela db: 40.628 s: shard 0: waiting in mela: 0 questions; write queues: 19828 bytes; inbox from other shards: 9410; refused: 0 busy, 0 too late, 125206 at the door
+mela db: 45.153 s: 4 loops: on the line [47630 61700 59899 48041]; phones given [250206 249499 250543 249752]; calls taken [250206 249499 250543 249752]; listener lit [30510 32578 33135 31100], found nothing [0 0 0 0]; answers [750000 750000 750000 750000]; CPU [92% 78% 81% 95%]; resident 553892 KiB
+mela db: 45.453 s: shard 1: phones on the line: 0, queries: 750000 (0 a second), writes: 75341 (0 a second), syncs: 3795 (no syncs); memtable rows: 34753, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 82.9% of a core; resident 553892 KiB; sent to other shards: 562225, answered for other shards: 562739
+mela db: 45.453 s: shard 1: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 124499 at the door
+mela db: 45.475 s: shard 2: phones on the line: 0, queries: 750000 (0 a second), writes: 75341 (0 a second), syncs: 3585 (no syncs); memtable rows: 34991, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 80.6% of a core; resident 553892 KiB; sent to other shards: 562082, answered for other shards: 562979
+mela db: 45.475 s: shard 2: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 125543 at the door
+mela db: 45.646 s: shard 3: phones on the line: 0, queries: 750000 (0 a second), writes: 75339 (0 a second), syncs: 3947 (no syncs); memtable rows: 34846, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 60.9% of a core; resident 553892 KiB; sent to other shards: 563127, answered for other shards: 561164
+mela db: 45.646 s: shard 3: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 124752 at the door
+mela db: 45.700 s: shard 0: phones on the line: 0, queries: 750000 (0 a second), writes: 75338 (0 a second), syncs: 4828 (no syncs); memtable rows: 34947, SSTables: 1, flushes: 1, compactions: 0; the loop's CPU: 62.0% of a core; resident 553892 KiB; sent to other shards: 562770, answered for other shards: 563322
+mela db: 45.700 s: shard 0: waiting in mela: 0 questions; write queues: 0 bytes; inbox from other shards: 0; refused: 0 busy, 0 too late, 125206 at the door
+-- the samples
+1797471748.889 MemAvailable 15610632 kB; TCP mem 874 pages; server lines 52, 7 with bytes waiting, Recv-Q added up 238 bytes
+1797471750.905 MemAvailable 12530724 kB; TCP mem 324202 pages
+1797471752.925 MemAvailable 10066520 kB; TCP mem 622186 pages
+1797471754.939 MemAvailable 8918948 kB; TCP mem 844650 pages; server lines 500220, 93 with bytes waiting, Recv-Q added up 3162 bytes
+1797471758.316 MemAvailable 8400992 kB; TCP mem 106858 pages
+1797471760.323 MemAvailable 9051396 kB; TCP mem 874 pages
+1797471762.335 MemAvailable 9337808 kB; TCP mem 2666 pages; server lines 500000, 4122 with bytes waiting, Recv-Q added up 350557 bytes
+1797471765.363 MemAvailable 9128476 kB; TCP mem 106 pages
+1797471767.370 MemAvailable 8950088 kB; TCP mem 618 pages
+1797471769.376 MemAvailable 8990236 kB; TCP mem 0 pages; server lines 500000, 0 with bytes waiting, Recv-Q added up 0 bytes
+1797471772.160 MemAvailable 8959428 kB; TCP mem 10602 pages
+1797471774.168 MemAvailable 9186332 kB; TCP mem 362 pages
+1797471776.174 MemAvailable 8948852 kB; TCP mem 362 pages; server lines 500000, 6213 with bytes waiting, Recv-Q added up 525225 bytes
+1797471779.080 MemAvailable 8946544 kB; TCP mem 3178 pages
+1797471781.087 MemAvailable 8776368 kB; TCP mem 0 pages
+1797471783.102 MemAvailable 8971404 kB; TCP mem 28522 pages; server lines 500000, 28639 with bytes waiting, Recv-Q added up 2418013 bytes
+1797471786.063 MemAvailable 9144896 kB; TCP mem 106 pages
+1797471788.071 MemAvailable 8918108 kB; TCP mem 29290 pages
+1797471790.078 MemAvailable 8859888 kB; TCP mem 0 pages; server lines 500000, 0 with bytes waiting, Recv-Q added up 0 bytes
+1797471792.880 MemAvailable 11685568 kB; TCP mem 15466 pages
