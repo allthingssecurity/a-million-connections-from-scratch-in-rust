@@ -107,6 +107,21 @@ def main():
                 print(f"§17.3 a question joining then: {g(n)} / {g(cap, 1)} "
                       f"= {n / cap:.1f} s before its turn")
 
+    # §17.4: the overloaded run's goodput, from its own count. The tool
+    # counts the answers in time that came in the seconds the phones asked
+    # and the one after (its line for each second), over the 20 s.
+    if have("ch17-series.txt"):
+        none = raw("ch17-series.txt").split(
+            "== none, run 1, the tool's count")[1].split("\n== ")[0]
+        sec = [(int(n), int(k)) for n, k in re.findall(
+            r"^second +(\d+): sent \d+, answered in time (\d+)", none, re.M)]
+        every = sum(k for _, k in sec)
+        counted = sum(k for n, k in sec if n <= SECONDS + 1)
+        print(f"§17.4 (ch17-series.txt) answers in time {g(every)}, "
+              f"{g(counted)} of them by second {SECONDS + 1}: {g(counted)} / "
+              f"{SECONDS} = {g(counted / SECONDS)} a second; "
+              f"{100 * every / 399_988:.1f}% of 399,988 sent")
+
     # §17.4 and §17.9: goodput, by hand, from the five ways.
     if have("ch17-shed.txt"):
         t = raw("ch17-shed.txt")
@@ -156,6 +171,13 @@ def main():
         rate, avg = float(m.group(1)), float(m.group(2)) / 1000
         print(f"§17.10 no rules, every 5 s: in flight = {g(rate, 1)} a "
               f"second × {avg:.3f} s = {g(rate * avg)}")
+        m = re.search(r"patience \d+ ms; answered in time (\d+), too late (\d+)",
+                      none)
+        good = float(re.search(r"goodput ([\d.]+) answers", none).group(1))
+        n30 = int(m.group(1))
+        print(f"§17.10 no rules: {g(n30)} answers in time / 30.0 s = "
+              f"{g(n30 / 30)} a second; the tool's {g(good, 1)} is "
+              f"{100 * (n30 / 30 - good) / good:.1f}% less")
         top = max((int(b) for b in re.findall(r"Recv-Q added up (\d+) bytes",
                                                 none)))
         lines = [int(w) for w, b in re.findall(
@@ -178,8 +200,16 @@ def main():
         ans = float(re.search(r"answered \(([\d.]+) a second\)",
                               both).group(1))
         ref = int(m.group(1))
+        k = re.search(r"patience \d+ ms; answered in time (\d+), too late (\d+)",
+                      both)
+        intime, late = int(k.group(1)), int(k.group(2))
         print(f"§17.10 the rules, every 5 s: {g(ref)} refusals / {secs:g} s = "
-              f"{g(ref / secs)} a second, beside {g(ans, 1)} answers a second")
+              f"{g(ref / secs)} a second; answers {g(intime)} in time + "
+              f"{g(late)} too late = {g(intime + late)}, / {secs:g} s = "
+              f"{g((intime + late) / secs)} a second (the tool's own line, "
+              f"over its whole run with the connecting: {g(ans, 1)}); "
+              f"{g(ref / secs)} / {g((intime + late) / secs)} = "
+              f"{ref / (intime + late):.1f} refusals an answer")
         print(f"§17.10 the door: 500,000 phones / 5 s = 100,000 a second, "
               f"{100 * 100_000 / full:.0f}% of {g(full, 1)}")
 

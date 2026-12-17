@@ -10,11 +10,14 @@
 §16.5 asked (ch16-vm-queue.txt): 96 calls dropped / 4 threads = 24 s of waiting
 §16.5 raised (ch16-vm-queue.txt): 11 calls dropped / 4 threads = 3 s of waiting
 §16.5 rust: 828 dropped / 4 threads = 207 s of waiting
+§16.5 asked against raised (ch16-vm-queue.txt): 30.1 − 9.4 = 20.7 s
 §16.6 the kernel, both ends of a line (ch16-vm-million.txt): 8,433 bytes; one end: 4,216 bytes; a million server ends: 3.93 GiB; both ends of a million lines: 7.85 GiB
 §16.6 run 1: Slab grew 8,447,940 − 213,484 = 8,234,456 kB; × 1,024 / 1,000,000 = 8,432 bytes a line, 4,216 an end
 §16.6 slabtop, one socket end (of 2,000,000): TCP's record of the line 2,521; the socket's inode 841; the file and its name 393; the epoll entry 214; smaller pieces 250; in all 4,219 bytes
 §16.6 mela's own memory: 18 bytes a phone × 1,000,000 = 17.2 MiB
 §16.6 a million in 7.795 s: 128,287 calls a second
+§16.7 (warstories-ch16.md) python3, stopped by the kernel: anon-rss 6,105,752 kB = 5.82 GiB
+§16.7 (warstories-ch16.md) beam.smp, stopped by the kernel: anon-rss 6,144,128 kB = 5.86 GiB
 §16.7 mela: 1,000,000 phones in 8.4 s; 18 bytes a phone, 2 threads; the VM's free memory at the lowest 7,255,060 kB = 6.9 GiB
 §16.7 mela-4: 1,000,000 phones in 7.8 s; 557 bytes a phone, 21 threads; the VM's free memory at the lowest 6,660,380 kB = 6.4 GiB
 §16.7 tokio: 1,000,000 phones in 8.3 s; 879 bytes a phone, 9 threads; the VM's free memory at the lowest 6,304,768 kB = 6.0 GiB
