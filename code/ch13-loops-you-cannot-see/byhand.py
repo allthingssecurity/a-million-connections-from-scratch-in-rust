@@ -183,6 +183,17 @@ def main():
             print(f"§13.8 Go without its stack: {g(go[0])} - {g(st)} = "
                   f"{g(go[0] - st)} bytes, against Tokio's {g(tk[0])}")
 
+    # 13.8: the threads each server had while 1,000 phones were busy (the
+    # Mac), the median of the five runs and their range
+    if have("ch13-side.txt"):
+        t = raw("ch13-side.txt")
+        for k in ("desk", "go", "tokio"):
+            n = sorted(int(x) for x in re.findall(
+                re.escape(k) + r", run \d+: The server, busy: .*?; (\d+) threads", t))
+            if len(n) >= 3:
+                print(f"§13.8 (ch13-side.txt) {k}, busy: threads in the five runs "
+                      f"{', '.join(str(x) for x in n)}; the median {n[len(n) // 2]}")
+
     # 13.8: a lakh of phones in the lab VM, chapter 13's servers and
     # chapter 12's runtimes
     if have("ch13-vm-side.txt"):
@@ -198,8 +209,12 @@ def main():
             if mem and cpu and m:
                 rate = float(m.group(1))
                 print(f"§13.8 (VM) {k}: {g(mem[0])} bytes × 100,000 = {mem[0] * 100000 / 1048576:,.0f} MiB, "
-                      f"a million {mem[0] * 1e6 / 1073741824:.1f} GiB; busy {cpu[0] / 100:.1f} cores for "
+                      f"a million {mem[0] * 1e6 / 1073741824:.1f} GiB; busy {cpu[0] / 100:.3f} cores for "
                       f"{g(rate, 1)} a second: {cpu[0] / 100 * 1e6 / rate:.1f} µs of CPU a message")
+                if k == "go":
+                    r1 = round(cpu[0] / 100, 1)
+                    print(f"§13.8 (VM) go, with the table's rounded {r1} cores: {r1} × 1,000,000 / "
+                          f"{g(rate, 1)} = {r1 * 1e6 / rate:.1f} µs")
         go = all_runs(t, "go: the server's own memory a quiet phone")
         tk = all_runs(t, "tokio: the server's own memory a quiet phone")
         if go and tk:
