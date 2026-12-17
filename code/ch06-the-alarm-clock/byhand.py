@@ -142,8 +142,8 @@ def main():
         set_at = re.findall(r"^mela echo: ([\d.]+) s:   phone (\d): quiet timer set", last_run, re.M)
         a_last = max(float(s) for s, p in set_at if p == "1") * 1000
         b_last = max(float(s) for s, p in set_at if p == "2") * 1000
-        print(f"§6.2 phone A's timer due at about {g(a_last)} + {g(IDLE_MS)} = {g(a_last + IDLE_MS)} ms; "
-              f"phone B's at {g(b_last)} + {g(IDLE_MS)} = {g(b_last + IDLE_MS)}; "
+        print(f"§6.2 phone 1's timer due at about {g(a_last)} + {g(IDLE_MS)} = {g(a_last + IDLE_MS)} ms; "
+              f"phone 2's at {g(b_last)} + {g(IDLE_MS)} = {g(b_last + IDLE_MS)}; "
               f"{g(a_last + IDLE_MS)} − {g(b_last)} = {g(a_last + IDLE_MS - b_last)} ms "
               f"(the log's timeout, in whole ms: {tos[2]:,})")
     if have("ch06-vm-nearest.txt"):
@@ -201,7 +201,8 @@ def main():
         print(f"§6.4 {g(per_s)} × {g(reset, 1)} µs = {g(per_s * reset)} µs, about "
               f"{per_s * reset / 1e6:.1f} million µs = {per_s * reset / 1e6:.1f} s a second: "
               f"{per_s * reset / 1e6:.1f} cores' worth")
-        print(f"§6.4 a reset at a million: {g(c[2] / 1000, 1)} + {g(a[2] / 1000, 1)} = {g(reset, 1)} µs; "
+        print(f"§6.4 a reset at a million: {g(c[2] / 1000, 2)} + {g(a[2] / 1000, 2)} = {g(reset, 2)}, "
+              f"about {g(reset, 1)} µs; "
               f"{g(per_s)} a second × {g(reset, 1)} µs = {g(per_s * reset / 1e6, 1)} s of work every "
               f"second; one core does {g(1e6 / reset)} resets a second")
         f = [tm[("list", n)]["fire"] for n in (10000, 100000, PHONES)]
