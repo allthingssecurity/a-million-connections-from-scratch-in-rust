@@ -39,8 +39,11 @@ nginx -p "$PWD/ch14-servers-you-know/nginx/" -c nginx.conf -e stderr
 ps -o pid,ppid,nlwp,cmd -C nginx
 ss -tlnp '( sport = :10080 )'
 curl -s -o /dev/null -w '%{http_code} %{size_download}\n' http://127.0.0.1:10080/gudiya.photo
-# one worker's calls for one request (sudo: strace attaches to a running process):
-sudo strace -tt -p $(pgrep -f 'nginx: worker' | head -n 1)
+# every nginx process's calls for one request: Ctrl-C the nginx in terminal 1,
+# start it again under strace -f (the master and both workers, no sudo
+# needed), run the curl above again, then Ctrl-C, and read nginx.trace from
+# the accept4 on; the worker that took the call is the one with the accept4
+strace -f -tt -o nginx.trace nginx -p "$PWD/ch14-servers-you-know/nginx/" -c nginx.conf -e stderr
 
 # Step 2 (14.2): the same with the accept lock, and with reuseport: stop step
 # 1's nginx (Ctrl-C), start one of these, and repeat step 1's terminal 2
