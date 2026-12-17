@@ -1,5 +1,5 @@
 # python3 code/ch13-loops-you-cannot-see/byhand.py --answers (Python 3.15.2)
-# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), go1.26.0, 2026-12-16
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), go1.26.0, 2026-12-17
 §13.1 (ch13-hold.txt) Go: (42,560 - 5,632) × 1,024 / 10,000 = 3,781 bytes a phone (the run said 3,781)
 §13.1 (ch13-hold.txt) Go / Tokio, the medians: 3,790 / 837 = 4.5 times
 §13.1 chapter 1's thread, 18,924 bytes / 3,790 = 5.0: a goroutine phone is about a fifth of a thread phone
@@ -21,15 +21,19 @@
 §13.7 a new Erlang process: 327 × 8 = 2,616 bytes; its heap (with its stack): 233 × 8 = 1,864 bytes
 §13.8 Tokio's future 240 bytes; the Go stack / a Tokio phone: 2,081 / 837 = 2.5
 §13.8 Go without its stack: 3,790 - 2,081 = 1,709 bytes, against Tokio's 837
-§13.8 (VM) desk: 429 bytes × 100,000 = 41 MiB, a million 0.4 GiB; busy 1.0 cores for 112,018.4 a second: 8.9 µs of CPU a message
-§13.8 (VM) tokio: 729 bytes × 100,000 = 70 MiB, a million 0.7 GiB; busy 3.2 cores for 545,993.1 a second: 5.9 µs of CPU a message
-§13.8 (VM) nio: 1,087 bytes × 100,000 = 104 MiB, a million 1.0 GiB; busy 1.0 cores for 119,518.7 a second: 8.4 µs of CPU a message
-§13.8 (VM) virtual: 2,792 bytes × 100,000 = 266 MiB, a million 2.6 GiB; busy 3.9 cores for 464,414.9 a second: 8.5 µs of CPU a message
-§13.8 (VM) go: 3,754 bytes × 100,000 = 358 MiB, a million 3.5 GiB; busy 3.5 cores for 548,055.9 a second: 6.5 µs of CPU a message
-§13.8 (VM) erlang: 6,163 bytes × 100,000 = 588 MiB, a million 5.7 GiB; busy 4.5 cores for 362,548.1 a second: 12.3 µs of CPU a message
-§13.8 (VM) node: 1,750 bytes × 100,000 = 167 MiB, a million 1.6 GiB; busy 1.0 cores for 75,933.5 a second: 13.4 µs of CPU a message
-§13.8 (VM) uvloop: 4,911 bytes × 100,000 = 468 MiB, a million 4.6 GiB; busy 1.0 cores for 91,587.9 a second: 10.9 µs of CPU a message
-§13.8 (VM) asyncio: 6,277 bytes × 100,000 = 599 MiB, a million 5.8 GiB; busy 1.0 cores for 88,088.2 a second: 11.4 µs of CPU a message
+§13.8 (ch13-side.txt) desk, busy: threads in the five runs 5, 5, 5, 5, 5; the median 5
+§13.8 (ch13-side.txt) go, busy: threads in the five runs 147, 159, 171, 172, 173; the median 171
+§13.8 (ch13-side.txt) tokio, busy: threads in the five runs 13, 13, 13, 13, 13; the median 13
+§13.8 (VM) desk: 429 bytes × 100,000 = 41 MiB, a million 0.4 GiB; busy 1.000 cores for 112,018.4 a second: 8.9 µs of CPU a message
+§13.8 (VM) tokio: 729 bytes × 100,000 = 70 MiB, a million 0.7 GiB; busy 3.210 cores for 545,993.1 a second: 5.9 µs of CPU a message
+§13.8 (VM) nio: 1,087 bytes × 100,000 = 104 MiB, a million 1.0 GiB; busy 1.006 cores for 119,518.7 a second: 8.4 µs of CPU a message
+§13.8 (VM) virtual: 2,792 bytes × 100,000 = 266 MiB, a million 2.6 GiB; busy 3.941 cores for 464,414.9 a second: 8.5 µs of CPU a message
+§13.8 (VM) go: 3,754 bytes × 100,000 = 358 MiB, a million 3.5 GiB; busy 3.544 cores for 548,055.9 a second: 6.5 µs of CPU a message
+§13.8 (VM) go, with the table's rounded 3.5 cores: 3.5 × 1,000,000 / 548,055.9 = 6.4 µs
+§13.8 (VM) erlang: 6,163 bytes × 100,000 = 588 MiB, a million 5.7 GiB; busy 4.476 cores for 362,548.1 a second: 12.3 µs of CPU a message
+§13.8 (VM) node: 1,750 bytes × 100,000 = 167 MiB, a million 1.6 GiB; busy 1.016 cores for 75,933.5 a second: 13.4 µs of CPU a message
+§13.8 (VM) uvloop: 4,911 bytes × 100,000 = 468 MiB, a million 4.6 GiB; busy 1.000 cores for 91,587.9 a second: 10.9 µs of CPU a message
+§13.8 (VM) asyncio: 6,277 bytes × 100,000 = 599 MiB, a million 5.8 GiB; busy 1.000 cores for 88,088.2 a second: 11.4 µs of CPU a message
 §13.8 (VM) Go / Tokio: 3,754 / 729 = 5.1 times
 §13.8 (VM) Erlang's processes: 358,975 × 1,024 / 100,042 = 3,674 bytes a process (a new one: 2,616)
 -- answers --
