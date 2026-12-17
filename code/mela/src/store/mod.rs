@@ -399,8 +399,8 @@ impl Store {
         matches!(self.inner.borrow().opts.commit, Commit::Periodic(_))
     }
 
-    /// A log job is back: apply its writes (in the sync modes) and answer
-    /// them, then start the next.
+    /// A log job is back: apply its writes (sync modes), freeze a full memtable
+    /// so the next write goes to the new segment, answer, start the next job.
     fn logged(
         self: &Rc<Store>,
         lp: &mut Loop,
@@ -440,6 +440,7 @@ impl Store {
             )),
             Err(e) => say(&format!("store: the commit log failed: {e}")),
         }
+        self.freeze_if_full();
         for then in answers {
             let a = match &r {
                 Ok(_) => Ok(()),
@@ -447,7 +448,6 @@ impl Store {
             };
             then(lp, a);
         }
-        self.freeze_if_full();
         self.tables_work(lp);
         self.log_work(lp);
     }
@@ -868,6 +868,48 @@ mod tests {
         assert_eq!(found.tables, 0);
         assert_eq!(get(&s, &mut lp, 1).as_deref(), Some("Gudiya"));
         assert_eq!(get(&s, &mut lp, 2), None);
+        fs::remove_dir_all(d).unwrap();
+    }
+
+    /// Puts ids `id..=last`, each one from the answer to the one before,
+    /// the way a psql -c with many INSERTs sends them.
+    fn put_chain(
+        s: &Rc<Store>,
+        lp: &mut Loop,
+        id: i64,
+        last: i64,
+        done: Rc<Cell<bool>>,
+    ) {
+        let me = Rc::clone(s);
+        let then: Then<()> = Box::new(move |lp, r| {
+            assert!(r.is_ok());
+            if id == last {
+                done.set(true);
+            } else {
+                put_chain(&me, lp, id + 1, last, done);
+            }
+        });
+        s.put(lp, id, Some(format!("notice {id}")), then);
+    }
+
+    #[test]
+    fn every_answered_write_outlives_the_flushes() {
+        let d = scratch("chain");
+        let mut lp = Loop::new(2, false).unwrap();
+        // A memtable of about ten notices: the 100 writes freeze it often.
+        let (s, _) = Store::open(opts(&d, Commit::Each, 300)).unwrap();
+        s.start(&mut lp);
+        let done = Rc::new(Cell::new(false));
+        put_chain(&s, &mut lp, 1, 100, Rc::clone(&done));
+        until(&mut lp, &done);
+        settle(&s, &mut lp);
+        assert!(s.counts().flushes >= 4);
+        drop(s); // the process stops: only the disk is left
+        let (s, _) = Store::open(opts(&d, Commit::Each, 300)).unwrap();
+        for id in 1..=100 {
+            let want = format!("notice {id}");
+            assert_eq!(get(&s, &mut lp, id), Some(want), "id {id}");
+        }
         fs::remove_dir_all(d).unwrap();
     }
 

@@ -182,7 +182,8 @@ def main():
         b = all_runs(t, "1000 busy phones, queries a second")
         c = all_runs(t, "1000 busy phones, the loop's CPU")
         if b and c:
-            print(f"§11.9 (ch11-busy.txt) a core's second / {g(b[0])} queries"
+            print(f"§11.9 (ch11-busy.txt) the loop's {c[0] / 100:g} s of the "
+                  f"core a second / {g(b[0], 1)} queries"
                   f" = {c[0] / 100 * 1e6 / b[0]:.1f} µs of the loop a query; "
                   f"1,000 busy phones / {g(b[0])} a second = "
                   f"{1000 / b[0] * 1000:.1f} ms each (chapter 8's rule)")
@@ -218,10 +219,12 @@ def main():
     if have("ch11-vm-busy.txt"):
         t = raw("ch11-vm-busy.txt")
         b = all_runs(t, "1000 busy phones, queries a second")
+        c = all_runs(t, "1000 busy phones, the loop's CPU")
         h = all_runs(t, "100000 busy phones, queries a second")
-        if b and h:
-            print(f"§11.9 (ch11-vm-busy.txt) 1 second / {g(b[0], 1)} = "
-                  f"{1e6 / b[0]:.1f} µs a query; 100,000 busy phones / "
+        if b and c and h:
+            print(f"§11.9 (ch11-vm-busy.txt) the loop's {c[0] / 100:g} s of "
+                  f"the core a second / {g(b[0], 1)} = "
+                  f"{c[0] / 100 * 1e6 / b[0]:.1f} µs a query; 100,000 busy phones / "
                   f"{g(h[0], 1)} a second = {100000 / h[0]:.2f} s each")
 
     # §11.10: PostgreSQL's memory.
