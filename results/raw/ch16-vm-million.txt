@@ -1,0 +1,61 @@
+# mela echo --epoll --port 10000 --backlog 65535; mela load --echo --port 10000 --phones 1000000 --from-ips 64 --threads 4 --quiet 20 --watch PID; the kernel's memory read before the first call and once every line is up (3 runs)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+run 1, before: MemAvailable 15531116 kB, Slab 213484 kB, SUnreclaim 177420 kB
+run 1, before: /proc/net/sockstat TCP: inuse 4 orphan 0 tw 65536 alloc 6 mem 489
+run 1, before: ss -s TCP:   65542 (estab 0, closed 65536, orphaned 0, timewait 65536)
+run 1, before: connections the firewall tracks: 0
+run 1, every line up: MemAvailable 7241988 kB, Slab 8447940 kB, SUnreclaim 6396556 kB
+run 1, every line up: /proc/net/sockstat TCP: inuse 2000004 orphan 0 tw 65536 alloc 2000006 mem 233
+run 1, every line up: ss -s TCP:   2065542 (estab 2000000, closed 65536, orphaned 0, timewait 65536)
+run 1, every line up: connections the firewall tracks: 0
+run 1, every line up: sudo slabtop -o -s c (the ten biggest caches)
+  OBJS ACTIVE  USE OBJ SIZE  SLABS OBJ/SLAB CACHE SIZE NAME                   
+2000050 2000045  99%    2.38K 153850       13   4923200K TCP                    
+2000778 2000689  99%    0.81K  51302       39   1641664K sock_inode_cache       
+3098528 3098522  99%    0.12K  96829       32    387316K eventpoll_epi          
+2028852 2028840  99%    0.19K  96612       21    386448K dentry                 
+2001489 2001480  99%    0.19K  95309       21    381236K filp                   
+2020941 2020938  99%    0.10K  51819       39    207276K lsm_inode_cache        
+2002944 2002920  99%    0.06K  31296       64    125184K anon_vma_chain         
+2001495 2001480  99%    0.05K  23547       85     94188K numa_policy            
+2000768 2000726  99%    0.03K  15631      128     62524K kmalloc-rnd-04-32      
+2000640 2000460  99%    0.02K   7815      256     31260K ep_head                
+run 1: Chetan's count: 1000000 phones connected, 0 refused; 1000000 answered their first message (92 bytes), all in 8.173 s
+run 1: The server held: 4552 KiB before the first call, 21708 KiB with 1000000 quiet phones: 18 bytes a phone; 2 threads
+run 1: The server, quiet: 0.00% of one core (0.00 CPU-seconds in 20 s)
+run 1: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads, resident 424612 KiB
+run 1: the server's own words: mela echo: 29.017 s: phones on the line: 1000000, threads: 2; a second: 0 wake-ups, 0 lines looked at; CPU 0.01% of one core (kernel 0.01%, mela 0.00%)
+run 1: the kernel's slab grew by 8234424 kB for 1000000 connections: 8432 bytes a connection, both ends
+run 2, before: MemAvailable 15550392 kB, Slab 212048 kB, SUnreclaim 177896 kB
+run 2, before: /proc/net/sockstat TCP: inuse 4 orphan 0 tw 65536 alloc 6 mem 0
+run 2, before: ss -s TCP:   65542 (estab 0, closed 65536, orphaned 0, timewait 65536)
+run 2, before: connections the firewall tracks: 0
+run 2, every line up: MemAvailable 7666052 kB, Slab 8448248 kB, SUnreclaim 6396640 kB
+run 2, every line up: /proc/net/sockstat TCP: inuse 2000004 orphan 0 tw 65536 alloc 2000006 mem 0
+run 2, every line up: ss -s TCP:   2065542 (estab 2000000, closed 65536, orphaned 0, timewait 65536)
+run 2, every line up: connections the firewall tracks: 0
+run 2: Chetan's count: 1000000 phones connected, 0 refused; 1000000 answered their first message (92 bytes), all in 7.543 s
+run 2: The server held: 4564 KiB before the first call, 21720 KiB with 1000000 quiet phones: 18 bytes a phone; 2 threads
+run 2: The server, quiet: 0.00% of one core (0.00 CPU-seconds in 20 s)
+run 2: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads, resident 424064 KiB
+run 2: the server's own words: mela echo: 29.024 s: phones on the line: 977810, threads: 2; a second: 27 wake-ups, 22187 lines looked at; CPU 34.49% of one core (kernel 33.35%, mela 1.15%), 12775.1 µs a wake-up
+run 2: the kernel's slab grew by 8236168 kB for 1000000 connections: 8433 bytes a connection, both ends
+run 3, before: MemAvailable 15503596 kB, Slab 201752 kB, SUnreclaim 168008 kB
+run 3, before: /proc/net/sockstat TCP: inuse 4 orphan 0 tw 65536 alloc 6 mem 0
+run 3, before: ss -s TCP:   65542 (estab 0, closed 65536, orphaned 0, timewait 65536)
+run 3, before: connections the firewall tracks: 0
+run 3, every line up: MemAvailable 7430372 kB, Slab 8448708 kB, SUnreclaim 6397236 kB
+run 3, every line up: /proc/net/sockstat TCP: inuse 2000004 orphan 0 tw 65536 alloc 2000006 mem 0
+run 3, every line up: ss -s TCP:   2065542 (estab 2000000, closed 65536, orphaned 0, timewait 65536)
+run 3, every line up: connections the firewall tracks: 0
+run 3: Chetan's count: 1000000 phones connected, 0 refused; 1000000 answered their first message (92 bytes), all in 7.795 s
+run 3: The server held: 4564 KiB before the first call, 21724 KiB with 1000000 quiet phones: 18 bytes a phone; 2 threads
+run 3: The server, quiet: 0.00% of one core (0.00 CPU-seconds in 20 s)
+run 3: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads, resident 424744 KiB
+run 3: the server's own words: mela echo: 29.009 s: phones on the line: 999999, threads: 2; a second: 1 wake-ups, 1 lines looked at; CPU 8.10% of one core (kernel 8.10%, mela 0.00%), 81041.9 µs a wake-up
+run 3: the kernel's slab grew by 8246908 kB for 1000000 connections: 8444 bytes a connection, both ends
+every phone connected in, all runs: the median of the runs 7.795 s (7.543 to 8.173)
+the kernel's slab, a connection (both ends), all runs: the median of the runs 8433 bytes (8432 to 8444)
+the server's own memory, a phone, all runs: the median of the runs 18 bytes (18 to 18)
+the server's CPU, 20 s quiet, all runs: the median of the runs 0 % of one core (0.00 to 0.00)

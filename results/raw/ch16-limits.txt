@@ -1,0 +1,8 @@
+# mela limits (the Mac, no sudo; this shell's ulimit -n set to 30000 first)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+mela limits: what a million lines meet, read from macOS
+open files, this process (ulimit -n, ulimit -Hn): soft 30000, hard 30000
+open files, one process at most (kern.maxfilesperproc): 184320
+open files, the whole machine (kern.maxfiles): 368640; open now: 11551
+ports for a caller's own end (net.inet.ip.portrange.first, .last): 49152 65535 (16384 ports)
+the listen queue (kern.ipc.somaxconn): 128

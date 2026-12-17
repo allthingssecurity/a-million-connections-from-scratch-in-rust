@@ -17,12 +17,13 @@ use crate::buffer::{InBuf, WriteQueue};
 use crate::echo::GUDIYA;
 use crate::pgwire;
 use crate::runtime::Loop;
+use crate::sys::connect::connect_from;
 use crate::sys::cpu::thread_cpu;
 use crate::sys::memory::resident_kib;
 use crate::timer::Dice;
 use std::cell::RefCell;
 use std::io::{self, ErrorKind, Read, Write};
-use std::net::{SocketAddr, TcpStream};
+use std::net::{Ipv4Addr, SocketAddr, TcpStream};
 use std::os::fd::{AsRawFd, RawFd};
 use std::rc::Rc;
 use std::sync::{Arc, Barrier};
@@ -58,6 +59,14 @@ pub struct Options {
     /// Chapter 15: (shards, port): phone k calls shard k mod shards on
     /// `port + k mod shards`, and asks only for ids that shard owns.
     pub shard_aware: Option<(usize, u16)>,
+    /// Chapter 16: phone k of each thread calls from 127.1.0.(1 + k %
+    /// from_ips) when not 0 (Linux), so that a million phones do not run
+    /// out of ports for their own end.
+    pub from_ips: usize,
+    /// Chapter 16: with `busy`, the first `warm` seconds are not counted in
+    /// the window (`window_*` below), so that the window sees the phones
+    /// only once each has asked again many times.
+    pub warm: f64,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -97,6 +106,11 @@ pub struct Counted {
     /// Each answered query's time, in µs, sent to ReadyForQuery: all,
     /// then the inserts and the reads apart.
     pub took_us: Vec<u32>,
+    /// Chapter 16: the answers that came from `warm` seconds after the
+    /// start to the end of the run, their times, and the window's length.
+    pub window_answered: u64,
+    pub window_us: Vec<u32>,
+    pub window_secs: f64,
     pub insert_us: Vec<u32>,
     pub read_us: Vec<u32>,
     pub acked: Vec<i64>,
@@ -117,6 +131,8 @@ struct Tool {
     next_id: Vec<i64>,
     inserted: Vec<Vec<i64>>,
     stop_sending: bool,
+    /// Chapter 16: answers from this moment on are in the window.
+    window_from: Option<Instant>,
     /// Phones waiting for their startup's answer, and phones gone.
     starting: usize,
     gone: usize,
@@ -164,6 +180,9 @@ pub fn run(opts: Options) -> io::Result<Counted> {
         all.late += c.late;
         all.lost_lines += c.lost_lines;
         all.took_us.extend(c.took_us);
+        all.window_answered += c.window_answered;
+        all.window_us.extend(c.window_us);
+        all.window_secs = all.window_secs.max(c.window_secs);
         all.insert_us.extend(c.insert_us);
         all.read_us.extend(c.read_us);
         all.acked.extend(c.acked);
@@ -196,6 +215,7 @@ fn run_one(opts: Options, all_ready: Arc<Barrier>) -> io::Result<Counted> {
             .collect(),
         inserted: vec![Vec::new(); shards],
         stop_sending: false,
+        window_from: None,
         starting: 0,
         gone: 0,
     }));
@@ -213,7 +233,11 @@ fn run_one(opts: Options, all_ready: Arc<Barrier>) -> io::Result<Counted> {
             }
             None => to[k % to.len()],
         };
-        match call(&mut lp, to, &hello) {
+        let from = match tool.borrow().opts.from_ips {
+            0 => None,
+            ips => Some(Ipv4Addr::new(127, 1, 0, 1 + (k % ips) as u8)),
+        };
+        match call(&mut lp, from, to, &hello) {
             Ok(p) => {
                 let i = {
                     let mut tl = tool.borrow_mut();
@@ -259,6 +283,11 @@ fn run_one(opts: Options, all_ready: Arc<Barrier>) -> io::Result<Counted> {
         lp.turn(true)?;
     }
     let (cpu0, start) = (cpu(), Instant::now());
+    let warm = tool.borrow().opts.warm;
+    if warm > 0.0 {
+        tool.borrow_mut().window_from =
+            Some(start + Duration::from_secs_f64(warm));
+    }
     let (secs, every, busy) = {
         let tl = tool.borrow();
         (tl.opts.secs, tl.opts.every, tl.opts.busy)
@@ -298,6 +327,7 @@ fn run_one(opts: Options, all_ready: Arc<Barrier>) -> io::Result<Counted> {
     }
     let mut tl = tool.borrow_mut();
     tl.counted.run_secs = start.elapsed().as_secs_f64();
+    tl.counted.window_secs = (secs - warm).max(0.0);
     tl.counted.cpu_secs = cpu() - cpu0;
     tl.counted.resident_kib = resident_kib().unwrap_or(0);
     tl.counted.threads = 1;
@@ -305,10 +335,18 @@ fn run_one(opts: Options, all_ready: Arc<Barrier>) -> io::Result<Counted> {
     Ok(std::mem::take(&mut tl.counted))
 }
 
-/// One phone: connect, send the startup message, and hand the line to
-/// the loop.
-fn call(lp: &mut Loop, to: SocketAddr, hello: &[u8]) -> io::Result<Phone> {
-    let line = TcpStream::connect(to)?;
+/// One phone: connect (from a 127.1.0.x address when asked), send the
+/// startup message, and hand the line to the loop.
+fn call(
+    lp: &mut Loop,
+    from: Option<Ipv4Addr>,
+    to: SocketAddr,
+    hello: &[u8],
+) -> io::Result<Phone> {
+    let line = match (from, to) {
+        (Some(ip), SocketAddr::V4(v4)) => connect_from(ip, v4)?,
+        _ => TcpStream::connect(to)?,
+    };
     let _ = line.set_nodelay(true);
     (&line).write_all(hello)?;
     line.set_nonblocking(true)?;
@@ -437,6 +475,12 @@ fn serve(lp: &mut Loop, tool: &Shared, k: usize) {
                 (b'Z', State::Waiting(sent, _)) => {
                     let us = sent.elapsed().as_micros().min(u32::MAX as u128);
                     tl.counted.took_us.push(us as u32);
+                    let in_window = !tl.stop_sending
+                        && tl.window_from.is_some_and(|w| Instant::now() >= w);
+                    if in_window {
+                        tl.counted.window_answered += 1;
+                        tl.counted.window_us.push(us as u32);
+                    }
                     match state {
                         State::Waiting(_, Some(_)) => &mut tl.counted.insert_us,
                         _ => &mut tl.counted.read_us,

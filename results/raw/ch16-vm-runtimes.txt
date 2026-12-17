@@ -1,0 +1,80 @@
+# SERVER on port 10000; mela load --echo --port 10000 --phones N --from-ips 64 --threads 4 --quiet 10 --watch PID (N a million, 700,000 for asyncio and Erlang; one run each; stopped after 10 minutes, or when the VM's free memory falls under 1 GiB)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+== mela: OUT/mela echo --epoll --port 10000 --backlog 65535
+mela: Chetan's count: 1000000 phones connected, 0 refused; 1000000 answered their first message (92 bytes), all in 8.447 s
+mela: The server held: 4564 KiB before the first call, 22488 KiB with 1000000 quiet phones: 18 bytes a phone; 2 threads
+mela: The server, quiet: 0.00% of one core (0.00 CPU-seconds in 10 s)
+mela: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads, resident 422384 KiB
+mela: the server, still running after the quiet part: yes; processes the kernel stopped for lack of memory during the run: 0
+mela: the kernel: 1000000 connections up; slab +8230932 kB, 8428 bytes a connection (both ends); MemAvailable 15367408 kB before, 7855696 kB with them; lowest MemAvailable 7255060 kB
+== mela-4: OUT/mela desk --loops 4 --accept hand --port 10000
+mela-4: Chetan's count: 1000000 phones connected, 0 refused; 1000000 answered their first message (92 bytes), all in 7.752 s
+mela-4: The server held: 43688 KiB before the first call, 587160 KiB with 1000000 quiet phones: 557 bytes a phone; 21 threads
+mela-4: The server, quiet: 0.00% of one core (0.00 CPU-seconds in 10 s)
+mela-4: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads, resident 421848 KiB
+mela-4: the server, still running after the quiet part: yes; processes the kernel stopped for lack of memory during the run: 0
+mela-4: the kernel: 1000000 connections up; slab +8234312 kB, 8431 bytes a connection (both ends); MemAvailable 15492228 kB before, 7320528 kB with them; lowest MemAvailable 6660380 kB
+== tokio: OUT/tokio-echo 10000 1
+tokio: Chetan's count: 1000000 phones connected, 0 refused; 1000000 answered their first message (92 bytes), all in 8.324 s
+tokio: The server held: 18752 KiB before the first call, 877416 KiB with 1000000 quiet phones: 879 bytes a phone; 9 threads
+tokio: The server, quiet: 0.00% of one core (0.00 CPU-seconds in 10 s)
+tokio: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads, resident 422732 KiB
+tokio: the server, still running after the quiet part: yes; processes the kernel stopped for lack of memory during the run: 0
+tokio: the kernel: 1000000 connections up; slab +8226652 kB, 8424 bytes a connection (both ends); MemAvailable 15519036 kB before, 6807860 kB with them; lowest MemAvailable 6304768 kB
+== go: OUT/go-echo 10000 1
+go: Chetan's count: 1000000 phones connected, 0 refused; 1000000 answered their first message (92 bytes), all in 9.508 s
+go: The server held: 14944 KiB before the first call, 3595720 KiB with 1000000 quiet phones: 3667 bytes a phone; 13 threads
+go: The server, quiet: 0.00% of one core (0.00 CPU-seconds in 10 s)
+go: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads, resident 422324 KiB
+go: the server, still running after the quiet part: yes; processes the kernel stopped for lack of memory during the run: 0
+go: the kernel: 1000000 connections up; slab +8227796 kB, 8425 bytes a connection (both ends); MemAvailable 15537280 kB before, 4232816 kB with them; lowest MemAvailable 3882172 kB
+== node: node referees/node/echo.js 10000
+node: Chetan's count: 1000000 phones connected, 0 refused; 1000000 answered their first message (92 bytes), all in 21.255 s
+node: The server held: 68868 KiB before the first call, 1524344 KiB with 1000000 quiet phones: 1490 bytes a phone; 7 threads
+node: The server, quiet: 0.00% of one core (0.00 CPU-seconds in 10 s)
+node: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads, resident 421136 KiB
+node: the server, still running after the quiet part: yes; processes the kernel stopped for lack of memory during the run: 0
+node: the kernel: 1000000 connections up; slab +8265172 kB, 8463 bytes a connection (both ends); MemAvailable 15602340 kB before, 5767936 kB with them; lowest MemAvailable 5329488 kB
+== uvloop: ~/venv-uvloop/bin/python referees/python/echo.py --uvloop 10000
+uvloop: Chetan's count: 1000000 phones connected, 0 refused; 1000000 answered their first message (92 bytes), all in 30.217 s
+uvloop: The server held: 26444 KiB before the first call, 4807708 KiB with 1000000 quiet phones: 4896 bytes a phone; 5 threads
+uvloop: The server, quiet: 0.00% of one core (0.00 CPU-seconds in 10 s)
+uvloop: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads, resident 422600 KiB
+uvloop: the server, still running after the quiet part: yes; processes the kernel stopped for lack of memory during the run: 0
+uvloop: the kernel: 1000000 connections up; slab +8253436 kB, 8451 bytes a connection (both ends); MemAvailable 15449288 kB before, 2977940 kB with them; lowest MemAvailable 2556672 kB
+== asyncio: python3 referees/python/echo.py 10000
+asyncio: Chetan's count: 700000 phones connected, 0 refused; 700000 answered their first message (92 bytes), all in 24.710 s
+asyncio: The server held: 20512 KiB before the first call, 4320964 KiB with 700000 quiet phones: 6291 bytes a phone; 1 thread
+asyncio: The server, quiet: 0.00% of one core (0.00 CPU-seconds in 10 s)
+asyncio: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads, resident 298952 KiB
+asyncio: the server, still running after the quiet part: yes; processes the kernel stopped for lack of memory during the run: 0
+asyncio: the kernel: 700000 connections up; slab +5753932 kB, 8417 bytes a connection (both ends); MemAvailable 15593124 kB before, 5506500 kB with them; lowest MemAvailable 4610244 kB
+== nio: java -cp OUT/java EchoNio 10000 1
+nio: Chetan's count: 1000000 phones connected, 0 refused; 1000000 answered their first message (92 bytes), all in 10.687 s
+nio: The server held: 79816 KiB before the first call, 941964 KiB with 1000000 quiet phones: 883 bytes a phone; 26 threads
+nio: The server, quiet: 0.20% of one core (0.02 CPU-seconds in 10 s)
+nio: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads, resident 422524 KiB
+nio: the server, still running after the quiet part: yes; processes the kernel stopped for lack of memory during the run: 0
+nio: the kernel: 1000000 connections up; slab +8454504 kB, 8657 bytes a connection (both ends); MemAvailable 15511312 kB before, 6971816 kB with them; lowest MemAvailable 6486716 kB
+== virtual: java -cp OUT/java EchoVirtual 10000 1
+virtual: Chetan's count: 1000000 phones connected, 0 refused; 1000000 answered their first message (92 bytes), all in 10.135 s
+virtual: The server held: 102924 KiB before the first call, 2102332 KiB with 1000000 quiet phones: 2047 bytes a phone; 36 threads
+virtual: The server, quiet: 0.10% of one core (0.01 CPU-seconds in 10 s)
+virtual: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads, resident 422112 KiB
+virtual: the server, still running after the quiet part: yes; processes the kernel stopped for lack of memory during the run: 0
+virtual: the kernel: 1000000 connections up; slab +8449368 kB, 8652 bytes a connection (both ends); MemAvailable 15333216 kB before, 5750724 kB with them; lowest MemAvailable 5143908 kB
+== netty: java --enable-native-access=ALL-UNNAMED -cp ~/netty/4.2.22.Final/netty-buffer-4.2.22.Final.jar:~/netty/4.2.22.Final/netty-common-4.2.22.Final.jar:~/netty/4.2.22.Final/netty-resolver-4.2.22.Final.jar:~/netty/4.2.22.Final/netty-transport-4.2.22.Final.jar:~/netty/4.2.22.Final/netty-transport-classes-epoll-4.2.22.Final.jar:~/netty/4.2.22.Final/netty-transport-native-epoll-4.2.22.Final-linux-aarch_64.jar:~/netty/4.2.22.Final/netty-transport-native-unix-common-4.2.22.Final.jar:OUT/netty NettyEcho epoll 10000 1
+netty: Chetan's count: 1000000 phones connected, 0 refused; 1000000 answered their first message (92 bytes), all in 9.742 s
+netty: The server held: 110476 KiB before the first call, 1657036 KiB with 1000000 quiet phones: 1584 bytes a phone; 43 threads
+netty: The server, quiet: 0.20% of one core (0.02 CPU-seconds in 10 s)
+netty: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads, resident 421144 KiB
+netty: the server, still running after the quiet part: yes; processes the kernel stopped for lack of memory during the run: 0
+netty: the kernel: 1000000 connections up; slab +8446860 kB, 8649 bytes a connection (both ends); MemAvailable 15554736 kB before, 6268384 kB with them; lowest MemAvailable 5787072 kB
+== erlang: erl +P 2000000 +Q 2000000 -noshell -pa OUT/erlang -s echo main 10000 1
+erlang: Chetan's count: 700000 phones connected, 0 refused; 700000 answered their first message (92 bytes), all in 29.532 s
+erlang: The server held: 164984 KiB before the first call, 4379308 KiB with 700000 quiet phones: 6165 bytes a phone; 32 threads
+erlang: The server, quiet: 0.20% of one core (0.02 CPU-seconds in 10 s)
+erlang: Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads, resident 299044 KiB
+erlang: the server, still running after the quiet part: yes; processes the kernel stopped for lack of memory during the run: 0
+erlang: the kernel: 700000 connections up; slab +5749988 kB, 8411 bytes a connection (both ends); MemAvailable 15387688 kB before, 5392996 kB with them; lowest MemAvailable 5165372 kB

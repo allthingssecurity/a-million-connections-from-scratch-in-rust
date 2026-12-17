@@ -1,0 +1,7 @@
+# cargo test -q --lib (limits, sys::limits) (in code/)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+test sys::limits::tests::the_soft_limit_is_not_above_the_hard_one ... ok
+test sys::limits::tests::the_mac_says_how_many_files_one_program_may_open ... ok
+test limits::tests::every_limit_has_a_name_and_a_value ... ok
+test limits::tests::the_port_range_is_two_numbers ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 140 filtered out; finished in 0.00s

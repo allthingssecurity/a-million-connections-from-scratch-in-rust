@@ -1,0 +1,114 @@
+# taskset -c 0-3 mela db --port 10000 --shards 4 --dir DIR; taskset -c 4-7 mela load --db --port 10000 --phones 1000000 --from-ips 64 --threads 4 then --every 30000 --for 30, --every 10000 --for 30, --every 1000 --for 20 (one run each: each takes more than a minute), --busy 1000000 --for 60 --warm 30 (3 runs)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+== --every 30000 --for 30  (run 1)
+Chetan's count: 1000000 phones connected, 0 refused; 1000000 ready (startup answered), all in 8.935 s
+Chetan's count: for 30 s, each phone one query every 30000 ms (offered: 33333 a second); 500360 inserts and 499625 point reads sent
+Chetan's count: 999985 answered (33324.7 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+Chetan's count: each answered in: median 0.751 ms, 99th percentile 3.897 ms, highest 207.783 ms; average 0.851 ms
+Chetan's count: inserts: median 1.253 ms, 99th percentile 6.508 ms, highest 207.783 ms; point reads: median 0.134 ms, 99th percentile 1.083 ms, highest 35.020 ms
+Chetan's tool: 4 threads, 20.35 CPU-seconds in 30.0 s (67.8% of a core); resident 28456 KiB
+the server: VmHWM 664840 kB (the most it held)
+loop 0: CPU, the median of its busy seconds: 33.5% of a core (32 seconds)
+loop 1: CPU, the median of its busy seconds: 33% of a core (32 seconds)
+loop 2: CPU, the median of its busy seconds: 34% of a core (32 seconds)
+loop 3: CPU, the median of its busy seconds: 34% of a core (32 seconds)
+shard 0: writes a sync, the median of its seconds with queries: 3.1
+shard 1: writes a sync, the median of its seconds with queries: 3.1
+shard 2: writes a sync, the median of its seconds with queries: 3.1
+shard 3: writes a sync, the median of its seconds with queries: 3.1
+49M	OUT/data-db
+== --every 10000 --for 30  (run 1)
+Chetan's count: 1000000 phones connected, 0 refused; 1000000 ready (startup answered), all in 7.939 s
+Chetan's count: for 30 s, each phone one query every 10000 ms (offered: 100000 a second); 1499041 inserts and 1500939 point reads sent
+Chetan's count: 2999980 answered (99975.1 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+Chetan's count: each answered in: median 1.931 ms, 99th percentile 162.701 ms, highest 354.284 ms; average 8.393 ms
+Chetan's count: inserts: median 2.622 ms, 99th percentile 187.897 ms, highest 354.284 ms; point reads: median 0.889 ms, 99th percentile 128.930 ms, highest 304.935 ms
+Chetan's tool: 4 threads, 45.22 CPU-seconds in 30.0 s (150.7% of a core); resident 50412 KiB
+the server: VmHWM 1148464 kB (the most it held)
+loop 0: CPU, the median of its busy seconds: 58% of a core (32 seconds)
+loop 1: CPU, the median of its busy seconds: 58% of a core (32 seconds)
+loop 2: CPU, the median of its busy seconds: 58% of a core (32 seconds)
+loop 3: CPU, the median of its busy seconds: 57.5% of a core (32 seconds)
+shard 0: writes a sync, the median of its seconds with queries: 14
+shard 1: writes a sync, the median of its seconds with queries: 13.4
+shard 2: writes a sync, the median of its seconds with queries: 13.6
+shard 3: writes a sync, the median of its seconds with queries: 13.7
+145M	OUT/data-db
+== --every 1000 --for 20  (run 1)
+Chetan's count: 1000000 phones connected, 0 refused; 1000000 ready (startup answered), all in 7.908 s
+Chetan's count: for 20 s, each phone one query every 1000 ms (offered: 1000000 a second); 1771765 inserts and 1755129 point reads sent
+Chetan's count: 3526894 answered (129643.6 a second), 0 errors, 16472701 late (still waiting when their turn came), 0 lines lost
+Chetan's count: each answered in: median 5257.009 ms, 99th percentile 10147.880 ms, highest 11357.735 ms; average 5463.101 ms
+Chetan's count: inserts: median 6091.761 ms, 99th percentile 10428.446 ms, highest 11357.735 ms; point reads: median 4507.649 ms, 99th percentile 8885.899 ms, highest 9967.976 ms
+Chetan's tool: 4 threads, 80.40 CPU-seconds in 27.2 s (295.5% of a core); resident 51172 KiB
+the server: VmHWM 1524944 kB (the most it held)
+loop 0: CPU, the median of its busy seconds: 85% of a core (25 seconds)
+loop 1: CPU, the median of its busy seconds: 91% of a core (25 seconds)
+loop 2: CPU, the median of its busy seconds: 83% of a core (25 seconds)
+loop 3: CPU, the median of its busy seconds: 97% of a core (25 seconds)
+shard 0: writes a sync, the median of its seconds with queries: 21264.5
+shard 1: writes a sync, the median of its seconds with queries: 18154.25
+shard 2: writes a sync, the median of its seconds with queries: 21347
+shard 3: writes a sync, the median of its seconds with queries: 22764
+171M	OUT/data-db
+== --busy 1000000 --for 60 --warm 30 (run 1)
+Chetan's count: 1000000 phones connected, 0 refused; 1000000 ready (startup answered), all in 8.189 s
+Chetan's count: for 60 s, 1000000 phones asking again as soon as answered; 4838263 inserts and 3838419 point reads sent
+Chetan's count: 8676682 answered (124748.8 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+Chetan's count: each answered in: median 7539.427 ms, 99th percentile 12279.450 ms, highest 14836.948 ms; average 7288.959 ms
+Chetan's count: inserts: median 8157.871 ms, 99th percentile 12677.152 ms, highest 14836.948 ms; point reads: median 7191.739 ms, 99th percentile 10721.803 ms, highest 12700.231 ms
+Chetan's count: from second 30 to second 60: 3595206 answered (119840.2 a second); each answered in: average 8204.106 ms, median 8684.458 ms, 99th percentile 11998.439 ms, highest 13391.852 ms
+Chetan's tool: 4 threads, 172.80 CPU-seconds in 69.6 s (248.4% of a core); resident 131344 KiB
+Little: in flight = rate x average time = 119840.2 a second x 8.20411 s = 983182
+the server: VmHWM 2680516 kB (the most it held)
+loop 0: CPU, the median of its busy seconds: 84% of a core (67 seconds)
+loop 1: CPU, the median of its busy seconds: 86% of a core (67 seconds)
+loop 2: CPU, the median of its busy seconds: 75% of a core (67 seconds)
+loop 3: CPU, the median of its busy seconds: 88% of a core (67 seconds)
+shard 0: writes a sync, the median of its seconds with queries: 31785.5
+shard 1: writes a sync, the median of its seconds with queries: 33323.5
+shard 2: writes a sync, the median of its seconds with queries: 32923
+shard 3: writes a sync, the median of its seconds with queries: 32619
+467M	OUT/data-db
+== --busy 1000000 --for 60 --warm 30 (run 2)
+Chetan's count: 1000000 phones connected, 0 refused; 1000000 ready (startup answered), all in 7.540 s
+Chetan's count: for 60 s, 1000000 phones asking again as soon as answered; 4943618 inserts and 3944023 point reads sent
+Chetan's count: 8887641 answered (128340.3 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+Chetan's count: each answered in: median 7488.190 ms, 99th percentile 11482.158 ms, highest 13837.708 ms; average 7052.061 ms
+Chetan's count: inserts: median 8058.087 ms, 99th percentile 11834.302 ms, highest 13837.708 ms; point reads: median 7033.008 ms, 99th percentile 10214.676 ms, highest 11911.779 ms
+Chetan's count: from second 30 to second 60: 3910800 answered (130360.0 a second); each answered in: average 7554.492 ms, median 8018.562 ms, 99th percentile 11003.810 ms, highest 12315.249 ms
+Chetan's tool: 4 threads, 169.07 CPU-seconds in 69.3 s (244.1% of a core); resident 135616 KiB
+Little: in flight = rate x average time = 130360.0 a second x 7.55449 s = 984804
+the server: VmHWM 2849092 kB (the most it held)
+loop 0: CPU, the median of its busy seconds: 78% of a core (67 seconds)
+loop 1: CPU, the median of its busy seconds: 76% of a core (67 seconds)
+loop 2: CPU, the median of its busy seconds: 83% of a core (67 seconds)
+loop 3: CPU, the median of its busy seconds: 85% of a core (67 seconds)
+shard 0: writes a sync, the median of its seconds with queries: 32686
+shard 1: writes a sync, the median of its seconds with queries: 34122.5
+shard 2: writes a sync, the median of its seconds with queries: 33622.5
+shard 3: writes a sync, the median of its seconds with queries: 32960
+477M	OUT/data-db
+== --busy 1000000 --for 60 --warm 30 (run 3)
+Chetan's count: 1000000 phones connected, 0 refused; 1000000 ready (startup answered), all in 8.464 s
+Chetan's count: for 60 s, 1000000 phones asking again as soon as answered; 4878891 inserts and 3879090 point reads sent
+Chetan's count: 8757981 answered (125715.4 a second), 0 errors, 0 late (still waiting when their turn came), 0 lines lost
+Chetan's count: each answered in: median 7414.763 ms, 99th percentile 11829.340 ms, highest 14345.168 ms; average 7194.410 ms
+Chetan's count: inserts: median 8094.877 ms, 99th percentile 12134.130 ms, highest 14345.168 ms; point reads: median 7054.380 ms, 99th percentile 10504.179 ms, highest 11940.538 ms
+Chetan's count: from second 30 to second 60: 3847427 answered (128247.6 a second); each answered in: average 7818.390 ms, median 8290.389 ms, 99th percentile 11425.804 ms, highest 12802.422 ms
+Chetan's tool: 4 threads, 172.14 CPU-seconds in 69.7 s (247.1% of a core); resident 136836 KiB
+Little: in flight = rate x average time = 128247.6 a second x 7.81839 s = 1002690
+the server: VmHWM 2622876 kB (the most it held)
+loop 0: CPU, the median of its busy seconds: 89% of a core (67 seconds)
+loop 1: CPU, the median of its busy seconds: 91% of a core (67 seconds)
+loop 2: CPU, the median of its busy seconds: 90% of a core (67 seconds)
+loop 3: CPU, the median of its busy seconds: 90% of a core (67 seconds)
+shard 0: writes a sync, the median of its seconds with queries: 32689.25
+shard 1: writes a sync, the median of its seconds with queries: 32594
+shard 2: writes a sync, the median of its seconds with queries: 32412
+shard 3: writes a sync, the median of its seconds with queries: 30937
+471M	OUT/data-db
+busy, from second 30, answered a second, all runs: the median of the runs 128247.6  (119840.2 to 130360.0)
+busy, from second 30, the average wait, all runs: the median of the runs 7.81839 s (7.55449 to 8.20411)
+busy, from second 30, rate x average wait, all runs: the median of the runs 984804  (983182 to 1002690)

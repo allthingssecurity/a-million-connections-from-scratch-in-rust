@@ -1,0 +1,25 @@
+# ulimit -n 2100000; mela echo --epoll --port 10000; mela load --echo --port 10000 --phones 1000000 --from-ips 64 --threads 4 (Ubuntu's port range, 32768 60999; stopped after 60 s; one run); then sudo sh code/lab/million-limits.sh apply ports and the same again
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+watchdog: 60 s passed, at 903510 connections: the load tool stopped
+== the server's count, every 5 s
+mela echo: 5.004 s: phones on the line: 521018
+mela echo: 10.004 s: phones on the line: 790276
+mela echo: 15.005 s: phones on the line: 837312
+mela echo: 20.007 s: phones on the line: 848962
+mela echo: 25.010 s: phones on the line: 854204
+mela echo: 30.011 s: phones on the line: 857908
+mela echo: 35.012 s: phones on the line: 860608
+mela echo: 40.013 s: phones on the line: 862554
+mela echo: 45.014 s: phones on the line: 864049
+mela echo: 50.016 s: phones on the line: 895966
+mela echo: 55.018 s: phones on the line: 901334
+mela echo: 60.021 s: phones on the line: 903298
+mela echo: 65.028 s: phones on the line: 582057
+== the tool's threads, as the run was stopped: no count: the tool was stopped
+== sudo sh code/lab/million-limits.sh apply ports
+million-limits: ports 1024 65535, somaxconn 4096, tcp_max_syn_backlog 1024
+Chetan's count: 1000000 phones connected, 0 refused; 1000000 answered their first message (92 bytes), all in 8.827 s
+The server held: 4564 KiB before the first call, 21336 KiB with 1000000 quiet phones: 17 bytes a phone; 2 threads
+The server, quiet: 0.00% of one core (0.00 CPU-seconds in 5 s)
+Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads, resident 421696 KiB

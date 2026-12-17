@@ -1,0 +1,6 @@
+# cargo test -q --lib (limits, sys::limits) (in code/)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+test limits::tests::the_port_range_is_two_numbers ... ok
+test sys::limits::tests::the_soft_limit_is_not_above_the_hard_one ... ok
+test limits::tests::every_limit_has_a_name_and_a_value ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 139 filtered out; finished in 0.00s

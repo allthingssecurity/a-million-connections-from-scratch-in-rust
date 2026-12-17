@@ -47,7 +47,9 @@
 //! line; `shards`, chapter 11's database split so that each loop owns the
 //! ids that leave its number as the remainder, and asks the owner by
 //! message for the others; and `locked`, Karan's one table behind one lock
-//! for every loop. It is learning code: not audited, and not meant to carry
+//! for every loop. Chapter 16 adds `limits`: the limits a million lines
+//! meet (open files, the ports for a caller's own end, the listen queue,
+//! TCP's memory), read from the kernel. It is learning code: not audited, and not meant to carry
 //! real traffic.
 #![deny(unsafe_code)]
 
@@ -61,6 +63,7 @@ pub mod echoload;
 pub mod event_loop;
 pub mod executor;
 pub mod http;
+pub mod limits;
 pub mod locked;
 pub mod mailbox;
 pub mod messages;

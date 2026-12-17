@@ -79,6 +79,13 @@
 //! also listens alone on P + k) and `mela db --locked N` (Karan's), and to
 //! Chetan's tools `load --db --shard-aware` and `load --echo --mixed`.
 //!
+//! Chapter 16 adds `mela limits` (the limits a million lines meet, read
+//! from the kernel), `echo --epoll --backlog N` (a longer listen queue
+//! than Rust's 128), `load --db --from-ips N`, the server's CPU while the
+//! phones are quiet and the tool's own memory in `load --echo`, `load
+//! --db --warm SECONDS` (a window that leaves out the first seconds), and the
+//! time each lakh of subscribers had the photo in `mela fanout`.
+//!
 //! Every server listens on 127.0.0.1 only, so nothing outside this
 //! machine can reach it.
 
@@ -104,7 +111,7 @@ const USAGE: &str =
     "usage: mela echo [--port P] [--threads | --ask [--sleep MS] [--show]
                  | --select [--set-bits N] | --poll [--wait MS] [--show]
                  | --kqueue | --epoll [--edge [--drain]] [--wait MS] [--show]
-                   [--ports N]
+                   [--ports N] [--backlog N]
                  | --kqueue | --epoll --messages [--cap BYTES
                    [--when-full pause|drop]] [--always-writable]
                    [--sndbuf BYTES] [--show] [--ports N]
@@ -149,10 +156,12 @@ const USAGE: &str =
        mela load --db [--port P] [--ports N] [--phones N] [--for SECONDS]
                  [--every MS | --busy N] [--reads PERCENT] [--first-id N]
                  [--acked FILE] [--check FILE] [--pace N]
-                 [--threads N] [--shard-aware]
+                 [--threads N] [--shard-aware] [--from-ips N]
+                 [--warm SECONDS]
        mela load --echo [--port P] [--ports N] [--phones N] [--from-ips N]
                  [--pace N] [--quiet SECONDS] [--every MS] [--busy N]
                  [--for SECONDS] [--threads N] [--watch PID] [--mixed]
+       mela limits
        mela --version";
 
 fn main() -> ExitCode {
@@ -235,6 +244,7 @@ struct Opts {
     accept: Option<String>,
     work: u32,
     short_reads: bool,
+    backlog: Option<i32>,
 }
 
 fn parse(args: &[String]) -> Result<Opts, String> {
@@ -306,6 +316,7 @@ fn parse(args: &[String]) -> Result<Opts, String> {
         accept: None,
         work: 0,
         short_reads: false,
+        backlog: None,
     };
     let mut it = args.iter();
     while let Some(a) = it.next() {
@@ -334,6 +345,7 @@ fn parse(args: &[String]) -> Result<Opts, String> {
             "--accept" => o.accept = Some(value("--accept")?),
             "--work" => o.work = num(&value("--work")?)?,
             "--short-reads" => o.short_reads = true,
+            "--backlog" => o.backlog = Some(num(&value("--backlog")?)?),
             "--hold" => o.hold = num(&value("--hold")?)?,
             "--phones" => {
                 o.phones = num(&value("--phones")?)?;
@@ -423,6 +435,8 @@ fn run(args: &[String]) -> Result<(), String> {
     }
     // Chapter 11: the database and its tools read their own options.
     match cmd.as_str() {
+        "limits" if rest.is_empty() => return limits(),
+        "limits" => return Err("usage: mela limits".into()),
         "db" => return db(rest),
         "powercut" => return powercut(rest),
         "load" if rest.iter().any(|a| a == "--db") => return db_load(rest),
@@ -463,6 +477,22 @@ fn run(args: &[String]) -> Result<(), String> {
     }
 }
 
+/// Chapter 16: `mela limits`, what a million lines meet on this machine.
+fn limits() -> Result<(), String> {
+    let kernel = if cfg!(target_os = "linux") {
+        std::fs::read_to_string("/proc/sys/kernel/osrelease")
+            .map(|r| format!("Linux {}", r.trim()))
+            .unwrap_or_else(|_| "Linux".into())
+    } else {
+        "macOS".to_string()
+    };
+    println!("mela limits: what a million lines meet, read from {kernel}");
+    for l in mela::limits::all().map_err(|e| e.to_string())? {
+        println!("{} ({}): {}", l.what, l.name, l.value);
+    }
+    Ok(())
+}
+
 /// `mela echo`: about the smallest server there is.
 fn serve(at: SocketAddr, o: &Opts) -> Result<(), String> {
     let modes = [o.threads, o.ask, o.select, o.poll, o.kqueue, o.epoll];
@@ -498,6 +528,9 @@ fn serve(at: SocketAddr, o: &Opts) -> Result<(), String> {
     }
     if o.ports != 1 && !lit || o.ports == 0 {
         return Err("--ports goes with --kqueue or --epoll, from 1".into());
+    }
+    if o.backlog.is_some() && !lit || o.backlog.is_some_and(|n| n < 1) {
+        return Err("--backlog goes with --kqueue or --epoll, from 1".into());
     }
     let for_messages = o.cap.is_some()
         || o.when_full.is_some()
@@ -596,7 +629,14 @@ fn serve_lit_lines(at: SocketAddr, o: &Opts) -> Result<(), String> {
     for k in 0..o.ports {
         let port = at.port().checked_add(k).ok_or("--ports: past 65535")?;
         let a = SocketAddr::new(at.ip(), port);
-        listeners.push(TcpListener::bind(a).map_err(|e| format!("{a}: {e}"))?);
+        let l = TcpListener::bind(a).map_err(|e| format!("{a}: {e}"))?;
+        // Chapter 16: a longer listen queue than Rust's 128, if asked; the
+        // kernel gives at most its own limit (somaxconn).
+        if let Some(n) = o.backlog {
+            mela::sys::connect::waiting_room(&l, n)
+                .map_err(|e| format!("{a}: listen: {e}"))?;
+        }
+        listeners.push(l);
     }
     if o.messages {
         return serve_messages(at, o, listeners);
@@ -629,9 +669,13 @@ fn serve_lit_lines(at: SocketAddr, o: &Opts) -> Result<(), String> {
     } else {
         format!(" to {}", at.port() + o.ports - 1)
     };
+    let queue = match o.backlog {
+        Some(n) => format!("; a listen queue of {n} asked for"),
+        None => String::new(),
+    };
     echo::say(&format!(
         "listening on {at}{ports}, file descriptor {}, {KERNEL}, {how}, \
-         waiting {wait}",
+         waiting {wait}{queue}",
         fds.join(" and ")
     ));
     event_loop::serve_lit_lines(listeners, opts).map_err(|e| e.to_string())
@@ -1617,6 +1661,18 @@ fn fanout(at: SocketAddr, o: &Opts) -> Result<(), String> {
             middle(&r.ms),
             last
         );
+        // Chapter 16: when the photo reached each lakh of phones.
+        let lakhs: Vec<String> = (1..=r.ms.len() / 100_000)
+            .map(|k| format!("{:.0}", r.ms[k * 100_000 - 1]))
+            .collect();
+        if lakhs.len() > 1 {
+            println!(
+                "Chetan's count: publish {}: every 100000th phone had it \
+                 after (ms): {}",
+                k + 1,
+                lakhs.join(" ")
+            );
+        }
     }
     if lasts.len() == f.runs.len() && !lasts.is_empty() {
         let mut s = lasts.clone();
@@ -1978,8 +2034,14 @@ fn db_load(args: &[String]) -> Result<(), String> {
         "--check",
         "--pace",
         "--threads",
+        "--from-ips",
+        "--warm",
     ])?;
     let to = o.addrs()?;
+    let from_ips: usize = o.num("--from-ips", 0)?;
+    if from_ips > 254 || cfg!(target_os = "macos") && from_ips > 0 {
+        return Err("--from-ips: 0 to 254, Linux only".into());
+    }
     // Chapter 15: shard-aware phones ask once where the shards are.
     let shard_aware = if o.has("--shard-aware") {
         let (n, port) =
@@ -2026,7 +2088,12 @@ fn db_load(args: &[String]) -> Result<(), String> {
         pace: o.num("--pace", 0)?,
         threads: o.num("--threads", 1)?,
         shard_aware,
+        from_ips,
+        warm: o.num("--warm", 0.0)?,
     };
+    if opts.warm < 0.0 || opts.warm >= secs || opts.warm > 0.0 && busy == 0 {
+        return Err("--warm goes with --busy, from 0 to below --for".into());
+    }
     let how = match every {
         Some(ms) => format!(
             "each phone one query every {ms} ms (offered: {:.0} a second)",
@@ -2074,8 +2141,16 @@ fn db_load(args: &[String]) -> Result<(), String> {
         c.late,
         c.lost_lines
     );
+    // Chapter 16: the average too, the time Little's rule works with.
+    let average = if c.took_us.is_empty() {
+        0.0
+    } else {
+        c.took_us.iter().map(|&u| u as f64).sum::<f64>()
+            / c.took_us.len() as f64
+            / 1000.0
+    };
     println!(
-        "Chetan's count: each answered in: {}",
+        "Chetan's count: each answered in: {}; average {average:.3} ms",
         spread(&mut c.took_us)
     );
     println!(
@@ -2083,6 +2158,23 @@ fn db_load(args: &[String]) -> Result<(), String> {
         spread(&mut c.insert_us),
         spread(&mut c.read_us)
     );
+    // Chapter 16: the window after the warm-up, with the average wait
+    // that Little's rule works with.
+    if c.window_secs > 0.0 && !c.window_us.is_empty() {
+        let n = c.window_us.len() as f64;
+        let average =
+            c.window_us.iter().map(|&u| u as f64).sum::<f64>() / n / 1000.0;
+        println!(
+            "Chetan's count: from second {:.0} to second {secs:.0}: {} \
+             answered ({:.1} a second); each answered in: average {:.3} ms, \
+             {}",
+            secs - c.window_secs,
+            c.window_answered,
+            c.window_answered as f64 / c.window_secs,
+            average,
+            spread(&mut c.window_us)
+        );
+    }
     println!(
         "Chetan's tool: {} thread{}, {:.2} CPU-seconds in {:.1} s ({:.1}% \
          of a core); resident {} KiB",
@@ -2229,6 +2321,17 @@ fn echo_load(args: &[String]) -> Result<(), String> {
             if q.threads == 1 { "" } else { "s" }
         );
     }
+    // Chapter 16: the server's CPU while every phone was quiet.
+    if let (Some(a), Some(b)) = (c.server_quiet_start, c.server_quiet)
+        && quiet > 0.0
+    {
+        let cpu = (b.cpu - a.cpu).as_secs_f64();
+        println!(
+            "The server, quiet: {:.2}% of one core ({cpu:.2} CPU-seconds in \
+             {quiet:.0} s)",
+            100.0 * cpu / quiet
+        );
+    }
     for (name, part) in [("steady", &c.steady), ("busy", &c.busy)] {
         let Some(p) = part else { continue };
         let how = if name == "steady" && mixed {
@@ -2297,11 +2400,12 @@ fn echo_load(args: &[String]) -> Result<(), String> {
     }
     println!(
         "Chetan's count: {} wrong answers, {} lines lost; the tool: {} \
-         thread{}",
+         thread{}, resident {} KiB",
         c.wrong,
         c.lost_lines,
         c.threads,
-        if c.threads == 1 { "" } else { "s" }
+        if c.threads == 1 { "" } else { "s" },
+        c.tool_kib
     );
     Ok(())
 }

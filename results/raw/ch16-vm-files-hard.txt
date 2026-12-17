@@ -1,0 +1,10 @@
+# ulimit -n 524288 (the hard limit); mela echo --epoll --port 10000; mela load --echo --port 10000 --phones 600000 --from-ips 64 --threads 4 (one run)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+Chetan's count: 524273 phones connected, 75727 refused; 524273 answered their first message (92 bytes), all in 5.459 s
+Chetan's count: first error: Too many open files (os error 24)
+Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads, resident 0 KiB
+== this shell, as a user: ulimit -Hn 2100000
+ulimit: error setting limit (Operation not permitted)
+== as root: sudo prlimit --nofile=2100000:2100000 --pid $$; ulimit -n
+2100000

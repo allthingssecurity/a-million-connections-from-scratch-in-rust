@@ -28,7 +28,7 @@ use crate::buffer::{InBuf, WriteQueue, frame};
 use crate::echo::GUDIYA;
 use crate::runtime::Loop;
 use crate::sys::connect::connect_from;
-use crate::sys::memory::{Process, of_process};
+use crate::sys::memory::{Process, of_process, resident_kib};
 use std::cell::RefCell;
 use std::io::{self, ErrorKind, Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, TcpStream};
@@ -93,6 +93,10 @@ pub struct Counted {
     /// The server before the first call, and after the quiet part.
     pub server_before: Option<Process>,
     pub server_quiet: Option<Process>,
+    /// Chapter 16: the server as the quiet part began (its CPU while
+    /// nobody spoke is the difference), and the tool's own memory.
+    pub server_quiet_start: Option<Process>,
+    pub tool_kib: u64,
     pub steady: Option<Part>,
     pub busy: Option<Part>,
     pub threads: usize,
@@ -162,8 +166,10 @@ pub fn run(opts: Options) -> io::Result<Counted> {
     // 1. The calls; then 2. the quiet part.
     meet.wait();
     all.connect_secs = t0.elapsed().as_secs_f64();
+    all.server_quiet_start = read(opts.watch);
     thread::sleep(Duration::from_secs_f64(opts.quiet));
     all.server_quiet = read(opts.watch);
+    all.tool_kib = resident_kib().unwrap_or(0);
     meet.wait();
     // 3. and 4.: read the server as each part starts and ends. Mixed:
     // one part, the steady one, with the busy phones in it.

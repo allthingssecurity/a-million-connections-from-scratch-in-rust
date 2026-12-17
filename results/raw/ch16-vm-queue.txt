@@ -1,0 +1,16 @@
+# mela echo --epoll --port 10000 [--backlog 65535]; mela load --echo --port 10000 --phones 1000000 --from-ips 64 --threads 4 --pace 0 (every phone calls at once: no limit on the calls waiting); Rust's own listen queue of 128 (one run, stopped after 180 s), then --backlog 65535 with somaxconn 4096 and with 65535 (3 runs each)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+rust, run 1: the listen queue (ss -ltn Send-Q) 128; watchdog: 180 s passed, at 490860 connections: the load tool stopped; calls dropped because the queue was full (nstat TcpExtListenOverflows): 828
+asked, run 1: the listen queue (ss -ltn Send-Q) 4096; 1000000 phones connected, 0 refused; 1000000 answered their first message (92 bytes), all in 35.517 s; calls dropped because the queue was full (nstat TcpExtListenOverflows): 112
+asked, run 2: the listen queue (ss -ltn Send-Q) 4096; 1000000 phones connected, 0 refused; 1000000 answered their first message (92 bytes), all in 27.552 s; calls dropped because the queue was full (nstat TcpExtListenOverflows): 90
+asked, run 3: the listen queue (ss -ltn Send-Q) 4096; 1000000 phones connected, 0 refused; 1000000 answered their first message (92 bytes), all in 30.115 s; calls dropped because the queue was full (nstat TcpExtListenOverflows): 96
+asked, every phone connected in, all runs: the median of the runs 30.115 s (27.552 to 35.517)
+asked, calls dropped, all runs: the median of the runs 96  (90 to 112)
+== sudo sh code/lab/million-limits.sh apply queue
+million-limits: ports 1024 65535, somaxconn 65535, tcp_max_syn_backlog 65535
+raised, run 1: the listen queue (ss -ltn Send-Q) 65535; 1000000 phones connected, 0 refused; 1000000 answered their first message (92 bytes), all in 9.039 s; calls dropped because the queue was full (nstat TcpExtListenOverflows): 8
+raised, run 2: the listen queue (ss -ltn Send-Q) 65535; 1000000 phones connected, 0 refused; 1000000 answered their first message (92 bytes), all in 9.371 s; calls dropped because the queue was full (nstat TcpExtListenOverflows): 13
+raised, run 3: the listen queue (ss -ltn Send-Q) 65535; 1000000 phones connected, 0 refused; 1000000 answered their first message (92 bytes), all in 9.482 s; calls dropped because the queue was full (nstat TcpExtListenOverflows): 11
+raised, every phone connected in, all runs: the median of the runs 9.371 s (9.039 to 9.482)
+raised, calls dropped, all runs: the median of the runs 11  (8 to 13)

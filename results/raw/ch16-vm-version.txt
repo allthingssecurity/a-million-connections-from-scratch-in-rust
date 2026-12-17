@@ -1,0 +1,13 @@
+# mela --version; uname -r; nproc; the runtimes' versions
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+mela 0.16.0
+7.0.0-48-generic
+8
+rustc: rustc 1.100.1 (20ddd0171 2026-11-25)
+go: go1.26.8
+node: v22.22.1 (libuv 1.51.0)
+python3: 3.14.4; uvloop 0.24.0
+java: openjdk version "25.0.5.1" 2026-11-17
+erlang: OTP 27, erts 15.2.7.4
+netty: 7 jars of 4.2.22.Final
+systemd: systemd 259 (259.5-0ubuntu3.4)

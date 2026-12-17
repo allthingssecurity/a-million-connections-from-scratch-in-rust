@@ -1,0 +1,13 @@
+# ulimit -Sn 1024 (Ubuntu's, both terminals); mela echo --epoll --port 10000; mela load --echo --port 10000 --phones 2000 --threads 4; then the tool's terminal at ulimit -n 524288 (one run each)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+== the tool at 1024
+Chetan's count: 1009 phones connected, 991 refused; 1009 answered their first message (92 bytes), all in 0.061 s
+Chetan's count: first error: Too many open files (os error 24)
+Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads, resident 0 KiB
+== the tool at 524288, the server still at 1024
+Chetan's count: 1078 phones connected, 922 refused; 1009 answered their first message (92 bytes), all in 0.075 s
+Chetan's count: first error: Connection reset by peer (os error 104)
+Chetan's count: 0 wrong answers, 1078 lines lost; the tool: 4 threads, resident 19036 KiB
+== the server said
+mela echo: 0.000 s: listening on 127.0.0.1:10000, file descriptor 3, epoll, level-triggered, one read a wake-up, waiting as long as it takes
+mela: error: Too many open files (os error 24)

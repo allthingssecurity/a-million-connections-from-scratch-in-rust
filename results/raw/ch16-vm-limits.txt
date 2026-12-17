@@ -1,0 +1,36 @@
+# sudo sh code/lab/million-limits.sh ubuntu; then, in a shell with Ubuntu's open-file limits (ulimit -Sn 1024; ulimit -Hn 524288): mela limits; systemctl show -p DefaultLimitNOFILESoft -p DefaultLimitNOFILE
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+mela limits: what a million lines meet, read from Linux 7.0.0-48-generic
+open files, this process (ulimit -n, ulimit -Hn): soft 1024, hard 524288
+open files, one process at most (fs.nr_open): 2147483584
+open files, the whole machine (fs.file-max): 9223372036854775807; open now: 1000
+ports for a caller's own end (net.ipv4.ip_local_port_range): 32768 60999 (28232 ports)
+the listen queue (net.core.somaxconn): 4096
+half-answered calls waiting (net.ipv4.tcp_max_syn_backlog): 1024
+TCP's buffers, all sockets together (net.ipv4.tcp_mem): 189594 252793 379188 pages of 4096 bytes (0.72, 0.96, 1.45 GiB)
+one socket's buffer for bytes in (net.ipv4.tcp_rmem): 4096 131072 33554432 bytes
+one socket's buffer for bytes out (net.ipv4.tcp_wmem): 4096 16384 4194304 bytes
+connections the firewall tracks (net.netfilter.nf_conntrack_max): 262144; tracked now: 0
+DefaultLimitNOFILE=524288
+DefaultLimitNOFILESoft=1024
+# sudo sh code/lab/million-limits.sh apply; mela limits; then sudo sh code/lab/million-limits.sh undo
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+million-limits: saved today's values in /var/lib/mela-lab/million-limits.before
+million-limits: files: 2100000 for every new login; for this shell: sudo prlimit --nofile=2100000:2100000 --pid $$
+million-limits: open files in this shell: soft 2100000, hard 2100000; fs.nr_open 2147483584
+million-limits: ports 1024 65535, somaxconn 65535, tcp_max_syn_backlog 65535
+million-limits: tcp_mem 189594 252793 379188 pages
+mela limits: what a million lines meet, read from Linux 7.0.0-48-generic
+open files, this process (ulimit -n, ulimit -Hn): soft 2100000, hard 2100000
+open files, one process at most (fs.nr_open): 2147483584
+open files, the whole machine (fs.file-max): 9223372036854775807; open now: 993
+ports for a caller's own end (net.ipv4.ip_local_port_range): 1024 65535 (64512 ports)
+the listen queue (net.core.somaxconn): 65535
+half-answered calls waiting (net.ipv4.tcp_max_syn_backlog): 65535
+TCP's buffers, all sockets together (net.ipv4.tcp_mem): 189594 252793 379188 pages of 4096 bytes (0.72, 0.96, 1.45 GiB)
+one socket's buffer for bytes in (net.ipv4.tcp_rmem): 4096 131072 33554432 bytes
+one socket's buffer for bytes out (net.ipv4.tcp_wmem): 4096 16384 4194304 bytes
+connections the firewall tracks (net.netfilter.nf_conntrack_max): 262144; tracked now: 0
+million-limits: open files in this shell: soft 2100000, hard 2100000; fs.nr_open 2147483584
+million-limits: ports 1024 65535, somaxconn 65535, tcp_max_syn_backlog 65535
+million-limits: tcp_mem 189594 252793 379188 pages

@@ -1,0 +1,48 @@
+# python3 code/ch16-a-million/byhand.py --answers (Python 3.15.2)
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, 48 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+§16.2 the tool at 1,024 open files (ch16-vm-files.txt): 1,009 phones + 15 of its own = 1,024
+§16.3 Ubuntu's range 32,768 to 60,999: 60,999 − 32,768 + 1 = 28,232 ports, so 28,232 lines from one address to one port
+§16.3 a million from one address: 1,000,000 / 28,232 = 35.4 addresses, so at least 36
+§16.3 64 addresses × 28,232 = 1,806,848 lines
+§16.4 the tool at its hard limit (ch16-vm-files-hard.txt): 524,273 phones + 15 of its own = 524,288
+§16.4 the odd ones of 32,768 to 60,999: 14,116 (half of 28,232); 64 × 14,116 = 903,424: past that, every call walks all the odd ports of its address first
+§16.4 the wide range 1,024 to 65,535: 64,512 ports, 32,256 odd; 64 × 32,256 = 2,064,384, more than a million
+§16.5 asked (ch16-vm-queue.txt): 96 calls dropped / 4 threads = 24 s of waiting
+§16.5 raised (ch16-vm-queue.txt): 11 calls dropped / 4 threads = 3 s of waiting
+§16.5 rust: 828 dropped / 4 threads = 207 s of waiting
+§16.6 the kernel, both ends of a line (ch16-vm-million.txt): 8,433 bytes; one end: 4,216 bytes; a million server ends: 3.93 GiB; both ends of a million lines: 7.85 GiB
+§16.6 run 1: Slab grew 8,447,940 − 213,484 = 8,234,456 kB; × 1,024 / 1,000,000 = 8,432 bytes a line, 4,216 an end
+§16.6 slabtop, one socket end (of 2,000,000): TCP's record of the line 2,521; the socket's inode 841; the file and its name 393; the epoll entry 214; smaller pieces 250; in all 4,219 bytes
+§16.6 mela's own memory: 18 bytes a phone × 1,000,000 = 17.2 MiB
+§16.6 a million in 7.795 s: 128,287 calls a second
+§16.7 mela: 1,000,000 phones in 8.4 s; 18 bytes a phone, 2 threads; the VM's free memory at the lowest 7,255,060 kB = 6.9 GiB
+§16.7 mela-4: 1,000,000 phones in 7.8 s; 557 bytes a phone, 21 threads; the VM's free memory at the lowest 6,660,380 kB = 6.4 GiB
+§16.7 tokio: 1,000,000 phones in 8.3 s; 879 bytes a phone, 9 threads; the VM's free memory at the lowest 6,304,768 kB = 6.0 GiB
+§16.7 go: 1,000,000 phones in 9.5 s; 3,667 bytes a phone, 13 threads; the VM's free memory at the lowest 3,882,172 kB = 3.7 GiB
+§16.7 node: 1,000,000 phones in 21.3 s; 1,490 bytes a phone, 7 threads; the VM's free memory at the lowest 5,329,488 kB = 5.1 GiB
+§16.7 uvloop: 1,000,000 phones in 30.2 s; 4,896 bytes a phone, 5 threads; the VM's free memory at the lowest 2,556,672 kB = 2.4 GiB
+§16.7 asyncio: 700,000 phones in 24.7 s; 6,291 bytes a phone, 1 threads; the VM's free memory at the lowest 4,610,244 kB = 4.4 GiB
+§16.7 nio: 1,000,000 phones in 10.7 s; 883 bytes a phone, 26 threads; the VM's free memory at the lowest 6,486,716 kB = 6.2 GiB
+§16.7 virtual: 1,000,000 phones in 10.1 s; 2,047 bytes a phone, 36 threads; the VM's free memory at the lowest 5,143,908 kB = 4.9 GiB
+§16.7 netty: 1,000,000 phones in 9.7 s; 1,584 bytes a phone, 43 threads; the VM's free memory at the lowest 5,787,072 kB = 5.5 GiB
+§16.7 erlang: 700,000 phones in 29.5 s; 6,165 bytes a phone, 32 threads; the VM's free memory at the lowest 5,165,372 kB = 4.9 GiB
+§16.8 the photo's message, 30,765 bytes, to a million phones: 30.8 GB through the loop
+§16.8 publish 3 (ch16-vm-fanout.txt): the first phone 41.7 ms, the median 9,755 ms, the last 16,925 ms
+§16.8 each lakh of phones took (ms): 2,274, 2,133, 1,746, 1,897, 1,705, 1,761, 1,509, 1,565, 1,260, 1,075; on average 1,693 ms a lakh, 16.9 µs a phone
+§16.8 30.8 GB in 16.9 s: 1.69 GiB a second through one loop
+§16.8 chapter 10's lakh, last phone 1,254 ms; ten lakh at that pace: 12,540 ms; measured 16,925 ms
+§16.8 the broker held 837,336 KiB: 857 bytes a phone
+§16.8 TCP's buffers at the most: 835,561 pages × 4,096 = 3.19 GiB; tcp_mem's max 379,188 pages = 1.45 GiB
+§16.9 2 families a minute at the counter, each 3 minutes: in flight = 2 × 3 = 6; backwards: 6 / 2 = 3 minutes
+§16.9 a million phones, one question every 30 s: 1,000,000 / 30 = 33,333.3 a second; every 10 s: 100,000 a second; every second: 1,000,000 a second
+§16.10 --every 30000 (ch16-vm-db.txt): in flight = 33,324.7 a second × 0.851 ms = 28.4 questions
+§16.10 --every 10000 (ch16-vm-db.txt): in flight = 99,975.1 a second × 8.393 ms = 839.1 questions
+§16.12 --every 1000 (ch16-vm-db.txt): in flight = 129,643.6 a second × 5463.101 ms = 708,256.1 questions
+§16.11 before the run: 1,000,000 / 100,000 = 10 s at the most; full loops 100,000 / 0.58 = 172,414 a second, 1,000,000 / 172,414 = 5.8 s at the least
+§16.11 busy, from second 30 (ch16-vm-db.txt, the median of 3 runs): time = 1,000,000 / 128,247.6 = 7.80 s; measured average 7.82 s
+§16.11 rate × average, each run: from 983,182 to 1,002,690, the median 984,804; on their way: 15,196
+§16.12 every second: 20,000,000 turns in 20 s; asked 3,526,894, late 16,472,701, together 19,999,595; 1,000,000 / 129,643.6 = 7.7 times what was answered
+-- answers --
+1. two million phones, Ubuntu's range, odd ports only: 2,000,000 / 14,116 = 141.7, so 142 addresses
+2. 50,000 questions a second, each answered in 2 ms: in flight = 50,000 × 0.002 = 100
+3. 300,000 phones always asking, 120,000 answered a second: time = in flight / rate = 300,000 / 120,000 = 2.5 s on average

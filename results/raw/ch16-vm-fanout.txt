@@ -1,0 +1,31 @@
+# mela broker --port 10000; mela fanout --port 10000 --phones 1000000 --readers 4 --from-ips 64 --times 3 (one run each: tcp_mem as Ubuntu set it, 189594 252793 379188; then four times as large)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+== tcp_mem 189594 252793 379188 pages
+Chetan's count: 1000000 phones subscribing to khoya-paaya on 127.0.0.1:10000, read by 4 threads, calling from 127.1.0.1 to 127.1.0.64; then the photo, 30720 bytes, published 3 times
+Chetan's count: 1000000 subscribed, 0 failed, in 11.6 s
+Chetan's count: publish 1: the reply said 1000000; 1000000 phones had the whole message, 0 did not; the first after 37.778 ms, the median phone after 10127.488 ms, the last after 17116.516 ms
+Chetan's count: publish 1: every 100000th phone had it after (ms): 2340 4348 6490 8330 10127 11832 13233 14579 15977 17117
+Chetan's count: publish 2: the reply said 1000000; 1000000 phones had the whole message, 0 did not; the first after 36.620 ms, the median phone after 9814.282 ms, the last after 16876.630 ms
+Chetan's count: publish 2: every 100000th phone had it after (ms): 2210 4283 6030 7824 9814 11460 12980 14501 15879 16877
+Chetan's count: publish 3: the reply said 1000000; 1000000 phones had the whole message, 0 did not; the first after 41.740 ms, the median phone after 9755.277 ms, the last after 16925.155 ms
+Chetan's count: publish 3: every 100000th phone had it after (ms): 2274 4407 6153 8050 9755 11516 13025 14590 15850 16925
+Chetan's count: the last phone, all runs: the median of the runs 16925.155 ms (16876.630 to 17116.516)
+Chetan's count: meanwhile one more phone asked PING every millisecond: 1188 PONGs, each back after median 0.047 ms, the longest 17125.375 ms
+the broker: VmHWM 837336 kB (the most it held), 2 threads; CPU 64 s during the whole run
+TCP's buffer pages (sockstat mem), the most seen: 835561
+the kernel's messages (dmesg): 0 about TCP
+== tcp_mem 758376 1011172 1516752 pages
+Chetan's count: 1000000 phones subscribing to khoya-paaya on 127.0.0.1:10000, read by 4 threads, calling from 127.1.0.1 to 127.1.0.64; then the photo, 30720 bytes, published 3 times
+Chetan's count: 1000000 subscribed, 0 failed, in 10.1 s
+Chetan's count: publish 1: the reply said 1000000; 1000000 phones had the whole message, 0 did not; the first after 35.952 ms, the median phone after 9788.786 ms, the last after 17136.545 ms
+Chetan's count: publish 1: every 100000th phone had it after (ms): 2017 4102 6095 8065 9789 11559 12936 14441 15810 17137
+Chetan's count: publish 2: the reply said 1000000; 1000000 phones had the whole message, 0 did not; the first after 43.431 ms, the median phone after 9566.721 ms, the last after 16762.566 ms
+Chetan's count: publish 2: every 100000th phone had it after (ms): 1973 4049 5841 7709 9567 11383 12693 14176 15593 16763
+Chetan's count: publish 3: the reply said 1000000; 1000000 phones had the whole message, 0 did not; the first after 35.264 ms, the median phone after 10137.659 ms, the last after 17701.376 ms
+Chetan's count: publish 3: every 100000th phone had it after (ms): 2348 4615 6446 8406 10138 11904 13512 15127 16480 17701
+Chetan's count: the last phone, all runs: the median of the runs 17136.545 ms (16762.566 to 17701.376)
+Chetan's count: meanwhile one more phone asked PING every millisecond: 1193 PONGs, each back after median 0.048 ms, the longest 17708.985 ms
+the broker: VmHWM 839840 kB (the most it held), 2 threads; CPU 63 s during the whole run
+TCP's buffer pages (sockstat mem), the most seen: 976585
+the kernel's messages (dmesg): 0 about TCP

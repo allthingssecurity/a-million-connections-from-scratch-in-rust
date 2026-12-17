@@ -1,0 +1,14 @@
+# ulimit -n 524288; mela echo --epoll --port 10000; mela load --echo --port 10000 --phones 100000 --threads 4 [--from-ips 64] (Ubuntu's port range, 32768 60999; one run each)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-48-generic, aarch64, 8 CPUs, 15 GiB, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+== from 127.0.0.1 alone
+Chetan's count: 28232 phones connected, 71768 refused; 28232 answered their first message (92 bytes), all in 13.638 s
+Chetan's count: first error: Cannot assign requested address (os error 99)
+The server held: 4564 KiB before the first call, 5008 KiB with 28232 quiet phones: 16 bytes a phone; 2 threads
+The server, quiet: 0.00% of one core (0.00 CPU-seconds in 1 s)
+Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads, resident 28368 KiB
+== from 127.1.0.1 to 127.1.0.64
+Chetan's count: 100000 phones connected, 0 refused; 100000 answered their first message (92 bytes), all in 0.915 s
+The server held: 4552 KiB before the first call, 6500 KiB with 100000 quiet phones: 20 bytes a phone; 2 threads
+The server, quiet: 0.00% of one core (0.00 CPU-seconds in 1 s)
+Chetan's count: 0 wrong answers, 0 lines lost; the tool: 4 threads, resident 53576 KiB
