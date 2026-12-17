@@ -121,6 +121,7 @@ def fanout_lines(label, name, phones):
         if f["written"]:
             w, q = median(f["written"]), median(f["queued"])
             print(f"{label} {who}: one PUBLISH: queued in median {q:.3f} ms, "
+                  f"{q * 1_000_000 / phones:,.0f} ns a phone; "
                   f"written in median {w:.1f} ms; {w * 1000 / phones:.2f} µs "
                   f"a phone; the queues held {g(median(f['full']))} KiB, "
                   f"{g(median(f['full']) - median(f['before']))} more than "

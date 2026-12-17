@@ -47,13 +47,19 @@ ulimit -n 20000
 cargo run -q --release -- fanout --phones 10000
 # Wait about 35 s between two runs (chapter 4: the Mac's ports).
 
-# Step 4 (10.6): the same against Redis's server. Terminal 1:
-redis-server --port 2390 --bind 127.0.0.1 --save '' --appendonly no
+# Step 4 (10.6): the same against Redis's server, with room for 110,000
+# clients (its default, 10,000, is too few for 10,000 subscribers, the
+# publisher and the PING phone). Terminal 1:
+/usr/bin/time -l redis-server --port 2390 --bind 127.0.0.1 --save '' --appendonly no --maxclients 110000 --tcp-backlog 65535
 # terminal 2:
 ulimit -n 20000
 cargo run -q --release -- fanout --port 2390 --phones 10000
 redis-cli -p 2390 INFO commandstats | grep publish
 redis-cli -p 2390 INFO memory | grep used_memory_peak:
+# The text's memory figure for Redis is the most it held, as the kernel
+# counts it: after Ctrl-C in terminal 1, `time` prints "maximum resident
+# set size" in bytes (divide by 1,024 for KiB). used_memory_peak is Redis's
+# own count of what it allocated, and smaller.
 
 # Step 5 (10.7): the phone that never reads. Terminal 1:
 cargo run -q --release -- broker
@@ -87,11 +93,12 @@ grep VmHWM /proc/$(pgrep -f 'mela broker')/status
 
 # Step 9 (10.6): one thread does it: strace while 1,000 subscribers get the
 # photo, and redis-benchmark against both servers
-strace -f -y -e trace=epoll_pwait,recvfrom,sendto,write,writev -o /tmp/broker.strace ../target/release/mela broker --port 10000
+strace -f -yy -e trace=epoll_pwait,recvfrom,sendto,write,writev -o /tmp/broker.strace ../target/release/mela broker --port 10000
 ../target/release/mela fanout --port 10000 --phones 1000 --times 1
 redis-benchmark -p 10000 -n 200000 -c 50 -q -t ping_mbulk
 redis-benchmark -p 10000 -n 200000 -c 50 -q PUBLISH khoya-paaya hello
 
-# Back on the Mac, when you are done: stop the VM
+# Back on the Mac, when you are done for the day: stop the VM (if you go on
+# to chapter 11, leave it running; it uses the VM too)
 sh code/lab/linux-box.sh stop
 ```
