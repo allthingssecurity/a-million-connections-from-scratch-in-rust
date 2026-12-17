@@ -110,9 +110,11 @@ def main():
 
     # §9.7: slowloris.
     drip = 30
-    print(f"§9.7 a {drip}-byte request, a byte a minute: {drip} minutes; "
-          f"a byte every 5 s: {drip} × 5 = {drip * 5} s = {drip * 5 / 60:.1f} "
-          f"minutes; every 9 s: {drip * 9} s = {drip * 9 / 60:.1f} minutes")
+    # The first byte goes at once; the other drip - 1 each wait a gap.
+    gaps = drip - 1
+    print(f"§9.7 a {drip}-byte request, a byte a minute: {gaps} minutes; "
+          f"a byte every 5 s: {gaps} × 5 = {gaps * 5} s = {gaps * 5 / 60:.1f} "
+          f"minutes; every 9 s: {gaps} × 9 = {gaps * 9} s = {gaps * 9 / 60:.1f} minutes")
     print("§9.7 with the idle timeout alone, the clock restarts at every "
           "byte: 5 s < 10 s, so it never rings")
     print("§9.7 the head's deadline: bytes at 0, 5 and 10 s; the deadline "

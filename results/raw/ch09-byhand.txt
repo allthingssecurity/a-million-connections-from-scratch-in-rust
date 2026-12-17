@@ -1,5 +1,5 @@
 # python3 code/ch09-http/byhand.py --answers (Python 3.15.2)
-# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-16
+# the Mac: macOS 27.2.1, Apple M4 Pro, 12 cores, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-17
 §9 'GET ' is the bytes [71, 69, 84, 32]; as a length: 71 × 16,777,216 + 69 × 65,536 + 84 × 256 + 32 × 1 = 1,195,725,856
 §9 1,195,725,856 / 1,048,576 (chapter 5's largest message) = 1,140 times too large
 §9.1 curl's request, line by line with CRLF: 16 + 22 + 24 + 13 + 2 = 77 bytes (len: 77)
@@ -12,7 +12,7 @@
 §9.6 three requests in one write: 27 + 34 + 58 = 119 bytes (nc sent 119)
 §9.6 ab -k against ab without (ch09-ab.txt): 51,982 / 14,829 = 3.5 times as many requests a second
 §9.6 chapter 8's rule, 100 requests out at a time, each 2 ms (ab's median, in whole ms): 100 / 0.002 s = 50,000 a second; measured 51,982
-§9.7 a 30-byte request, a byte a minute: 30 minutes; a byte every 5 s: 30 × 5 = 150 s = 2.5 minutes; every 9 s: 270 s = 4.5 minutes
+§9.7 a 30-byte request, a byte a minute: 29 minutes; a byte every 5 s: 29 × 5 = 145 s = 2.4 minutes; every 9 s: 29 × 9 = 261 s = 4.3 minutes
 §9.7 with the idle timeout alone, the clock restarts at every byte: 5 s < 10 s, so it never rings
 §9.7 the head's deadline: bytes at 0, 5 and 10 s; the deadline at 10 s: 2 or 3 bytes, depending on which comes first by a hair
 §9.7 1,000 slow phones and the deadline (ch09-drip.txt): median 10.026 s (10.001 to 10.030): 26 ms after the 10 s
