@@ -399,8 +399,8 @@ impl Store {
         matches!(self.inner.borrow().opts.commit, Commit::Periodic(_))
     }
 
-    /// A log job is back: apply its writes (in the sync modes) and answer
-    /// them, then start the next.
+    /// A log job is back: apply its writes (sync modes), freeze a full memtable
+    /// so the next write goes to the new segment, answer, start the next job.
     fn logged(
         self: &Rc<Store>,
         lp: &mut Loop,
@@ -440,6 +440,7 @@ impl Store {
             )),
             Err(e) => say(&format!("store: the commit log failed: {e}")),
         }
+        self.freeze_if_full();
         for then in answers {
             let a = match &r {
                 Ok(_) => Ok(()),
@@ -447,7 +448,6 @@ impl Store {
             };
             then(lp, a);
         }
-        self.freeze_if_full();
         self.tables_work(lp);
         self.log_work(lp);
     }
